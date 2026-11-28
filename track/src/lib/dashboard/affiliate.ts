@@ -6,7 +6,7 @@
 /** Valor de `?afiliado=` para "Sem afiliados" (o til não existe num código válido). */
 export const NO_AFFILIATE = "~sem";
 
-/** Valor de `?afiliado=` para "Todos os afiliados": só o que veio de algum afiliado, somado. */
+/** Valor de `?afiliado=` para "Afiliados": só o que veio de algum afiliado, somado. */
 export const ANY_AFFILIATE = "~todos";
 
 /** O valor é uma das opções especiais (sem afiliados / todos os afiliados), não um código. */
