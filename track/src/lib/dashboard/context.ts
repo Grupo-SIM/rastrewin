@@ -129,6 +129,19 @@ export function affiliateFilter(sp: SearchParams, column = "affiliate_code"): SQ
 	return sql`${col} = ${selected}`;
 }
 
+/**
+ * Nome do afiliado para exibir: o da própria venda ou, sem ele (a SimIntPay nem sempre manda), o mais
+ * recente que outra venda do mesmo código trouxe. `codeCol`/`nameCol` são expressões SQL literais do
+ * código (coluna ou agregado), nunca entrada do usuário.
+ */
+export function affiliateNameSql(codeCol: string, nameCol: string): SQL {
+	const code = sql.raw(codeCol);
+	const name = sql.raw(nameCol);
+	return sql`coalesce(${name}, (select pn.affiliate_name from purchases pn
+    where pn.affiliate_code = ${code} and pn.affiliate_name is not null
+    order by pn.updated_at desc limit 1))`;
+}
+
 export interface AffiliateOption {
 	code: string;
 	/** Nome informado pela SimIntPay (da venda mais recente), se houver. */

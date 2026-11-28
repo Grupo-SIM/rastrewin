@@ -4,7 +4,7 @@ import { isAdmin } from "@/lib/dal";
 import { maskEmail, maskIp, maskName, maskPhone } from "@/lib/privacy/mask";
 import { type ReferrerSource, referrerSource } from "@/lib/tracking/referrer";
 import { TRCK_ID } from "@/lib/tracking/schemas";
-import { num, ownHosts, rows, withDashboard } from "./context";
+import { affiliateNameSql, num, ownHosts, rows, withDashboard } from "./context";
 import { META_STATUS } from "./events";
 import { latestChronological, type Utm } from "./journey-format";
 
@@ -235,7 +235,8 @@ function loadJourney(id: string, ver: string | null): Promise<Journey> {
       select transaction_id, status, value, currency, product, payment_method, is_renewal,
              coalesce(occurred_at, created_at) as occurred_at, match->>'by' as match_by,
              match->>'reason' as match_reason, fbclid,
-             affiliate_code, affiliate_name, affiliate_commission,
+             affiliate_code, ${affiliateNameSql("purchases.affiliate_code", "purchases.affiliate_name")} as affiliate_name,
+             affiliate_commission,
              utm_source, utm_medium, utm_campaign, utm_term, utm_content,
              webhook_raw->>'customerName' as customer_name, webhook_raw->>'phone' as phone
       from purchases where trck_user_id = ${id}

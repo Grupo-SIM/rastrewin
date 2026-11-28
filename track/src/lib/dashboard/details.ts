@@ -1,10 +1,11 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { eventsLog, ga4Accounts, metaPixels, purchases, visitors } from "@/db/schema";
 import { isAdmin, readAsUser } from "@/lib/dal";
 import { maskEmail, maskIp, redactPersonal } from "@/lib/privacy/mask";
 import { canResend, type DeliveryInput, deliveryState } from "@/lib/sales/delivery-state";
 import { isSaleActive } from "@/lib/sales/simintpay";
+import { affiliateNameSql } from "./context";
 
 /*
  * Colaborador (src/lib/roles.ts): IP e e-mail mascarados, identificadores dos payloads como "oculto"
@@ -51,7 +52,10 @@ export async function getPurchaseDetail(id: number) {
 			.select({
 				affiliateCode: purchases.affiliateCode,
 				affiliateCommission: purchases.affiliateCommission,
-				affiliateName: purchases.affiliateName,
+				affiliateName: sql<string | null>`${affiliateNameSql(
+					'"purchases"."affiliate_code"',
+					'"purchases"."affiliate_name"',
+				)}`,
 				createdAt: purchases.createdAt,
 				currency: purchases.currency,
 				email: purchases.email,

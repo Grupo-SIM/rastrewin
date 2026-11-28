@@ -5,6 +5,7 @@ import { BANNER_REJECTED_REASON } from "@/lib/sales/consent";
 import {
 	ACTIVE_SALE,
 	affiliateFilter,
+	affiliateNameSql,
 	type AffiliateOption,
 	affiliateOptions,
 	notTest,
@@ -161,7 +162,7 @@ export async function getRevenue(sp: SearchParams): Promise<Revenue> {
 			tx,
 			sql`
       select affiliate_code as code,
-             (array_agg(affiliate_name order by updated_at desc) filter (where affiliate_name is not null))[1] as name,
+             ${affiliateNameSql("purchases.affiliate_code", "(array_agg(affiliate_name order by updated_at desc) filter (where affiliate_name is not null))[1]")} as name,
              count(*) filter (where not is_renewal) as sales,
              count(*) filter (where is_renewal) as renewals,
              coalesce(sum(value), 0) as revenue,
@@ -203,7 +204,7 @@ export async function getRevenue(sp: SearchParams): Promise<Revenue> {
 			sql`
       select p.id, p.transaction_id, coalesce(p.occurred_at, p.created_at) as date, p.product, p.value, p.currency, p.status,
              p.payment_method, p.utm_source, p.utm_campaign, p.match->>'by' as matched_by,
-             p.affiliate_code, p.affiliate_name, p.affiliate_commission,
+             p.affiliate_code, ${affiliateNameSql("p.affiliate_code", "p.affiliate_name")} as affiliate_name, p.affiliate_commission,
              (p.match->>'consent' = 'rejected' or p.match->>'reason' = ${BANNER_REJECTED_REASON}) is true as banner_rejected,
              not ${notTest("p.trck_user_id")} as is_test,
              case when p.is_renewal then 'renovacao' when p.meta_sent_at is not null then 'ok' when not ${notTest("p.trck_user_id")} then 'teste' when p.marketing_consent is not true then 'sem_consentimento' when p.meta_attempts > 0 then 'erro' else 'pendente' end as meta_status,
