@@ -198,7 +198,7 @@ export function SelectFilter({
 
 /**
  * Filtro "Afiliado" (?afiliado=~sem | ~todos | CODE; sem o parâmetro = tudo): "Sem afiliados", "Todos os
- * afiliados", "Sem afiliados + todos os afiliados" (padrão) e, sob o título Afiliados, cada um pelo nome
+ * afiliados", "Com e sem afiliados" (padrão) e, sob o título Afiliados, cada um pelo nome
  * (código apagado à direita; sem nome, só o código).
  */
 export function AffiliateFilter({ options }: { options: { code: string; name: string | null }[] }) {
@@ -210,13 +210,13 @@ export function AffiliateFilter({ options }: { options: { code: string; name: st
 			value={params.get("afiliado") || ALL}
 			onValueChange={v => setParams({ afiliado: v === ALL ? null : v })}
 		>
-			<SelectTrigger aria-label="Afiliado" className={cn(trigger, "w-[18rem] max-w-full")}>
+			<SelectTrigger aria-label="Afiliado" className={cn(trigger, "w-[13rem] max-w-full")}>
 				<SelectValue />
 			</SelectTrigger>
 			<SelectContent>
 				<SelectItem value={NO_AFFILIATE}>Sem afiliados</SelectItem>
 				<SelectItem value={ANY_AFFILIATE}>Todos os afiliados</SelectItem>
-				<SelectItem value={ALL}>Sem afiliados + todos os afiliados</SelectItem>
+				<SelectItem value={ALL}>Com e sem afiliados</SelectItem>
 				{options.length > 0 && (
 					<>
 						<SelectSeparator />
