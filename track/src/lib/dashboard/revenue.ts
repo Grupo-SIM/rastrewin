@@ -74,6 +74,8 @@ export interface AffiliateStat {
 	renewals: number;
 	/** Receita de TODAS as vendas (dinheiro que entrou), renovações incluídas. */
 	revenue: number;
+	/** Receita líquida: valor líquido (após as taxas) das mesmas vendas; sem ele, o bruto. */
+	netRevenue: number;
 	/** Comissão das vendas ativas (inclui a de renovações, quando a SimIntPay a paga). */
 	commission: number;
 	/** Líquido do dono: valor líquido (após taxas) menos a comissão. */
@@ -166,6 +168,7 @@ export async function getRevenue(sp: SearchParams): Promise<Revenue> {
              count(*) filter (where not is_renewal) as sales,
              count(*) filter (where is_renewal) as renewals,
              coalesce(sum(value), 0) as revenue,
+             coalesce(sum(coalesce(net_value, value)), 0) as net_revenue,
              coalesce(sum(affiliate_commission), 0) as commission,
              coalesce(sum(coalesce(net_value, value)), 0) - coalesce(sum(affiliate_commission), 0) as net
       from purchases
@@ -221,6 +224,7 @@ export async function getRevenue(sp: SearchParams): Promise<Revenue> {
 				commission: num(a.commission),
 				name: (a.name as string | null) ?? null,
 				net: num(a.net),
+				netRevenue: num(a.net_revenue),
 				renewals: num(a.renewals),
 				revenue: num(a.revenue),
 				sales: num(a.sales),

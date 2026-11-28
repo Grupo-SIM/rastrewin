@@ -5,26 +5,27 @@ import type { AffiliateStat } from "@/lib/dashboard/revenue";
 
 /**
  * Card "Por afiliado" do Faturamento: vendas novas (aquisição), renovações, receita (tudo o que entrou),
- * comissão e líquido do dono, por código, ordenado por receita. Segue o filtro da página.
+ * receita líquida (após as taxas), comissão e líquido do dono, por código, ordenado por receita. Segue o
+ * filtro da página.
  */
 export function AffiliatesCard({ rows, currency }: { rows: AffiliateStat[]; currency: string }) {
 	// Nome primeiro (código apagado ao lado); sem nome, o código; sem afiliado, "Sem afiliados".
 	const label = (r: AffiliateStat) => r.name ?? r.code ?? "Sem afiliados";
-	const hasAffiliate = rows.some(r => r.code);
 
 	return (
 		<GlassCard>
 			<CardHeader>
 				<CardTitle className="font-semibold">Por afiliado</CardTitle>
 				<CardDescription>
-					Receita conta todas as vendas, renovações incluídas; Vendas conta só as novas. Líquido =
-					valor líquido (após taxas) menos a comissão.
+					Receita conta todas as vendas, renovações incluídas; Vendas conta só as novas. Receita
+					líquida = receita após as taxas; Líquido após comissão = receita líquida menos a comissão
+					do afiliado.
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
-				{!hasAffiliate ? (
+				{rows.length === 0 ? (
 					<p className="text-muted-foreground py-6 text-center text-sm">
-						Nenhuma venda de afiliado no período.
+						Nenhuma venda no período.
 					</p>
 				) : (
 					<>
@@ -45,10 +46,13 @@ export function AffiliatesCard({ rows, currency }: { rows: AffiliateStat[]; curr
 											Receita
 										</th>
 										<th scope="col" className="py-2 pr-3 text-right font-medium">
+											Receita líquida
+										</th>
+										<th scope="col" className="py-2 pr-3 text-right font-medium">
 											Comissão
 										</th>
 										<th scope="col" className="py-2 text-right font-medium">
-											Líquido
+											Líquido após comissão
 										</th>
 									</tr>
 								</thead>
@@ -75,6 +79,9 @@ export function AffiliatesCard({ rows, currency }: { rows: AffiliateStat[]; curr
 											</td>
 											<td className="num py-2 pr-3 text-right">
 												{formatMoney(r.revenue, currency)}
+											</td>
+											<td className="num py-2 pr-3 text-right">
+												{formatMoney(r.netRevenue, currency)}
 											</td>
 											<td className="num py-2 pr-3 text-right">
 												{formatMoney(r.commission, currency)}
@@ -113,8 +120,9 @@ export function AffiliatesCard({ rows, currency }: { rows: AffiliateStat[]; curr
 									<span className="text-muted-foreground num flex flex-wrap gap-x-3 text-xs">
 										<span>{formatInt(r.sales)} venda(s)</span>
 										<span>{formatInt(r.renewals)} renovação(ões)</span>
+										<span>receita líquida {formatMoney(r.netRevenue, currency)}</span>
 										<span>comissão {formatMoney(r.commission, currency)}</span>
-										<span>líquido {formatMoney(r.net, currency)}</span>
+										<span>líquido após comissão {formatMoney(r.net, currency)}</span>
 									</span>
 								</li>
 							))}
