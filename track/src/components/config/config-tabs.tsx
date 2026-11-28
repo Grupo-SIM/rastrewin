@@ -10,6 +10,7 @@ import { GeneralForm } from "./general-form";
 import { InstallCard } from "./install-card";
 import { MaintenanceCard } from "./maintenance-card";
 import { PrivacyForm } from "./privacy-form";
+import { TestModeCard } from "./test-mode-card";
 import { WebhookCard } from "./webhook-card";
 
 /** `health`: conteúdo da aba Saúde, renderizado no servidor. `?aba=saude` abre direto nela (link da faixa de aviso). */
@@ -55,6 +56,7 @@ export function ConfigTabs({ config, health }: { config: ConfigView; health: Rea
 			</div>
 			<TabsContent value="geral" className="flex flex-col gap-5">
 				<InstallCard general={config.general} />
+				<TestModeCard general={config.general} />
 				<GeneralForm general={config.general} />
 				<WebhookCard general={config.general} />
 				<MaintenanceCard maintenance={config.maintenance} timeZone={config.general.timezone} />
