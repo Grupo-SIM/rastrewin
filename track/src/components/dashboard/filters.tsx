@@ -198,7 +198,7 @@ export function SelectFilter({
 
 /**
  * Filtro "Afiliado" (?afiliado=~sem | ~todos | CODE; sem o parâmetro = tudo): "Sem afiliados", "Todos os
- * afiliados", "Com e sem afiliados" (padrão) e, sob o título Afiliados, cada um pelo nome
+ * afiliados", "Geral" (padrão, tudo) e, sob o título Afiliados, cada um pelo nome
  * (código apagado à direita; sem nome, só o código).
  */
 export function AffiliateFilter({ options }: { options: { code: string; name: string | null }[] }) {
@@ -216,7 +216,7 @@ export function AffiliateFilter({ options }: { options: { code: string; name: st
 			<SelectContent>
 				<SelectItem value={NO_AFFILIATE}>Sem afiliados</SelectItem>
 				<SelectItem value={ANY_AFFILIATE}>Todos os afiliados</SelectItem>
-				<SelectItem value={ALL}>Com e sem afiliados</SelectItem>
+				<SelectItem value={ALL}>Geral</SelectItem>
 				{options.length > 0 && (
 					<>
 						<SelectSeparator />
