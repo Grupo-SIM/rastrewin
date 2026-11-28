@@ -22,7 +22,7 @@ const jetbrainsMono = localFont({
 export const metadata: Metadata = {
 	description: "Tracking server-side — Meta CAPI, GA4 e vendas.",
 	robots: { follow: false, index: false },
-	title: { default: "Rastrewin", template: "%s · Rastrewin" },
+	title: { default: "TrackSIM", template: "%s · TrackSIM" },
 };
 
 export const viewport: Viewport = {

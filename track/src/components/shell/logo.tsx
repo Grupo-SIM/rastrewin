@@ -15,7 +15,7 @@ export function Logo({ className }: { className?: string }) {
 				<RadarIcon className="size-4.5" />
 			</span>
 			<span className="text-[15px] font-bold tracking-tight">
-				rastre<span className="text-primary">win</span>
+				Track<span className="text-primary italic">SIM</span>
 			</span>
 		</Link>
 	);
