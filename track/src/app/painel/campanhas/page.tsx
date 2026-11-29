@@ -89,7 +89,7 @@ async function CampaignsContent({ searchParams }: { searchParams: Promise<Search
 					<section aria-label="Indicadores" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
 						<KpiCard
 							label="Gasto"
-							value={formatMoney(t.spend, currency)}
+							value={d.metaData ? formatMoney(t.spend, currency) : "—"}
 							icon={CoinsIcon}
 							tone="amber"
 							info="Investimento nos anúncios segundo a Meta (período e contas selecionados)."

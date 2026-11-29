@@ -72,6 +72,8 @@ export interface CampaignsView {
 	dailyAvailable: boolean;
 	salesWithCampaignUtm: number;
 	salesInPeriod: number;
+	/** Alguma conta trouxe dados da Meta (cache ou consulta); sem isso o gasto é desconhecido. */
+	metaData: boolean;
 	/** Visitantes de teste do período: as vendas deles ficam fora (nota). */
 	testExcluded: TestExcluded;
 }
@@ -249,9 +251,12 @@ export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 		for (const id of Object.keys(s.structure?.campaigns ?? {})) campaignAccount[id] ??= accounts[i].label;
 	});
 	const viewCurrency = results.find(r => r.currency)?.currency ?? currency;
+	// Conta cujos dados da Meta não vieram (limite, erro) fica sem campanhas "sem entrega": sem os
+	// números não dá para dizer que ela não entregou.
+	const metaData = results.some(r => r.fetchedAt !== null);
 	const structured = mergeStructure(
 		tree,
-		combineStructures(structures.map(s => s.structure)),
+		combineStructures(structures.map((s, i) => (results[i].fetchedAt !== null ? s.structure : null))),
 		viewCurrency,
 	);
 	// Grupo "Arquivadas ou excluídas": só conta com lista completa pode dizer que uma campanha sumiu.
@@ -299,6 +304,7 @@ export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 		daily,
 		dailyAvailable: insightRows.some(r => r.date !== null) || spendNow.dailySpend.size > 0,
 		detail: { incomplete: spendNow.incomplete, truncated: spendNow.truncated },
+		metaData,
 		period,
 		prevTotals,
 		results: results.map(r => ({
