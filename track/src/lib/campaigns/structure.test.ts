@@ -7,6 +7,7 @@ import {
 	budgetOf,
 	combineStructures,
 	fromMinor,
+	isEmptyMetrics,
 	mergeStructure,
 	splitArchived,
 	statusOf,
@@ -263,6 +264,38 @@ test("mergeStructure: conta desativada marca a árvore e não lista campanha par
 	assert.equal(out[0].children[0].status?.label, "Conta desativada");
 	assert.equal(out[0].children[0].children[0].status?.label, "Conta desativada");
 	assert.equal(out[0].spend, 3);
+});
+
+test("mergeStructure: campanha que não está ativa e veio toda zerada sai; com número ou ativa fica", () => {
+	const s: AdStructure = {
+		ads: {},
+		adsets: {},
+		campaigns: {
+			cAtiva: { ...item(), name: "Ativa zerada" },
+			cConta: { ...item({ account: "desativada" }), name: "Conta desativada zerada" },
+			cPausada: { ...item({ status: "PAUSED" }), name: "Pausada zerada" },
+			cVenda: { ...item({ account: "desativada" }), name: "Conta desativada com venda" },
+		},
+		truncated: false,
+	};
+	const out = mergeStructure(
+		[
+			node({ id: "cAtiva", level: "campaign" }),
+			node({ id: "cConta", level: "campaign" }),
+			node({ id: "cPausada", level: "campaign" }),
+			node({ id: "cVenda", level: "campaign", purchases: 1, revenue: 150 }),
+			node({ id: "cSemEstrutura", level: "campaign" }),
+		],
+		s,
+		"BRL",
+		NOW,
+	);
+	assert.deepEqual(
+		out.map(n => n.id),
+		["cAtiva", "cVenda", "cSemEstrutura"],
+	);
+	assert.equal(isEmptyMetrics(node({ id: "x", level: "ad" })), true);
+	assert.equal(isEmptyMetrics(node({ id: "x", level: "ad", metaPurchases: 1 })), false);
 });
 
 test("mergeStructure: sem estrutura, a árvore volta igual", () => {

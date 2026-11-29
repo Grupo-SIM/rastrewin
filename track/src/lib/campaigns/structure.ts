@@ -169,8 +169,14 @@ const zeroMetrics = (): Metrics => ({
 	spend: 0,
 });
 
+/** Nenhum número no período: gasto, entrega, vendas e compras da Meta todos zerados. */
+export function isEmptyMetrics(m: Metrics): boolean {
+	return (Object.keys(zeroMetrics()) as (keyof Metrics)[]).every(k => m[k] === 0);
+}
+
 /**
- * Junta situação e orçamento à árvore (sem mudar números nem ordem) e acrescenta, no fim, as
+ * Junta situação e orçamento à árvore (sem mudar números nem ordem; campanha que não está ativa
+ * e veio toda zerada sai) e acrescenta, no fim, as
  * campanhas ATIVAS da estrutura que não tiveram gasto no período (métricas zeradas, idle), já com
  * os conjuntos e anúncios delas (para ver a situação de cada um antes do 1º gasto). Arquivados
  * ficam de fora; sem nome (estrutura antiga no cache), o item aparece pelo ID.
@@ -199,7 +205,9 @@ export function mergeStructure(
 			status: statusOf(item.status, end, now, item.account),
 		};
 	};
-	const merged = tree.map(visit);
+	// Campanha que não está ativa e não tem número nenhum no período não informa nada: a Meta às
+	// vezes devolve uma linha zerada (ex.: interação no post de uma campanha de conta desativada).
+	const merged = tree.map(visit).filter(n => !(n.status && n.status.key !== "ativa" && isEmptyMetrics(n)));
 	const present = new Set(tree.map(n => n.id));
 
 	const byName = (a: StructuredNode, b: StructuredNode) => a.name.localeCompare(b.name, "pt-BR");
