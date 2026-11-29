@@ -6,6 +6,7 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { refreshCampaigns } from "@/app/painel/campanhas/actions";
 import { Button } from "@/components/ui/button";
+import { MAX_PER_HOUR } from "@/lib/campaigns/limiter";
 import type { CampaignsView } from "@/lib/campaigns/query";
 import { formatDateTime } from "@/lib/time";
 
@@ -45,7 +46,8 @@ export function StatusStrip({
 				</span>
 				<span className="text-muted-foreground text-xs">
 					Cache de 1 h (12 h para períodos passados) · uso da API da Meta:{" "}
-					<span className="num">{usage.toFixed(0)}%</span> · máx. 20 consultas/h por conta
+					<span className="num">{usage.toFixed(0)}%</span> · máx. {MAX_PER_HOUR} consultas/h por
+					conta
 				</span>
 				{detail.truncated && (
 					<span className="text-amber flex items-start gap-1.5 text-xs">

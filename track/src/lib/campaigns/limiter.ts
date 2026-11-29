@@ -1,11 +1,11 @@
 /*
  * Limite PRÓPRIO de chamadas à Insights API — bem abaixo do da Meta.
  * (Conta em development_access: 600 pontos/h e bloqueio de 5 min.)
- * Regras por conta: ≥ 10 s entre chamadas, ≤ 20 chamadas/h, pausa de 15 min se o uso
+ * Regras por conta: ≥ 10 s entre chamadas, ≤ 60 chamadas/h, pausa de 15 min se o uso
  * informado pela Meta passar de 50% ou vier erro de limite; "Atualizar agora" a cada 15 min.
  */
 export const MIN_INTERVAL_MS = 10_000;
-export const MAX_PER_HOUR = 20;
+export const MAX_PER_HOUR = 60;
 export const PAUSE_MS = 15 * 60_000;
 export const MANUAL_COOLDOWN_MS = 15 * 60_000;
 export const USAGE_PAUSE_PCT = 50;

@@ -10,10 +10,11 @@ test("intervalo mínimo de 10 s entre chamadas", () => {
 	assert.equal(s.calls.length, 2);
 });
 
-test("no máximo 20 chamadas por hora", () => {
+test("no máximo 60 chamadas por hora", () => {
+	assert.equal(MAX_PER_HOUR, 60);
 	let s = emptyState();
-	for (let i = 0; i < MAX_PER_HOUR; i++) s = recordCall(s, i * 60_000);
-	const d = canCall(s, 20 * 60_000);
+	for (let i = 0; i < MAX_PER_HOUR; i++) s = recordCall(s, i * 30_000);
+	const d = canCall(s, MAX_PER_HOUR * 30_000);
 	assert.equal(d.ok, false);
 	assert.equal(!d.ok && d.reason, "hora");
 	assert.equal(canCall(s, 61 * 60_000).ok, true); // a 1ª saiu da janela
