@@ -162,6 +162,20 @@ export const ADD_PAYMENT_INFO_EVENTS: readonly SalesEventType[] = [
 ];
 
 /**
+ * Evento próprio de cada etapa de pagamento, enviado além do AddPaymentInfo: a Meta descarta o
+ * `payment_method` (só guarda os parâmetros padrão de comércio), então os públicos "Pix gerado sem
+ * compra" e "Cartão recusado sem compra" separam pelo NOME do evento. A aprovação não tem um: quem
+ * pagou já é Purchase. Mesmas regras de envio do AddPaymentInfo (addPaymentInfoSkipReason).
+ */
+export type PaymentStepEvent = "PixGerado" | "CartaoRecusado";
+
+export function paymentStepEvent(event: SalesEventType): PaymentStepEvent | null {
+	if (event === "pix_generated") return "PixGerado";
+	if (event === "card_declined") return "CartaoRecusado";
+	return null;
+}
+
+/**
  * Motivo para NÃO enviar AddPaymentInfo (null = envia). Uma vez por pedido, decidido depois de gravar
  * o aviso: status já com a precedência aplicada (pedido aprovado ou reembolsado não volta a "pendente").
  * Na aprovação, a venda precisa estar ativa; nos outros avisos, o pedido ainda não pode estar aprovado.
@@ -191,8 +205,9 @@ export function addPaymentInfoSkipReason(input: {
 
 /**
  * Meio de pagamento do AddPaymentInfo para a Meta (`custom_data.payment_method`), a partir do que o
- * SimIntPay informa no aviso: `pix` ou `credit_card` (os públicos "Pix gerado sem compra" e "Cartão
- * recusado sem compra" filtram por ele). Outro meio ou sem meio: o campo não é enviado.
+ * SimIntPay informa no aviso: `pix` ou `credit_card`. Outro meio ou sem meio: o campo não é enviado.
+ * A Meta descarta esse parâmetro (visto em 29/11/2026); os públicos usam os eventos de
+ * paymentStepEvent. Fica no payload do painel como registro do meio.
  */
 const META_PAYMENT_METHODS: Record<string, "pix" | "credit_card"> = {
 	CREDIT_CARD: "credit_card",

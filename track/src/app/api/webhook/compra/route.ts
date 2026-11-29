@@ -8,7 +8,7 @@ import { rateLimitKey } from "@/lib/http/client-ip";
 import { json } from "@/lib/http/cors";
 import { createRateLimiter } from "@/lib/http/rate-limit";
 import { isErased, subjectHashes } from "@/lib/privacy/subject";
-import { deliverAddPaymentInfo } from "@/lib/sales/add-payment-info";
+import { deliverAddPaymentInfo, deliverPaymentStep } from "@/lib/sales/add-payment-info";
 import { deliverPurchase } from "@/lib/sales/deliver";
 import { upsertPurchase } from "@/lib/sales/process";
 import { verifySignature } from "@/lib/sales/signature";
@@ -23,7 +23,8 @@ import { upsertVisitor } from "@/lib/tracking/visitors";
  * Idempotente por eventId (webhook_events) e por transaction_id (purchases).
  * Responde rápido; Meta/GA4 são chamados depois da resposta (after) e reenviados se falharem.
  * Pix gerado, cartão recusado e a aprovação (se o pedido ainda não teve) também viram AddPaymentInfo
- * na Meta, antes do Purchase (lib/sales/add-payment-info.ts).
+ * na Meta, antes do Purchase (lib/sales/add-payment-info.ts); Pix gerado e cartão recusado também
+ * viram PixGerado / CartaoRecusado (públicos da Meta por nome de evento).
  */
 
 const limiter = createRateLimiter({ burst: 60, perMinute: 120 });
@@ -107,6 +108,11 @@ export async function POST(request: Request) {
 			if (ADD_PAYMENT_INFO_EVENTS.includes(event.event)) {
 				await deliverAddPaymentInfo(result.purchaseId, event.event, new Date(event.occurredAt)).catch(
 					e => console.error("[webhook] falha no AddPaymentInfo", safeErrorMessage(e)),
+				);
+				// Evento próprio da etapa (PixGerado / CartaoRecusado) para os públicos da Meta.
+				await deliverPaymentStep(result.purchaseId, event.event, new Date(event.occurredAt)).catch(
+					e =>
+						console.error("[webhook] falha no evento da etapa de pagamento", safeErrorMessage(e)),
 				);
 			}
 			await deliverPurchase(result.purchaseId).catch(e =>

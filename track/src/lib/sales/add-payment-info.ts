@@ -7,7 +7,12 @@ import { buildEvent, sendToPixels } from "@/lib/meta/capi";
 import { getRuntimeConfig } from "@/lib/tracking/runtime-config";
 import { TEST_RESPONSE } from "@/lib/tracking/test-mode";
 import { itemsOf, saleCustomData, salePerson, saleSourceUrl } from "./deliver";
-import { addPaymentInfoSkipReason, metaPaymentMethod, type SalesEventType } from "./simintpay";
+import {
+	addPaymentInfoSkipReason,
+	metaPaymentMethod,
+	paymentStepEvent,
+	type SalesEventType,
+} from "./simintpay";
 
 /*
  * AddPaymentInfo (evento padrão da Meta) quando o SimIntPay avisa "Pix gerado", "cartão recusado" ou a
@@ -18,15 +23,39 @@ import { addPaymentInfoSkipReason, metaPaymentMethod, type SalesEventType } from
  * correspondência do Purchase, mais o meio de pagamento (`payment_method`: pix ou credit_card, para os
  * públicos). Na aprovação, sai ANTES do Purchase, com horário 1 s antes dele.
  * Uma tentativa só, como os eventos do site; a falha fica registrada na resposta da Meta do evento.
+ *
+ * Pix gerado e cartão recusado também viram um evento próprio (PixGerado / CartaoRecusado), com as
+ * mesmas regras e dados: a Meta descarta o payment_method, e os públicos separam pelo nome do evento.
+ * Um por pedido e por tipo (event_id pixgerado_<pedido> / cartaorecusado_<pedido>).
  */
 
 /** Na aprovação, o AddPaymentInfo fica 1 s antes do Purchase (a Meta vê a ordem do funil). */
 const BEFORE_APPROVAL_MS = 1000;
 
-export async function deliverAddPaymentInfo(
+export function deliverAddPaymentInfo(
 	purchaseId: number,
 	webhookEvent: SalesEventType,
 	noticeAt: Date,
+): Promise<string> {
+	return deliverPaymentSignal(purchaseId, webhookEvent, noticeAt, "AddPaymentInfo");
+}
+
+/** PixGerado ou CartaoRecusado do aviso (nada para os outros avisos). */
+export function deliverPaymentStep(
+	purchaseId: number,
+	webhookEvent: SalesEventType,
+	noticeAt: Date,
+): Promise<string> {
+	const eventName = paymentStepEvent(webhookEvent);
+	if (!eventName) return Promise.resolve("sem evento de etapa");
+	return deliverPaymentSignal(purchaseId, webhookEvent, noticeAt, eventName);
+}
+
+async function deliverPaymentSignal(
+	purchaseId: number,
+	webhookEvent: SalesEventType,
+	noticeAt: Date,
+	eventName: string,
 ): Promise<string> {
 	const occurredAt =
 		webhookEvent === "purchase_approved" ? new Date(noticeAt.getTime() - BEFORE_APPROVAL_MS) : noticeAt;
@@ -48,7 +77,7 @@ export async function deliverAddPaymentInfo(
 	const [visitor] = await db.select().from(visitors).where(eq(visitors.trckUserId, trckUserId)).limit(1);
 	if (!visitor) return "visitante não encontrado";
 
-	const eventId = `addpaymentinfo_${p.transactionId}`;
+	const eventId = `${eventName.toLowerCase()}_${p.transactionId}`;
 	const paymentMethod = metaPaymentMethod(p.paymentMethod);
 	const customData = {
 		...saleCustomData(p, itemsOf(p)),
@@ -61,7 +90,7 @@ export async function deliverAddPaymentInfo(
 			createdAt: occurredAt,
 			currency: p.currency,
 			eventId,
-			eventName: "AddPaymentInfo",
+			eventName,
 			eventSourceUrl,
 			geoCity: p.geoCity,
 			geoCountry: p.geoCountry,
@@ -97,7 +126,7 @@ export async function deliverAddPaymentInfo(
 		actionSource: visitor.userAgent ? "website" : "system_generated",
 		customData,
 		eventId,
-		eventName: "AddPaymentInfo",
+		eventName,
 		eventSourceUrl,
 		eventTime: occurredAt,
 		person: salePerson(p, visitor, occurredAt),
@@ -110,7 +139,7 @@ export async function deliverAddPaymentInfo(
 			.where(eq(eventsLog.id, row.id));
 		return Object.values(responses).every(r => r.ok) ? "enviado" : "falhou";
 	} catch (error) {
-		console.error("[capi] falha ao enviar AddPaymentInfo", eventId, safeErrorMessage(error));
+		console.error(`[capi] falha ao enviar ${eventName}`, eventId, safeErrorMessage(error));
 		await db
 			.update(eventsLog)
 			.set({ payloadMeta: { data: [event] }, responseMeta: { error: "falha interna no envio" } })

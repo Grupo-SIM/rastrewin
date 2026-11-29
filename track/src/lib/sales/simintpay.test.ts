@@ -9,6 +9,7 @@ import {
 	metaPaymentMethod,
 	nextRenewalFlag,
 	nextStatus,
+	paymentStepEvent,
 	postApprovalOnly,
 	salesEventSchema,
 	toPurchaseFields,
@@ -222,6 +223,19 @@ test("AddPaymentInfo: Pix gerado ou cartão recusado, uma vez por pedido, só co
 		addPaymentInfoSkipReason({ ...ok, occurredAt: new Date("2026-11-08T11:00:00Z") }),
 		"fora do prazo",
 	);
+});
+
+test("etapa de pagamento: Pix gerado e cartão recusado têm evento próprio; aprovação e o resto não", () => {
+	assert.equal(paymentStepEvent("pix_generated"), "PixGerado");
+	assert.equal(paymentStepEvent("card_declined"), "CartaoRecusado");
+	for (const event of [
+		"purchase_approved",
+		"pix_expired",
+		"purchase_refunded",
+		"chargeback",
+		"refund_requested",
+	] as const)
+		assert.equal(paymentStepEvent(event), null, event);
 });
 
 test("plano do cadastro vira o id do item principal (mesmo content_id do InitiateCheckout)", () => {
