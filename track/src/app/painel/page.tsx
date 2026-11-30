@@ -313,6 +313,7 @@ async function SpendCards({
 		ads = {
 			configured: true,
 			firstDay: null,
+			half: false,
 			incomplete: false,
 			missing: [],
 			noSpend: false,
@@ -323,20 +324,22 @@ async function SpendCards({
 		};
 	}
 	const { spend, prevSpend } = ads;
-	const partial = ads.missing.length > 0;
+	const partial = ads.missing.length > 0 || ads.half;
 	const hint = !ads.configured
 		? (await isAdmin())
 			? "Cadastre a conta de anúncios em Configurações."
 			: "Nenhuma conta de anúncios cadastrada. Peça a um administrador."
 		: spend === null
 			? (ads.notice ?? "Sem dados da Meta ainda.")
-			: partial
-				? `Parcial: sem dados ${missingAccounts(ads.missing)}.`
-				: ads.incomplete
-					? "Incompleto: a Meta cortou o detalhe. Veja a aba Campanhas."
-					: period.key === "max" && ads.firstDay
-						? `Desde ${formatDayLong(ads.firstDay)} (primeiro gasto na Meta)`
-						: undefined;
+			: ads.half
+				? "Parcial: consultado antes do fim do período. Recarregue em alguns segundos."
+				: partial
+					? `Parcial: sem dados ${missingAccounts(ads.missing)}.`
+					: ads.incomplete
+						? "Incompleto: a Meta cortou o detalhe. Veja a aba Campanhas."
+						: period.key === "max" && ads.firstDay
+							? `Desde ${formatDayLong(ads.firstDay)} (primeiro gasto na Meta)`
+							: undefined;
 	const zoneHint = ads.zones.map(z => `${z.short}.`).join(" ");
 	const affiliateHint = affiliateFiltered
 		? "Filtro de afiliado: a receita é filtrada, o gasto da Meta não (não se divide por afiliado)."

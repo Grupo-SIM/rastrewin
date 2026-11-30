@@ -95,7 +95,7 @@ export interface CampaignsView {
 	/** Contas LIGADAS no painel (as desligadas não são consultadas e não entram no menu daqui). */
 	accounts: AdAccountOption[];
 	selected: string | null;
-	results: Omit<InsightsResult, "rows" | "firstDay" | "truncated" | "accountTotals">[];
+	results: Omit<InsightsResult, "rows" | "firstDay" | "half" | "truncated" | "accountTotals">[];
 	/**
 	 * A Meta tinha mais linhas (anúncio × dia) que o limite: a árvore está incompleta.
 	 * incomplete = além disso, os totais da conta não vieram, então o gasto mostrado é menor que o real.
@@ -186,6 +186,8 @@ export interface AdSpend {
 	firstDay: string | null;
 	/** Contas em fuso diferente do painel: os dias do gasto são os delas. */
 	zones: ZoneNote[];
+	/** Só há uma cópia buscada antes do fim do período: o gasto está pela metade. */
+	half: boolean;
 }
 
 /** Com o detalhe cortado, gasto/impressões/cliques vêm dos totais da conta (exatos). */
@@ -203,6 +205,7 @@ function withSpend(totals: Metrics, s: SpendSummary): Metrics {
 const NO_SPEND: AdSpend = {
 	configured: true,
 	firstDay: null,
+	half: false,
 	incomplete: false,
 	missing: [],
 	noSpend: false,
@@ -244,7 +247,8 @@ export async function getAdSpend(
 
 	let prevSpend: number | null = null;
 	// Gasto parcial não se compara com um período anterior completo.
-	if (period.compare && !missing.length) {
+	const half = results.some(r => r.half);
+	if (period.compare && !missing.length && !half) {
 		const prev = await Promise.all(
 			accounts.map(a =>
 				peekInsights(
@@ -270,6 +274,7 @@ export async function getAdSpend(
 	return {
 		configured: true,
 		firstDay,
+		half,
 		incomplete: now.incomplete,
 		missing,
 		noSpend: false,

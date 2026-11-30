@@ -59,6 +59,8 @@ export interface InsightsResult {
 	notice: string | null;
 	/** Só no "Máximo": dia do gasto mais antigo da conta (null = sem gasto ou não consultado). */
 	firstDay: string | null;
+	/** Cópia buscada antes do fim do período, e a Meta não pôde ser consultada agora: gasto pela metade. */
+	half: boolean;
 	/** A Meta tinha mais linhas que o limite: rows está incompleto. */
 	truncated: boolean;
 	/** Totais da conta, buscados só quando truncated (null se não buscados ou se a chamada falhou). */
@@ -332,6 +334,7 @@ function toResult(
 		currency: data.currency,
 		fetchedAt: cached?.fetchedAt.toISOString() ?? null,
 		firstDay: data.firstDay ?? null,
+		half: false,
 		label: acct.label,
 		notice,
 		rows: data.rows,
@@ -362,9 +365,11 @@ export async function getInsights(
 		after(() => refresh(acct, since, until, daily, false, withFirstDay).catch(() => {}));
 		return toResult(acct, cached, true, null);
 	}
-	// Sem cópia, ou com uma pela metade: busca agora. Se não der, a cópia pela metade é melhor que nada.
+	// Sem cópia, ou com uma pela metade: busca agora. Se não der, a cópia pela metade é melhor que nada,
+	// com o aviso (a tela não a mostra como gasto fechado).
 	const notice = await refresh(acct, since, until, daily, false, withFirstDay);
-	return toResult(acct, await readCache(key), notice !== null && cached !== null, notice);
+	const half = notice !== null && cached !== null;
+	return { ...toResult(acct, await readCache(key), half, notice), half };
 }
 
 /** A cópia foi buscada depois do fim do período (no fuso do painel): os dias dele já estavam fechados. */
