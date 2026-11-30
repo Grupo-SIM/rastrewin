@@ -70,6 +70,11 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
 	const prev = previousDays(d.period);
 	const conv = ratio(kpis.purchases, kpis.users);
 	const convPrev = ratio(kpis.purchasesPrev, kpis.usersPrev);
+	// Com uma conta escolhida, a venda segue a UTM dela e as visitas, as delas: quem comprou em outro
+	// aparelho pode ter a venda na conta e as visitas em outra origem.
+	const outsideReason = d.adAccounts.selected
+		? "sem ligação com um visitante, sem checkout registrado ou com a visita em outra origem"
+		: "sem ligação com um visitante ou sem checkout registrado";
 	const steps = [
 		{ label: "Visitou", value: funnel.visited },
 		{ label: "Checkout", value: funnel.checkout },
@@ -185,7 +190,7 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
 							}}
 							footer={
 								funnel.outsideFunnel > 0
-									? `${formatInt(funnel.outsideFunnel)} compra(s) do período ficaram fora do funil (sem ligação com um visitante ou sem checkout registrado).`
+									? `${formatInt(funnel.outsideFunnel)} compra(s) do período ficaram fora do funil (${outsideReason}).`
 									: undefined
 							}
 						>
