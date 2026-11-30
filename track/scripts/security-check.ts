@@ -155,6 +155,10 @@ const ROUTE_EXCEPTIONS: Record<string, string> = {
 	"api/health": "só responde {ok:true}, sem dado",
 };
 
+/** Chamadas de rota que gravam dados de pessoas no banco. */
+const WRITES_DB =
+	/\b(serviceDb|upsertVisitor|insertEvent|recordVideoView|recordConsent|upsertPurchase|eraseSubject|exportSubject)\(/;
+
 function checkRoutes() {
 	const area = "Rotas /api";
 	const files = walk(path.join(SRC, "app", "api"), f => f.endsWith("route.ts"));
@@ -179,6 +183,9 @@ function checkRoutes() {
 		if (writes && !/\breadJsonBody\(/.test(code)) missing.push("limite de corpo (readJsonBody)");
 		if (writes && !/\.(safeParse|parse)\(/.test(code)) missing.push("validação Zod");
 		if (signed && !/\bverifySignature\(/.test(code)) missing.push("assinatura HMAC");
+		// Rota que grava: erro do Drizzle sem try/catch vai inteiro para o log do Next, com dados pessoais.
+		if (WRITES_DB.test(own) && !/\bcatch\s*\(\w+\)\s*\{[^}]*safeErrorMessage\(/.test(own))
+			missing.push("try/catch com safeErrorMessage na gravação");
 		const capture = /export\s+(?:async\s+)?function\s+OPTIONS\b/.test(own);
 		if (capture && !/\ballowedOrigin\(/.test(code)) missing.push("origem autorizada (CORS)");
 		const done = [

@@ -1,3 +1,4 @@
+import { safeErrorMessage } from "@/lib/errors";
 import { lookupGeo } from "@/lib/geo";
 import { readJsonBody } from "@/lib/http/body";
 import { clientIp, rateLimitKey } from "@/lib/http/client-ip";
@@ -67,31 +68,37 @@ export async function POST(request: Request) {
 	const config = await getRuntimeConfig();
 	const referrer = cleanReferrer(d.referrer, ownHostsOf(config.allowedOrigins, config.checkoutDomains));
 
-	await upsertVisitor({
-		affiliateCode: d.aff,
-		consentMarketing: true,
-		email: d.email,
-		fbc: d.fbc,
-		fbp: d.fbp,
-		firstName: d.first_name,
-		gaClientId: d.ga_client_id,
-		gaSessionId: d.ga_session_id,
-		geo: lookupGeo(ip),
-		ip,
-		isTest: d.test === true,
-		landingUrl: d.landing_url,
-		lastName: d.last_name,
-		phone: d.phone,
-		pixelId: d.pixel_id,
-		referrer,
-		trckUserId,
-		userAgent,
-		utmCampaign: d.utm_campaign,
-		utmContent: d.utm_content,
-		utmMedium: d.utm_medium,
-		utmSource: d.utm_source,
-		utmTerm: d.utm_term,
-	});
+	try {
+		await upsertVisitor({
+			affiliateCode: d.aff,
+			consentMarketing: true,
+			email: d.email,
+			fbc: d.fbc,
+			fbp: d.fbp,
+			firstName: d.first_name,
+			gaClientId: d.ga_client_id,
+			gaSessionId: d.ga_session_id,
+			geo: lookupGeo(ip),
+			ip,
+			isTest: d.test === true,
+			landingUrl: d.landing_url,
+			lastName: d.last_name,
+			phone: d.phone,
+			pixelId: d.pixel_id,
+			referrer,
+			trckUserId,
+			userAgent,
+			utmCampaign: d.utm_campaign,
+			utmContent: d.utm_content,
+			utmMedium: d.utm_medium,
+			utmSource: d.utm_source,
+			utmTerm: d.utm_term,
+		});
+	} catch (error) {
+		// Sem isto, o erro do Drizzle (com e-mail e telefone nos parâmetros) iria inteiro para o log.
+		console.error(`[identify] falha ao gravar: ${safeErrorMessage(error)}`);
+		return json({ error: "falha ao gravar" }, 500, cors);
+	}
 
 	return json({ ok: true, trck_user_id: trckUserId }, 200, cors);
 }

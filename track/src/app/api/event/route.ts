@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { safeErrorMessage } from "@/lib/errors";
 import { lookupGeo } from "@/lib/geo";
 import { readJsonBody } from "@/lib/http/body";
 import { clientIp, rateLimitKey } from "@/lib/http/client-ip";
@@ -62,55 +63,65 @@ export async function POST(request: Request) {
 	const geo = lookupGeo(ip);
 
 	// Garante o visitante (caso o identify ainda não tenha chegado) e pega os dados para enriquecer.
-	const visitor = await upsertVisitor({
-		affiliateCode: d.aff,
-		consentMarketing: true,
-		email: d.user_data?.email,
-		fbc: d.fbc,
-		fbp: d.fbp,
-		firstName: d.user_data?.first_name,
-		gaClientId: d.ga_client_id,
-		gaSessionId: d.ga_session_id,
-		geo,
-		ip,
-		isTest: d.test === true,
-		lastName: d.user_data?.last_name,
-		phone: d.user_data?.phone,
-		trckUserId: d.trck_user_id,
-		userAgent,
-		// Sem UTM no evento, o visitante mantém as que já tinha (o upsert só troca o conjunto inteiro).
-		utmCampaign: d.utm_campaign,
-		utmContent: d.utm_content,
-		utmMedium: d.utm_medium,
-		utmSource: d.utm_source,
-		utmTerm: d.utm_term,
-	});
+	try {
+		const visitor = await upsertVisitor({
+			affiliateCode: d.aff,
+			consentMarketing: true,
+			email: d.user_data?.email,
+			fbc: d.fbc,
+			fbp: d.fbp,
+			firstName: d.user_data?.first_name,
+			gaClientId: d.ga_client_id,
+			gaSessionId: d.ga_session_id,
+			geo,
+			ip,
+			isTest: d.test === true,
+			lastName: d.user_data?.last_name,
+			phone: d.user_data?.phone,
+			trckUserId: d.trck_user_id,
+			userAgent,
+			// Sem UTM no evento, o visitante mantém as que já tinha (o upsert só troca o conjunto inteiro).
+			utmCampaign: d.utm_campaign,
+			utmContent: d.utm_content,
+			utmMedium: d.utm_medium,
+			utmSource: d.utm_source,
+			utmTerm: d.utm_term,
+		});
 
-	// Parâmetros dos eventos personalizados entram no custom_data; os campos de comércio vêm depois.
-	const customData =
-		d.custom_data || d.params
-			? {
-					...(d.params ?? {}),
-					...(d.custom_data ?? {}),
-					...(d.custom_data?.value !== undefined
-						? { currency: (d.custom_data.currency ?? config.currency).toUpperCase() }
-						: {}),
-				}
-			: undefined;
+		// Parâmetros dos eventos personalizados entram no custom_data; os campos de comércio vêm depois.
+		const customData =
+			d.custom_data || d.params
+				? {
+						...(d.params ?? {}),
+						...(d.custom_data ?? {}),
+						...(d.custom_data?.value !== undefined
+							? { currency: (d.custom_data.currency ?? config.currency).toUpperCase() }
+							: {}),
+					}
+				: undefined;
 
-	const input = {
-		customData,
-		eventId: d.event_id,
-		eventName: d.event_name,
-		eventSourceUrl: d.event_source_url,
-		geo,
-		ip,
-		userAgent,
-		visitor,
-	};
-	const rowId = await insertEvent(input);
-	if (rowId === null) return json({ duplicate: true, ok: true }, 200, cors);
+		const input = {
+			customData,
+			eventId: d.event_id,
+			eventName: d.event_name,
+			eventSourceUrl: d.event_source_url,
+			geo,
+			ip,
+			userAgent,
+			visitor,
+		};
+		const rowId = await insertEvent(input);
+		if (rowId === null) return json({ duplicate: true, ok: true }, 200, cors);
 
-	after(() => deliverEventToMeta(rowId, input, config));
-	return json({ ok: true }, 202, cors);
+		after(() =>
+			deliverEventToMeta(rowId, input, config).catch(e =>
+				console.error("[evento] falha ao registrar o envio", safeErrorMessage(e)),
+			),
+		);
+		return json({ ok: true }, 202, cors);
+	} catch (error) {
+		// Sem isto, o erro do Drizzle (com e-mail e telefone nos parâmetros) iria inteiro para o log.
+		console.error(`[evento] falha ao gravar: ${safeErrorMessage(error)}`);
+		return json({ error: "falha ao gravar" }, 500, cors);
+	}
 }

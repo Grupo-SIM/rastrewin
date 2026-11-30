@@ -12,7 +12,7 @@ import { deliverAddPaymentInfo, deliverPaymentStep } from "@/lib/sales/add-payme
 import { deliverPurchase } from "@/lib/sales/deliver";
 import { upsertPurchase } from "@/lib/sales/process";
 import { verifySignature } from "@/lib/sales/signature";
-import { ADD_PAYMENT_INFO_EVENTS, salesEventSchema } from "@/lib/sales/simintpay";
+import { ADD_PAYMENT_INFO_EVENTS, type SalesEvent, salesEventSchema } from "@/lib/sales/simintpay";
 import { getRuntimeConfig } from "@/lib/tracking/runtime-config";
 import { upsertVisitor } from "@/lib/tracking/visitors";
 
@@ -54,12 +54,23 @@ export async function POST(request: Request) {
 			400,
 		);
 	}
+	try {
+		return await processSale(parsed.data, config.currency);
+	} catch (error) {
+		// Falha antes de registrar o evento (banco fora do ar). O erro do Drizzle traz nome, e-mail e telefone.
+		console.error("[webhook] falha ao registrar", parsed.data.eventId, safeErrorMessage(error));
+		return json({ error: "falha ao processar" }, 500);
+	}
+}
+
+/** Grava o evento e a venda; os envios à Meta/GA4 ficam para depois da resposta. */
+async function processSale(data: SalesEvent, currency: string): Promise<Response> {
 	// LGPD: pessoa que pediu exclusão há pouco — o evento é gravado sem dados pessoais nem tracking.
-	const subject = subjectHashes({ email: parsed.data.customerEmail, phone: parsed.data.phone });
+	const subject = subjectHashes({ email: data.customerEmail, phone: data.phone });
 	const erased = await isErased(subject.emHash, subject.phHash);
 	const event = erased
-		? { ...parsed.data, customerEmail: null, customerName: null, phone: null, tracking: null }
-		: parsed.data;
+		? { ...data, customerEmail: null, customerName: null, phone: null, tracking: null }
+		: data;
 	const db = serviceDb();
 
 	// Idempotência por eventId: já processado → 200 sem refazer nada.
@@ -83,7 +94,7 @@ export async function POST(request: Request) {
 	}
 
 	try {
-		const result = await upsertPurchase(event, config.currency);
+		const result = await upsertPurchase(event, currency);
 		await db
 			.update(webhookEvents)
 			.set({ error: null, processedAt: new Date() })
@@ -128,7 +139,8 @@ export async function POST(request: Request) {
 		await db
 			.update(webhookEvents)
 			.set({ error: message.slice(0, 500) })
-			.where(eq(webhookEvents.eventId, event.eventId));
+			.where(eq(webhookEvents.eventId, event.eventId))
+			.catch(e => console.error("[webhook] falha ao gravar o erro", safeErrorMessage(e)));
 		console.error("[webhook] falha ao processar", event.eventId, message);
 		// 500 → o SimIntPay tenta de novo; como processed_at continua nulo, reprocessamos.
 		return json({ error: "falha ao processar" }, 500);
