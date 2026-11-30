@@ -29,7 +29,8 @@ Regras: [business-rules.md](../../docs/business-rules.md).
 
 - Conferência do usuário no painel real, depois de publicado.
 
-## Fora do escopo (achado)
+## Achados corrigidos depois (30/11/2026, a pedido do usuário)
 
-- Em Campanhas com uma conta escolhida, uma venda cujo ID é de outra conta ainda pode cair na conta pelo
-  **nome** da campanha, se as duas tiverem campanha com o mesmo nome. Já era assim; o filtro novo não usa o nome.
+- Em Campanhas, uma venda com ID de outra conta podia entrar pelo **nome** da campanha, se as duas contas
+  tivessem campanha com o mesmo nome. Agora o nome nunca leva a venda para outra conta.
+- O botão de confirmar a remoção de uma conta saía verde; voltou a ser vermelho.
