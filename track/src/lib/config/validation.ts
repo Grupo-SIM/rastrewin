@@ -134,12 +134,13 @@ export const webhookSecretSchema = z
 	.max(256, "Segredo longo demais")
 	.refine(v => !/\s/.test(v), "O segredo não pode ter espaços");
 
-/** Junta os erros do zod por campo, na primeira mensagem de cada um. */
+/** Junta os erros do zod por campo (e pelo caminho: "texts.title"), na primeira mensagem de cada um. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
 	const out: Record<string, string> = {};
 	for (const issue of error.issues) {
 		const key = String(issue.path[0] ?? "form");
 		out[key] ??= issue.message;
+		out[issue.path.join(".")] ??= issue.message;
 	}
 	return out;
 }

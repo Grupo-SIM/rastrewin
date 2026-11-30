@@ -148,7 +148,7 @@ export function PrivacyForm({ privacy }: { privacy: PrivacyView }) {
 							/>
 						</Field>
 						{SHORT.map(({ key, label }) => (
-							<Field key={key} id={`text.${key}`} label={label} error={errors.texts}>
+							<Field key={key} id={`text.${key}`} label={label} error={errors[`texts.${key}`]}>
 								<Input
 									id={`text.${key}`}
 									name={`text.${key}`}
@@ -161,7 +161,7 @@ export function PrivacyForm({ privacy }: { privacy: PrivacyView }) {
 						))}
 						{LONG.map(({ key, label }) => (
 							<div key={key} className="md:col-span-2">
-								<Field id={`text.${key}`} label={label} error={errors.texts}>
+								<Field id={`text.${key}`} label={label} error={errors[`texts.${key}`]}>
 									<Textarea
 										id={`text.${key}`}
 										name={`text.${key}`}
