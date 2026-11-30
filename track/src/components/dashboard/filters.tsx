@@ -2,7 +2,16 @@
 
 import { CalendarIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createContext, type FormEvent, type ReactNode, use, useRef, useState, useTransition } from "react";
+import {
+	createContext,
+	type FormEvent,
+	type ReactNode,
+	use,
+	useEffect,
+	useRef,
+	useState,
+	useTransition,
+} from "react";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -92,12 +101,39 @@ export function FiltersBar({ children }: { children?: ReactNode }) {
 const trigger = "h-10 min-w-0 bg-card/60";
 
 export function PeriodFilter() {
-	const { setParams } = useFilters();
 	const params = useSearchParams();
 	const current = params.get("periodo") ?? DEFAULT_PRESET;
+	const de = params.get("de") ?? "";
+	const ate = params.get("ate") ?? "";
+	// A chave refaz o seletor quando o período da URL muda (menu, logo, voltar do navegador): o Next 16
+	// guarda o estado de páginas já visitadas, e o seletor mostrava o período anterior (ver SearchFilter).
+	return <PeriodSelect key={`${current}|${de}|${ate}`} current={current} initialDe={de} initialAte={ate} />;
+}
+
+function PeriodSelect({
+	current,
+	initialDe,
+	initialAte,
+}: {
+	current: string;
+	initialDe: string;
+	initialAte: string;
+}) {
+	const { setParams } = useFilters();
 	const [custom, setCustom] = useState(current === "custom");
-	const [de, setDe] = useState(params.get("de") ?? "");
-	const [ate, setAte] = useState(params.get("ate") ?? "");
+	const [de, setDe] = useState(initialDe);
+	const [ate, setAte] = useState(initialAte);
+
+	// Ao sair da página (o Next 16 a esconde, sem desmontar), o que foi escolhido e não aplicado é
+	// descartado: na volta, o seletor mostra o período que está valendo.
+	useEffect(
+		() => () => {
+			setCustom(current === "custom");
+			setDe(initialDe);
+			setAte(initialAte);
+		},
+		[current, initialDe, initialAte],
+	);
 
 	return (
 		<>
