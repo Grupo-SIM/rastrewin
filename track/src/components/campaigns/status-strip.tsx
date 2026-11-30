@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlertIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
+import { CircleAlertIcon, InfoIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
@@ -15,11 +15,13 @@ export function StatusStrip({
 	results,
 	detail,
 	structure,
+	zones,
 	timeZone,
 }: {
 	results: CampaignsView["results"];
 	detail: CampaignsView["detail"];
 	structure: CampaignsView["structure"];
+	zones: CampaignsView["zones"];
 	timeZone: string;
 }) {
 	const params = useSearchParams();
@@ -49,6 +51,14 @@ export function StatusStrip({
 					<span className="num">{usage.toFixed(0)}%</span> · máx. {MAX_PER_HOUR} consultas/h por
 					conta
 				</span>
+				{zones.map(z => (
+					<span
+						key={`fuso-${z.label}`}
+						className="text-muted-foreground flex items-start gap-1.5 text-xs"
+					>
+						<InfoIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {z.full}
+					</span>
+				))}
 				{detail.truncated && (
 					<span className="text-amber flex items-start gap-1.5 text-xs">
 						<CircleAlertIcon className="mt-0.5 size-3.5 shrink-0" />

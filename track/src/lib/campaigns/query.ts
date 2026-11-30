@@ -31,7 +31,14 @@ import {
 	unknownIds,
 	withAccounts,
 } from "./build";
-import { type AdAccount, getInsights, getStructure, type InsightsResult, peekInsights } from "./cache";
+import {
+	type AdAccount,
+	cachedTimeZone,
+	getInsights,
+	getStructure,
+	type InsightsResult,
+	peekInsights,
+} from "./cache";
 import {
 	combineStructures,
 	mergeStructure,
@@ -40,6 +47,7 @@ import {
 	type StructuredNode,
 	sumMetrics,
 } from "./structure";
+import { type ZoneNote, zoneNotes } from "./zone";
 
 /** Contas de anúncio ATIVAS, com token decifrado (só no servidor). */
 export async function listAdAccounts(): Promise<AdAccount[]> {
@@ -106,6 +114,8 @@ export interface CampaignsView {
 	dailyAvailable: boolean;
 	salesWithCampaignUtm: number;
 	salesInPeriod: number;
+	/** Contas em fuso diferente do painel: os dias do gasto são os delas. */
+	zones: ZoneNote[];
 	/** Alguma conta trouxe dados da Meta (cache ou consulta); sem isso o gasto é desconhecido. */
 	metaData: boolean;
 	/** Visitantes de teste do período: as vendas deles ficam fora (nota). */
@@ -174,6 +184,8 @@ export interface AdSpend {
 	incomplete: boolean;
 	/** Só no "Máximo": dia do primeiro gasto da conta na Meta (o gasto conta desde ele). */
 	firstDay: string | null;
+	/** Contas em fuso diferente do painel: os dias do gasto são os delas. */
+	zones: ZoneNote[];
 }
 
 /** Com o detalhe cortado, gasto/impressões/cliques vêm dos totais da conta (exatos). */
@@ -197,6 +209,7 @@ const NO_SPEND: AdSpend = {
 	notice: null,
 	prevSpend: null,
 	spend: null,
+	zones: [],
 };
 
 /**
@@ -263,6 +276,15 @@ export async function getAdSpend(
 		notice,
 		prevSpend,
 		spend: withData.length ? now.spend : null,
+		zones: zoneNotes(
+			await Promise.all(
+				accounts.map(async a => ({
+					label: a.label,
+					timeZone: await cachedTimeZone(a.adAccountId),
+				})),
+			),
+			timeZone,
+		),
 	};
 }
 
@@ -410,5 +432,9 @@ export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 		totals,
 		tree: current,
 		unattributed: selected ? null : unattributed,
+		zones: zoneNotes(
+			accounts.map((a, i) => ({ label: a.label, timeZone: structures[i].structure?.timeZone ?? null })),
+			tz,
+		),
 	};
 }

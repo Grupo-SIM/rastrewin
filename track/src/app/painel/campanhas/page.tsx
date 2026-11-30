@@ -75,6 +75,7 @@ async function CampaignsContent({ searchParams }: { searchParams: Promise<Search
 					results={d.results}
 					detail={d.detail}
 					structure={d.structure}
+					zones={d.zones}
 					timeZone={d.timeZone}
 				/>
 				<PendingArea className="flex flex-col gap-4">

@@ -312,6 +312,12 @@ export async function getStructure(acct: AdAccount): Promise<StructureResult> {
 		: { notice: notice ?? "A Meta não respondeu.", structure: null };
 }
 
+/** Fuso da conta na Meta, só do cache (sem chamada). null = ainda não lido. */
+export async function cachedTimeZone(adAccountId: string): Promise<string | null> {
+	const cached = await readCache(structureKey(adAccountId));
+	return (cached?.data as AdStructure | undefined)?.timeZone ?? null;
+}
+
 function toResult(
 	acct: AdAccount,
 	cached: Awaited<ReturnType<typeof readCache>>,

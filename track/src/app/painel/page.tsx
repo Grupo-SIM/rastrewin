@@ -319,6 +319,7 @@ async function SpendCards({
 			notice: "Não foi possível consultar a Meta agora.",
 			prevSpend: null,
 			spend: null,
+			zones: [],
 		};
 	}
 	const { spend, prevSpend } = ads;
@@ -336,6 +337,7 @@ async function SpendCards({
 					: period.key === "max" && ads.firstDay
 						? `Desde ${formatDayLong(ads.firstDay)} (primeiro gasto na Meta)`
 						: undefined;
+	const zoneHint = ads.zones.map(z => `${z.short}.`).join(" ");
 	const affiliateHint = affiliateFiltered
 		? "Filtro de afiliado: a receita é filtrada, o gasto da Meta não (não se divide por afiliado)."
 		: null;
@@ -356,7 +358,10 @@ async function SpendCards({
 				icon={CoinsIcon}
 				tone="amber"
 				info={`Investimento nos anúncios segundo a Meta (${conta ? "só da conta escolhida" : "todas as contas ligadas no painel"}). Atualiza a cada 1 h quando o período inclui hoje.`}
-				hint={hint}
+				hint={
+					[hint, spend !== null && !partial ? zoneHint : null].filter(Boolean).join(" ") ||
+					undefined
+				}
 				warn={partial}
 				delta={compare ? { goodWhenUp: false, value: delta(spend, prevSpend) } : undefined}
 			/>
