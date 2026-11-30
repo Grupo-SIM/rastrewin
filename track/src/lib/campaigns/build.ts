@@ -181,7 +181,8 @@ export function roas(m: Pick<Metrics, "revenue" | "spend">): number | null {
 	return m.spend > 0 ? m.revenue / m.spend : null;
 }
 export function cpa(m: Pick<Metrics, "purchases" | "spend">): number | null {
-	return m.purchases > 0 ? m.spend / m.purchases : null;
+	// Sem gasto não há custo por venda (anúncio sem entrega no período): "—", não R$ 0,00.
+	return m.purchases > 0 && m.spend > 0 ? m.spend / m.purchases : null;
 }
 export function ctr(m: Pick<Metrics, "clicks" | "impressions">): number | null {
 	return m.impressions > 0 ? m.clicks / m.impressions : null;
