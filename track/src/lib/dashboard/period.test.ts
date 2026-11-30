@@ -63,6 +63,26 @@ test("personalizado válido; inválido cai no padrão", () => {
 	);
 	assert.equal(resolvePeriod({ ate: "y", de: "x", periodo: "custom" }, SP, now).key, "hoje");
 	assert.equal(resolvePeriod({ periodo: "lixo" }, SP, now).key, "hoje");
+	// Data que não existe no calendário
+	assert.equal(
+		resolvePeriod({ ate: "2026-02-31", de: "2026-02-01", periodo: "custom" }, SP, now).key,
+		"hoje",
+	);
+	assert.equal(
+		resolvePeriod({ ate: "2026-13-45", de: "2026-02-01", periodo: "custom" }, SP, now).key,
+		"hoje",
+	);
+});
+
+test("personalizado acima de 366 dias: valem os últimos 366 e a tela é avisada", () => {
+	const now = new Date("2026-11-30T15:00:00Z");
+	const long = resolvePeriod({ ate: "2026-11-30", de: "2025-01-01", periodo: "custom" }, SP, now);
+	assert.deepEqual(
+		[long.key, long.from, long.to, long.days, long.clipped],
+		["custom", "2025-11-30", "2026-11-30", 366, true],
+	);
+	const exact = resolvePeriod({ ate: "2026-11-30", de: "2025-11-30", periodo: "custom" }, SP, now);
+	assert.deepEqual([exact.days, exact.clipped], [366, undefined]);
 });
 
 test("periodRange: um dia mostra a data; vários dias mostram início – fim", () => {

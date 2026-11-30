@@ -22,7 +22,7 @@ export const PRESETS = [
 export type PresetKey = (typeof PRESETS)[number]["key"];
 /** Período ao abrir o painel (sem ?periodo na URL) e quando o link traz um período inválido. */
 export const DEFAULT_PRESET: PresetKey = "hoje";
-const MAX_CUSTOM_DAYS = 366;
+export const MAX_CUSTOM_DAYS = 366;
 
 export interface Period {
 	key: PresetKey | "custom";
@@ -40,6 +40,8 @@ export interface Period {
 	prevTo: string;
 	/** false em "Máximo": não há período anterior para comparar (prevStart = prevEnd = start). */
 	compare: boolean;
+	/** Personalizado maior que o limite: valem os últimos MAX_CUSTOM_DAYS dias dele (a tela avisa). */
+	clipped?: boolean;
 }
 
 /** Diferença (ms) entre o relógio local do fuso e o UTC naquele instante. */
@@ -100,6 +102,12 @@ export function daysOf(period: Pick<Period, "from" | "to">): string[] {
 }
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
+/** Data que existe no calendário (31/02 não). */
+function realDay(ymd: string | null | undefined): string | null {
+	if (!ymd || !YMD.test(ymd)) return null;
+	const at = new Date(utcDay(ymd));
+	return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === ymd ? ymd : null;
+}
 const fmtShort = (ymd: string) => `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}/${ymd.slice(0, 4)}`;
 
 /** Datas do período para exibição: "05/11/2026" (um dia) ou "07/10/2026 – 05/11/2026". */
@@ -202,12 +210,14 @@ export function resolvePeriod(
 	let from: string;
 	let to = today;
 
-	const de = params.de && YMD.test(params.de) ? params.de : null;
-	const ate = params.ate && YMD.test(params.ate) ? params.ate : null;
-	if (params.periodo === "custom" && de && ate && de <= ate && daysBetween(de, ate) < MAX_CUSTOM_DAYS) {
+	const de = realDay(params.de);
+	const ate = realDay(params.ate);
+	let clipped = false;
+	if (params.periodo === "custom" && de && ate && de <= ate) {
 		key = "custom";
-		from = de;
 		to = ate;
+		clipped = daysBetween(de, ate) >= MAX_CUSTOM_DAYS;
+		from = clipped ? addDays(ate, -(MAX_CUSTOM_DAYS - 1)) : de;
 	} else {
 		switch (key) {
 			case "hoje":
@@ -244,5 +254,6 @@ export function resolvePeriod(
 				from = addDays(yesterday, -((LAST_DAYS[key] ?? 30) - 1));
 		}
 	}
-	return build(key, from, to, timeZone);
+	const period = build(key, from, to, timeZone);
+	return clipped ? { ...period, clipped } : period;
 }
