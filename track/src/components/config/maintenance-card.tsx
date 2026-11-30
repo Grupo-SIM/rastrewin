@@ -83,11 +83,11 @@ export function MaintenanceCard({
 				<CardTitle className="font-semibold">Manutenção e servidor</CardTitle>
 				<CardDescription>
 					Todo dia, a partir das 03:15 (Brasília), uma limpeza automática aplica os prazos de
-					retenção (LGPD): conteúdo enviado à Meta e ao GA4 após {period(m.retention.payloads)}; IP
-					e navegador após {period(m.retention.client)}; corpo bruto do webhook após{" "}
-					{period(m.retention.webhookRaw)}; visitante sem atividade após{" "}
-					{period(m.retention.visitor)}; dados pessoais das vendas após{" "}
-					{period(m.retention.salePii)} (valor e data ficam); prova de consentimento após{" "}
+					retenção (LGPD): conteúdo enviado à Meta e ao GA4 após {period(m.retention.payloads)} (o
+					de cada venda, após {period(m.retention.client)}); IP e navegador após{" "}
+					{period(m.retention.client)}; corpo bruto do webhook após {period(m.retention.webhookRaw)}
+					; visitante sem atividade após {period(m.retention.visitor)}; dados pessoais das vendas
+					após {period(m.retention.salePii)} (valor e data ficam); prova de consentimento após{" "}
 					{period(m.retention.consent)}. Os eventos continuam nos relatórios. Ela também remove
 					sessões de login vencidas e o cache antigo das campanhas.
 				</CardDescription>

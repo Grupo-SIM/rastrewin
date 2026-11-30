@@ -140,6 +140,13 @@ async function main() {
 			[T],
 		);
 		await db.query(
+			`insert into purchases (transaction_id, currency, value, status, email, payload_meta, response_meta, payload_ga4, refund_response_ga4, meta_sent_at, occurred_at, refunded_at, updated_at) values
+         ($1 || 'sent-old', 'BRL', 150, 'approved', 'a@x.com', '{"ip":1}', '{"ok":1}', '{"ip":1}', null, now() - interval '100 days', now() - interval '100 days', null, now() - interval '100 days'),
+         ($1 || 'sent-new', 'BRL', 150, 'approved', 'b@x.com', '{"ip":1}', '{"ok":1}', '{"ip":1}', null, now() - interval '10 days', now() - interval '10 days', null, now() - interval '10 days'),
+         ($1 || 'sent-refund', 'BRL', 150, 'refunded', 'c@x.com', '{"ip":1}', '{"ok":1}', '{"ip":1}', '{"ip":1}', now() - interval '100 days', now() - interval '100 days', now() - interval '5 days', now() - interval '5 days')`,
+			[T],
+		);
+		await db.query(
 			`insert into consent_records (consent_id, action, marketing, version, created_at) values
          ($1 || 'c-old', 'accept_all', true, '1', now() - interval '6 years'),
          ($1 || 'c-new', 'accept_all', true, '1', now() - interval '10 days')`,
@@ -209,6 +216,29 @@ async function main() {
 			"venda recente: intacta",
 			sales["sale-new"]?.email === "novo@x.com",
 			JSON.stringify(sales["sale-new"]),
+		);
+
+		const sent = Object.fromEntries(
+			(
+				await q(
+					`select transaction_id, email, meta_sent_at is not null as sent, updated_at < now() - interval '90 days' as untouched,
+                  payload_meta is null and response_meta is null and payload_ga4 is null and refund_response_ga4 is null as cleared
+             from purchases where transaction_id like $1 || 'sent-%'`,
+				)
+			).map(r => [r.transaction_id.slice(T.length), r]),
+		);
+		record(
+			"venda de 100 dias: envios (IP e navegador) zerados; e-mail, data do envio e updated_at ficam",
+			sent["sent-old"]?.cleared === true &&
+				sent["sent-old"]?.sent === true &&
+				sent["sent-old"]?.untouched === true &&
+				sent["sent-old"]?.email === "a@x.com",
+			JSON.stringify(sent["sent-old"]),
+		);
+		record(
+			"venda de 10 dias e reembolso recente de venda antiga: envios intactos",
+			sent["sent-new"]?.cleared === false && sent["sent-refund"]?.cleared === false,
+			JSON.stringify(sent),
 		);
 
 		const consents = (

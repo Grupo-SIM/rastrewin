@@ -144,6 +144,7 @@ A limpeza roda todo dia a partir das 03:15 (Brasília), dentro do app. O painel 
 | ------------------------------------------------------------------------ | -------------------------- | --------------------------------------------------------------------------------------- |
 | Conteúdo enviado e recebido da Meta e do GA4 em cada evento              | 14 dias                    | apagado (o evento fica)                                                                 |
 | IP e navegador dos eventos e dos visitantes                              | 90 dias                    | apagados                                                                                |
+| O que foi enviado e recebido da Meta e do GA4 em cada venda (traz IP)    | 90 dias                    | apagado (a data de cada envio fica)                                                     |
 | Corpo bruto do webhook de vendas (traz email, nome e telefone)           | 90 dias                    | apagado                                                                                 |
 | Visitante sem atividade (email, hashes, ids da Meta e do Google, origem) | 13 meses                   | apagado; eventos e plays ficam ligados só a um id aleatório que não aponta para ninguém |
 | Dados pessoais nas vendas (email, hashes, ids de marketing, cidade)      | 5 anos                     | anonimizados; valor, data, status, produto e campanha ficam                             |

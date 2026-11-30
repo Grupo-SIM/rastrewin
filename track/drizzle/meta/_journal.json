@@ -119,6 +119,13 @@
 			"tag": "0016_ad_objects",
 			"version": "7",
 			"when": 1796055725763
+		},
+		{
+			"breakpoints": true,
+			"idx": 17,
+			"tag": "0017_sale_payload_retention",
+			"version": "7",
+			"when": 1796068056923
 		}
 	],
 	"version": "7"

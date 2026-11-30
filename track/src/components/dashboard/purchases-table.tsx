@@ -54,6 +54,7 @@ function ResendBox({ purchaseId, onDone }: { purchaseId: number; onDone: () => v
 	);
 }
 
+const NO_PAYLOAD = "Nada registrado (o conteúdo do envio é apagado depois de 90 dias).";
 const MATCH_LABEL: Record<string, string> = {
 	email: "Email",
 	phone: "Telefone",
@@ -393,21 +394,21 @@ export function PurchasesTable({ rows, timeZone }: { rows: PurchaseRow[]; timeZo
 								<h3 className="text-muted-foreground text-xs font-medium">
 									Enviado (Conversions API)
 								</h3>
-								<JsonBlock value={detail.payloadMeta} />
+								<JsonBlock value={detail.payloadMeta} empty={NO_PAYLOAD} />
 								<h3 className="text-muted-foreground text-xs font-medium">
 									Resposta de cada pixel
 								</h3>
-								<JsonBlock value={detail.responseMeta} />
+								<JsonBlock value={detail.responseMeta} empty={NO_PAYLOAD} />
 							</TabsContent>
 							<TabsContent value="ga4" className="flex flex-col gap-2">
 								<h3 className="text-muted-foreground text-xs font-medium">
 									Enviado (Measurement Protocol)
 								</h3>
-								<JsonBlock value={detail.payloadGa4} />
+								<JsonBlock value={detail.payloadGa4} empty={NO_PAYLOAD} />
 								<h3 className="text-muted-foreground text-xs font-medium">
 									Resposta de cada propriedade
 								</h3>
-								<JsonBlock value={detail.responseGa4} />
+								<JsonBlock value={detail.responseGa4} empty={NO_PAYLOAD} />
 								{detail.refundResponseGa4 !== null && (
 									<>
 										<h3 className="text-muted-foreground text-xs font-medium">
