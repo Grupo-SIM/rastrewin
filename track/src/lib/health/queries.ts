@@ -42,6 +42,7 @@ const OTHER_LABELS: Record<string, string> = {
 	ga4_accounts: "Contas GA4",
 	maintenance_runs: "Histórico da limpeza diária",
 	meta_ad_accounts: "Contas de anúncio",
+	meta_ad_objects: "IDs dos anúncios por conta",
 	meta_insights_cache: "Cache da Meta (Campanhas)",
 	meta_pixels: "Pixels Meta",
 	session: "Sessões do painel",

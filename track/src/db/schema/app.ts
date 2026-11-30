@@ -432,6 +432,28 @@ export const metaInsightsCache = pgTable(
 	t => [index("meta_insights_cache_account_fetched_idx").on(t.adAccountId, t.fetchedAt)],
 );
 
+/**
+ * De qual conta de anúncios é cada ID da Meta (campanha, conjunto ou anúncio). Visitas e vendas guardam
+ * só esses IDs nas UTMs: é esta tabela que liga cada uma à conta (filtro "Conta de anúncios").
+ * Preenchida a cada consulta à Meta (campaigns/cache.ts). Permanente: fica fora da limpeza do cache.
+ */
+export const metaAdObjects = pgTable(
+	"meta_ad_objects",
+	{
+		/** Sem chave estrangeira: remover e recadastrar a conta não apaga a ligação. */
+		adAccountId: text("ad_account_id").notNull(),
+		createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+		/** campaign | adset | ad */
+		level: text("level").notNull(),
+		/** ID da Meta (único entre todas as contas e níveis). */
+		objectId: text("object_id").primaryKey(),
+	},
+	t => [
+		check("meta_ad_objects_level_check", sql`${t.level} in ('campaign', 'adset', 'ad')`),
+		check("meta_ad_objects_id_format", sql`${t.objectId} ~ '^[0-9]{6,25}$'`),
+	],
+);
+
 // ---------------------------------------------------------------- manutenção
 
 /** Execuções da limpeza diária (app → app_private.run_retention, como app_service). */

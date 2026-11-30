@@ -2,7 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { after } from "next/server";
 import { serviceDb } from "@/db";
-import { metaInsightsCache } from "@/db/schema";
+import { metaAdObjects, metaInsightsCache } from "@/db/schema";
 import { safeErrorMessage } from "@/lib/errors";
 import { describeGraphError } from "@/lib/meta/graph";
 import {
@@ -11,6 +11,7 @@ import {
 	fetchAdStructure,
 	fetchFirstSpendDay,
 } from "@/lib/meta/insights";
+import { type AdObject, objectsOfRows, objectsOfStructure } from "./ad-objects";
 import type { AccountTotals, InsightRow, SpendSource } from "./build";
 import {
 	canCall,
@@ -115,6 +116,25 @@ async function readCache(key: string) {
 	return row ?? null;
 }
 
+/** Linhas por INSERT (cada uma tem 3 parâmetros; o Postgres aceita até 65.535 por comando). */
+const OBJECTS_CHUNK = 1000;
+
+/**
+ * Guarda de qual conta é cada ID (filtro "Conta de anúncios"). Não faz chamada à Meta: usa o que a
+ * consulta já trouxe. Falha aqui nunca derruba a consulta (o filtro só reconhece o ID na próxima).
+ */
+async function rememberObjects(adAccountId: string, objects: AdObject[]): Promise<void> {
+	try {
+		for (let i = 0; i < objects.length; i += OBJECTS_CHUNK)
+			await serviceDb()
+				.insert(metaAdObjects)
+				.values(objects.slice(i, i + OBJECTS_CHUNK).map(o => ({ ...o, adAccountId })))
+				.onConflictDoNothing({ target: metaAdObjects.objectId });
+	} catch (error) {
+		console.error("[campanhas] IDs dos anúncios:", safeErrorMessage(error));
+	}
+}
+
 /** Busca na Meta (respeitando o limite) e grava no cache. Retorna um aviso, ou null se deu certo. */
 async function refresh(
 	acct: AdAccount,
@@ -170,6 +190,8 @@ async function refresh(
 			if (totals.ok) accountTotals = totals.totals;
 		}
 
+		await rememberObjects(acct.adAccountId, objectsOfRows(res.rows));
+
 		// Situação/orçamento: na mesma tarefa, se venceu (falha não derruba os insights).
 		await updateStructure(acct, manual);
 
@@ -218,6 +240,7 @@ async function fetchAndStoreStructure(acct: AdAccount): Promise<boolean> {
 	const pct = usagePct(res.usage);
 	if (pct >= USAGE_PAUSE_PCT)
 		limiter.set(acct.adAccountId, pause(limiter.get(acct.adAccountId)!, Date.now()));
+	await rememberObjects(acct.adAccountId, objectsOfStructure(res.structure));
 	const values = {
 		adAccountId: acct.adAccountId,
 		cacheKey: structureKey(acct.adAccountId),
