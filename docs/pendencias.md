@@ -1,6 +1,6 @@
 # Pendências
 
-Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 29/11/2026.
+Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 30/11/2026.
 Itens de servidor e infraestrutura ficam fora desta lista (são tratados à parte pela equipe).
 Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 
@@ -49,11 +49,8 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 
 ## Melhorias no painel (propostas, não feitas)
 
-12. **"Gasto de Ontem" na Visão geral:** pode mostrar um valor parcial por algumas horas, até a
-    atualização em segundo plano. Correção: tratar como vencida a cópia do cache buscada antes do fim do
-    período (`track/src/lib/campaigns/cache.ts`).
-13. **"Eventos por tipo":** o gráfico mostra no máximo 12 tipos.
-14. **Alerta "fbclid modificado no parâmetro fbc" na Meta:** parado (5% dos cadastros em 29/11, baixo
+12. **"Eventos por tipo":** o gráfico mostra no máximo 12 tipos.
+13. **Alerta "fbclid modificado no parâmetro fbc" na Meta:** parado (5% dos cadastros em 29/11, baixo
     impacto). Se crescer (mais de 20% dos cadastros ou muitas compras), rodar
     [`track/scripts/fbc-check.sql`](../track/scripts/fbc-check.sql).
 
