@@ -220,7 +220,9 @@ export async function getAdSpend(
 	const includesToday = period.to >= localDate(new Date(), timeZone);
 	const meta = metaRange(period);
 	const results = await Promise.all(
-		accounts.map(a => getInsights(a, meta.since, period.to, meta.days, includesToday, meta.max)),
+		accounts.map(a =>
+			getInsights(a, meta.since, period.to, meta.days, includesToday, timeZone, meta.max),
+		),
 	);
 	const withData = results.filter(r => r.fetchedAt !== null);
 	const notice = results.find(r => r.notice)?.notice ?? null;
@@ -236,6 +238,7 @@ export async function getAdSpend(
 					period.prevFrom,
 					period.prevTo,
 					daysBetween(period.prevFrom, period.prevTo) + 1,
+					timeZone,
 				),
 			),
 		);
@@ -279,7 +282,7 @@ export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 	const includesToday = period.to >= localDate(new Date(), tz);
 	const meta = metaRange(period);
 	const results = await Promise.all(
-		accounts.map(a => getInsights(a, meta.since, period.to, meta.days, includesToday, meta.max)),
+		accounts.map(a => getInsights(a, meta.since, period.to, meta.days, includesToday, tz, meta.max)),
 	);
 	// "Máximo": se a Meta tem gasto antes do 1º dado do track, o período começa nele.
 	// As vendas não mudam: não existem antes do 1º registro do track.
@@ -336,7 +339,7 @@ export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 	// 4) período anterior só se já estiver em cache (sem chamada extra à Meta)
 	const prevDays = daysBetween(period.prevFrom, period.prevTo) + 1;
 	const prevSources = period.compare
-		? await Promise.all(accounts.map(a => peekInsights(a, period.prevFrom, period.prevTo, prevDays)))
+		? await Promise.all(accounts.map(a => peekInsights(a, period.prevFrom, period.prevTo, prevDays, tz)))
 		: [];
 	const prevComplete = prevSources.filter(r => r !== null);
 	let prevTotals: Metrics | null = null;

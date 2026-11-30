@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canCall, emptyState, MAX_PER_HOUR, pause, recordCall, usagePct } from "./limiter";
+import { canCall, dropCall, emptyState, MAX_PER_HOUR, pause, recordCall, usagePct } from "./limiter";
 
 test("intervalo mínimo de 10 s entre chamadas", () => {
 	let s = recordCall(emptyState(), 1_000_000);
@@ -41,4 +41,15 @@ test("uso informado pela Meta: maior % entre os headers", () => {
 		61,
 	);
 	assert.equal(usagePct({ insights: { acc_id_util_pct: 55, app_id_util_pct: 0.01 } }), 55);
+});
+
+test("chamada que não chegou à Meta sai da conta sem apagar as outras", () => {
+	let s = recordCall(emptyState(), 1_000, true);
+	s = recordCall(s, 50_000, true);
+	s = recordCall(s, 50_500); // estrutura, no meio-tempo
+	s = pause(s, 50_600);
+	const back = dropCall(s, 50_000, 1_000);
+	assert.deepEqual(back.calls, [1_000, 50_500]);
+	assert.equal(back.lastManualAt, 1_000);
+	assert.equal(back.pausedUntil, s.pausedUntil);
 });

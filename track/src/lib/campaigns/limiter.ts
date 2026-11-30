@@ -40,6 +40,16 @@ export function recordCall(state: LimiterState, now: number, manual = false): Li
 	};
 }
 
+/** Desfaz o registro de uma chamada que nem chegou à Meta (sem perder as outras feitas no meio-tempo). */
+export function dropCall(state: LimiterState, at: number, previousManualAt: number): LimiterState {
+	const i = state.calls.lastIndexOf(at);
+	return {
+		...state,
+		calls: i < 0 ? state.calls : state.calls.filter((_, j) => j !== i),
+		lastManualAt: state.lastManualAt === at ? previousManualAt : state.lastManualAt,
+	};
+}
+
 export function pause(state: LimiterState, now: number): LimiterState {
 	return { ...state, pausedUntil: now + PAUSE_MS };
 }

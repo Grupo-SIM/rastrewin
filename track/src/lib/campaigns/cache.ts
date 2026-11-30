@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { after } from "next/server";
 import { serviceDb } from "@/db";
 import { metaAdObjects, metaInsightsCache } from "@/db/schema";
+import { addDays, startOfLocalDay } from "@/lib/dashboard/period";
 import { safeErrorMessage } from "@/lib/errors";
 import { describeGraphError } from "@/lib/meta/graph";
 import {
@@ -16,6 +17,7 @@ import type { AccountTotals, InsightRow, SpendSource } from "./build";
 import {
 	canCall,
 	type Decision,
+	dropCall,
 	emptyState,
 	type LimiterState,
 	pause,
@@ -28,7 +30,8 @@ import { type AdStructure, structureKey } from "./structure";
 
 /*
  * Cache dos insights (tabela meta_insights_cache) + limite próprio por conta.
- * - Válido por 1 h se o período inclui hoje; 12 h se é só passado.
+ * - Válido por 1 h se o período inclui hoje; 12 h se é só passado. Cópia de período passado buscada
+ *   ANTES do fim dele (quando ainda era "hoje") está pela metade: nunca vale, nem para comparar.
  * - Vencido: devolve o cache NA HORA e atualiza depois da resposta (after). Sem cache: busca agora.
  * - Nunca mais de uma busca simultânea para a mesma chave.
  * - "Máximo" (withFirstDay): a mesma tarefa também acha o dia do gasto mais antigo da conta
@@ -155,9 +158,11 @@ async function refresh(
 		limiter.set(acct.adAccountId, recordCall(state, now, manual));
 
 		const res = await fetchAdInsights(acct.adAccountId, acct.token, since, until, daily);
-		// Chamada que nem chegou à Meta (rede/abortada) não conta no limite.
+		// Chamada que nem chegou à Meta (rede/abortada) não conta no limite; as páginas anteriores contam.
 		if (!res.ok && res.status === 0) {
-			limiter.set(acct.adAccountId, state);
+			for (let i = 1; i < res.calls; i++)
+				limiter.set(acct.adAccountId, recordCall(limiter.get(acct.adAccountId)!, Date.now()));
+			limiter.set(acct.adAccountId, dropCall(limiter.get(acct.adAccountId)!, now, state.lastManualAt));
 			return describeGraphError(res.error);
 		}
 		// páginas extras também contam no limite
@@ -337,30 +342,47 @@ export async function getInsights(
 	until: string,
 	days: number,
 	includesToday: boolean,
+	timeZone: string,
 	withFirstDay = false,
 ): Promise<InsightsResult> {
 	const daily = isDaily(days);
 	const key = keyOf(acct.adAccountId, since, until, daily);
 	const cached = await readCache(key);
 	const ttl = includesToday ? FRESH_TODAY_MS : FRESH_PAST_MS;
-	if (cached && Date.now() - cached.fetchedAt.getTime() < ttl) return toResult(acct, cached, false, null);
-	if (cached) {
+	const whole = includesToday || (cached !== null && isWhole(cached.fetchedAt, until, timeZone));
+	if (cached && whole && Date.now() - cached.fetchedAt.getTime() < ttl)
+		return toResult(acct, cached, false, null);
+	if (cached && whole) {
 		after(() => refresh(acct, since, until, daily, false, withFirstDay).catch(() => {}));
 		return toResult(acct, cached, true, null);
 	}
+	// Sem cópia, ou com uma pela metade: busca agora. Se não der, a cópia pela metade é melhor que nada.
 	const notice = await refresh(acct, since, until, daily, false, withFirstDay);
-	return toResult(acct, await readCache(key), false, notice);
+	return toResult(acct, await readCache(key), notice !== null && cached !== null, notice);
 }
 
-/** Só lê o cache (sem chamar a Meta) — usado para o delta do período anterior. */
+/** A cópia foi buscada depois do fim do período (no fuso do painel): os dias dele já estavam fechados. */
+function isWhole(fetchedAt: Date, until: string, timeZone: string): boolean {
+	return fetchedAt >= startOfLocalDay(addDays(until, 1), timeZone);
+}
+
+/**
+ * Período anterior (delta): só lê o cache. Cópia pela metade não serve de comparação; ela é atualizada
+ * depois da resposta (dentro do limite) e a comparação aparece na próxima abertura.
+ */
 export async function peekInsights(
 	acct: AdAccount,
 	since: string,
 	until: string,
 	days: number,
+	timeZone: string,
 ): Promise<SpendSource | null> {
 	const cached = await readCache(keyOf(acct.adAccountId, since, until, isDaily(days)));
 	if (!cached) return null;
+	if (!isWhole(cached.fetchedAt, until, timeZone)) {
+		after(() => refresh(acct, since, until, isDaily(days), false).catch(() => {}));
+		return null;
+	}
 	const data = cached.data as Cached;
 	return { accountTotals: data.accountTotals ?? null, rows: data.rows, truncated: data.truncated === true };
 }
