@@ -147,6 +147,9 @@ export async function getPurchaseDetail(id: number) {
 				meta,
 			},
 			ga4SentAt: iso(row.ga4SentAt),
+			// Erro antigo de um destino que depois recebeu não interessa mais.
+			lastDeliveryError:
+				meta.kind === "enviado" && ga4State.kind === "enviado" ? null : row.lastDeliveryError,
 			metaSentAt: iso(row.metaSentAt),
 			netValue: row.netValue === null ? null : Number(row.netValue),
 			occurredAt: iso(row.occurredAt),
@@ -163,6 +166,7 @@ export async function getPurchaseDetail(id: number) {
 		email: maskEmail(detail.email),
 		payloadGa4: redactPersonal(detail.payloadGa4),
 		payloadMeta: redactPersonal(detail.payloadMeta),
+		refundResponseGa4: redactPersonal(detail.refundResponseGa4),
 		webhookHidden: true,
 		webhookRaw: null,
 	};

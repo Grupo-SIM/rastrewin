@@ -68,6 +68,10 @@ function previousOk(previous: unknown): Record<string, { ok: boolean }> {
 		: {};
 }
 
+/** Destino confirmou: o erro dele sai; o do outro destino fica. */
+const clearError = (destination: "Meta" | "GA4") =>
+	sql`case when ${purchases.lastDeliveryError} like ${`${destination}:%`} then null else ${purchases.lastDeliveryError} end`;
+
 /** custom_data da venda para a Meta (Purchase e AddPaymentInfo usam a mesma base). */
 export function saleCustomData(p: PurchaseRow, items: PurchaseItem[]): CapiCustomData {
 	return {
@@ -197,7 +201,7 @@ async function deliverPurchaseUnlocked(purchaseId: number, mode: DeliveryMode): 
 			await db
 				.update(purchases)
 				.set({
-					lastDeliveryError: allOk ? null : `Meta: ${errors.join("; ")}`,
+					lastDeliveryError: allOk ? clearError("Meta") : `Meta: ${errors.join("; ")}`,
 					metaAttempts: sql`${purchases.metaAttempts} + ${countsAsAttempt}`,
 					metaSentAt: allOk ? new Date() : null,
 					payloadMeta: payload,
@@ -238,9 +242,9 @@ async function deliverPurchaseUnlocked(purchaseId: number, mode: DeliveryMode): 
 			.set({
 				ga4Attempts: sql`${purchases.ga4Attempts} + ${countsAsAttempt}`,
 				ga4SentAt: allOk ? new Date() : null,
+				lastDeliveryError: allOk ? clearError("GA4") : "GA4: falha no Measurement Protocol",
 				payloadGa4: body,
 				responseGa4: responses,
-				...(allOk ? {} : { lastDeliveryError: "GA4: falha no Measurement Protocol" }),
 			})
 			.where(eq(purchases.id, p.id));
 		report.ga4 = allOk ? "enviado" : "falhou";
@@ -280,19 +284,26 @@ const OFFSETS = sql.raw(`array[${RETRY_OFFSETS_SECONDS.join(",")}]::int[]`);
 const dueAt = (attempts: "meta_attempts" | "ga4_attempts") =>
 	sql`coalesce(occurred_at, created_at) + (${OFFSETS})[${sql.raw(attempts)} + 1] * interval '1 second'`;
 
-/** Compras com envio pendente cuja próxima tentativa já chegou (para o reenvio automático). */
+/**
+ * Compras com envio pendente cuja próxima tentativa já chegou (para o reenvio automático). Destino sem
+ * conta ativa não entra: a tentativa não anda, e essas vendas ocupariam a fila das que podem sair.
+ */
 export async function pendingPurchaseIds(limit = 50): Promise<number[]> {
+	const { ga4, pixels } = await getRuntimeConfig();
+	const hasMeta = pixels.length > 0;
+	const hasGa4 = ga4.length > 0;
+	if (!hasMeta && !hasGa4) return [];
 	const rows = await serviceDb().execute<{ id: number }>(sql`
     select id from purchases
     where not is_renewal and (
       marketing_consent is true and status in ('approved', 'refund_requested')
       and ${notTest("purchases.trck_user_id")} and not ${revokedSale("purchases.trck_user_id")}
-      and (meta_sent_at is null and ${dueAt("meta_attempts")} <= now()
-        or ga4_sent_at is null and ${dueAt("ga4_attempts")} <= now())
+      and (${hasMeta} and meta_sent_at is null and ${dueAt("meta_attempts")} <= now()
+        or ${hasGa4} and ga4_sent_at is null and ${dueAt("ga4_attempts")} <= now())
       and coalesce(occurred_at, created_at) > now() - interval '7 days'
     ) or (
-      status in ('refunded', 'chargeback') and ga4_sent_at is not null and refund_sent_at is null
-      and updated_at > now() - interval '7 days'
+      ${hasGa4} and status in ('refunded', 'chargeback') and ga4_sent_at is not null and refund_sent_at is null
+      and coalesce(refunded_at, updated_at) > now() - interval '7 days'
     )
     order by id
     limit ${limit}`);
