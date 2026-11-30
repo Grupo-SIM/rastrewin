@@ -14,6 +14,7 @@ import { ChartCard } from "@/components/charts/chart-card";
 import { RankedBars } from "@/components/charts/ranked-bars";
 import { RetentionChart } from "@/components/charts/retention-chart";
 import {
+	AdAccountFilter,
 	AffiliateFilter,
 	FiltersBar,
 	FiltersProvider,
@@ -62,6 +63,7 @@ async function VideosContent({ searchParams }: { searchParams: Promise<SearchPar
 		<FiltersProvider>
 			<div className="flex flex-col gap-4">
 				<FiltersBar>
+					<AdAccountFilter options={d.adAccounts.options} />
 					{d.videos.length > 1 && (
 						<SelectFilter
 							name="video"

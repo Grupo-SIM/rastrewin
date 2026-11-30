@@ -6,6 +6,7 @@ import { SegmentedBar } from "@/components/charts/segmented-bar";
 import { TrendChart } from "@/components/charts/trend-chart";
 import { AffiliatesCard } from "@/components/dashboard/affiliates-card";
 import {
+	AdAccountFilter,
 	AffiliateFilter,
 	FiltersBar,
 	FiltersProvider,
@@ -61,6 +62,7 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
 		<FiltersProvider>
 			<div className="flex flex-col gap-4">
 				<FiltersBar>
+					<AdAccountFilter options={d.adAccounts.options} />
 					<SelectFilter
 						name="status"
 						label="Status"

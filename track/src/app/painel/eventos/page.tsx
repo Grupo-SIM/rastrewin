@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EventsTable } from "@/components/dashboard/events-table";
 import {
+	AdAccountFilter,
 	EventTypesFilter,
 	FiltersBar,
 	FiltersProvider,
@@ -41,6 +42,7 @@ async function EventsContent({ searchParams }: { searchParams: Promise<SearchPar
 		<FiltersProvider>
 			<div className="flex flex-col gap-4">
 				<FiltersBar>
+					<AdAccountFilter options={d.adAccounts.options} />
 					<EventTypesFilter options={d.eventNames} />
 					<SelectFilter
 						name="envio"

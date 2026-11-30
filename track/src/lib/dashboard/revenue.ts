@@ -4,6 +4,9 @@ import { isAdmin } from "@/lib/dal";
 import { BANNER_REJECTED_REASON } from "@/lib/sales/consent";
 import {
 	ACTIVE_SALE,
+	adAccounts,
+	type AdAccountsView,
+	adAccountsView,
 	affiliateFilter,
 	affiliateNameSql,
 	type AffiliateOption,
@@ -83,6 +86,7 @@ export interface AffiliateStat {
 }
 
 export interface Revenue {
+	adAccounts: AdAccountsView;
 	affiliates: AffiliateOption[];
 	/** A busca olha o e-mail do comprador? Só para Administrador (o Colaborador não descobre se um e-mail comprou). */
 	searchesEmail: boolean;
@@ -119,8 +123,9 @@ export async function getRevenue(sp: SearchParams): Promise<Revenue> {
 		// Período anterior = [ps, pe). Nos filtros de mês ele não encosta no atual (01–08/10 × 01–08/11).
 		const { start: s, end: e, prevStart: ps, prevEnd: pe } = period;
 		const d = sql`coalesce(occurred_at, created_at)`;
-		// Totais e cards: filtro de afiliado e SEM as vendas de visitante de teste (a tabela mostra, com selo).
-		const aff = sql`${affiliateFilter(sp)} and ${notTest("purchases.trck_user_id")}`;
+		// Totais e cards: filtros de afiliado e de conta e SEM as vendas de visitante de teste (a tabela mostra, com selo).
+		const acc = await adAccounts(tx, sp);
+		const aff = sql`${affiliateFilter(sp)} and ${acc.filter("purchases")} and ${notTest("purchases.trck_user_id")}`;
 
 		const [k] = await rows<Record<string, unknown>>(
 			tx,
@@ -186,6 +191,7 @@ export async function getRevenue(sp: SearchParams): Promise<Revenue> {
 		const where = sql.join(
 			[
 				affiliateFilter(sp, "p.affiliate_code"),
+				acc.filter("p"),
 				sql`coalesce(p.occurred_at, p.created_at) >= ${s} and coalesce(p.occurred_at, p.created_at) < ${e}`,
 				...(STATUS_SQL[status] ? [STATUS_SQL[status]] : []),
 				...(q
@@ -218,6 +224,7 @@ export async function getRevenue(sp: SearchParams): Promise<Revenue> {
 		);
 
 		return {
+			adAccounts: adAccountsView(acc),
 			affiliates,
 			byAffiliate: affRows.map(a => ({
 				code: (a.code as string | null) ?? null,

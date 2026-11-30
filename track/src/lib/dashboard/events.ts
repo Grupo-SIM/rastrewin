@@ -1,7 +1,18 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { type Origin, originOf } from "@/lib/tracking/referrer";
-import { notTest, num, ownHosts, param, rows, type SearchParams, withDashboard } from "./context";
+import {
+	adAccounts,
+	type AdAccountsView,
+	adAccountsView,
+	notTest,
+	num,
+	ownHosts,
+	param,
+	rows,
+	type SearchParams,
+	withDashboard,
+} from "./context";
 import { parseEventTypes } from "./event-types";
 import type { Period } from "./period";
 
@@ -45,6 +56,7 @@ export interface EventRow {
 }
 
 export interface EventsPage {
+	adAccounts: AdAccountsView;
 	period: Period;
 	timeZone: string;
 	rows: EventRow[];
@@ -70,8 +82,11 @@ export function getEvents(sp: SearchParams): Promise<EventsPage> {
 		// Modo teste: Eventos mostra os testes (com o selo); "Mostrar testes" desligada os esconde.
 		const testes = param(sp, "testes") !== "ocultar";
 
+		const acc = await adAccounts(tx, sp);
+
 		const where = sql.join(
 			[
+				acc.filter("l"),
 				sql`l.created_at >= ${s} and l.created_at < ${e}`,
 				...(testes ? [] : [notTest("l.trck_user_id")]),
 				...(tipos.length
@@ -121,6 +136,7 @@ export function getEvents(sp: SearchParams): Promise<EventsPage> {
 		const own = await ownHosts(tx);
 
 		return {
+			adAccounts: adAccountsView(acc),
 			eventNames: names.map(n => n.event_name),
 			filters: { envio, q, testes, tipos },
 			page,

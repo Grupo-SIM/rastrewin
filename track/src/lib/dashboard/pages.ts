@@ -2,6 +2,9 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import {
 	ACTIVE_SALE,
+	adAccounts,
+	type AdAccountsView,
+	adAccountsView,
 	affiliateFilter,
 	type AffiliateOption,
 	affiliateOptions,
@@ -40,6 +43,7 @@ export interface PageStat {
 	revenue: number;
 }
 export interface PagesView {
+	adAccounts: AdAccountsView;
 	affiliates: AffiliateOption[];
 	period: Period;
 	currency: string;
@@ -56,8 +60,10 @@ export function getPages(sp: SearchParams): Promise<PagesView> {
 	return withDashboard(sp, async ({ tx, period, currency }) => {
 		const { start: s, end: e } = period;
 		// Filtro de afiliado: PageViews/checkouts pelo afiliado do visitante; compras pelo da venda.
-		const evAff = affiliateFilter(sp);
-		const puAff = affiliateFilter(sp);
+		// Filtro de conta: pelas UTMs do evento e da venda.
+		const acc = await adAccounts(tx, sp);
+		const evAff = sql`${affiliateFilter(sp)} and ${acc.filter("events_log")}`;
+		const puAff = sql`${affiliateFilter(sp)} and ${acc.filter("purchases")}`;
 		// Modo teste: visitantes de teste ficam fora dos números.
 		const nt = notTest("events_log.trck_user_id");
 		const ntPu = notTest("purchases.trck_user_id");
@@ -122,6 +128,7 @@ export function getPages(sp: SearchParams): Promise<PagesView> {
 		);
 
 		return {
+			adAccounts: adAccountsView(acc),
 			affiliates: await affiliateOptions(tx, sp),
 			currency,
 			page: pageNum,

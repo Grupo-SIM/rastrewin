@@ -9,6 +9,7 @@ import {
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
+	AdAccountFilter,
 	AffiliateFilter,
 	FiltersBar,
 	FiltersProvider,
@@ -74,6 +75,7 @@ async function PagesContent({ searchParams }: { searchParams: Promise<SearchPara
 		<FiltersProvider>
 			<div className="flex flex-col gap-4">
 				<FiltersBar>
+					<AdAccountFilter options={d.adAccounts.options} />
 					<AffiliateFilter options={d.affiliates} />
 					<SearchFilter placeholder="Buscar URL (ex.: vsl)" />
 				</FiltersBar>

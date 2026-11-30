@@ -2,6 +2,9 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import {
 	ACTIVE_SALE,
+	adAccounts,
+	type AdAccountsView,
+	adAccountsView,
 	affiliateFilter,
 	type AffiliateOption,
 	affiliateOptions,
@@ -55,6 +58,7 @@ export interface VideoDetail {
 	bands: { label: string; value: number }[];
 }
 export interface VideosView {
+	adAccounts: AdAccountsView;
 	affiliates: AffiliateOption[];
 	period: Period;
 	timeZone: string;
@@ -70,9 +74,11 @@ export function getVideos(sp: SearchParams): Promise<VideosView> {
 	return withDashboard(sp, async ({ tx, period, tz }) => {
 		const { start: s, end: e } = period;
 		// Filtro de afiliado: plays, PageViews e compras pelo mesmo código (visitante no play/evento, venda).
-		const aff = affiliateFilter(sp);
+		// Filtro de conta: pelas UTMs do play, do evento e da venda.
+		const acc = await adAccounts(tx, sp);
+		const aff = (table: string) => sql`${affiliateFilter(sp)} and ${acc.filter(table)}`;
 		// Modo teste: plays, PageViews e compras de visitante de teste ficam fora.
-		const inPeriod = sql`started_at >= ${s} and started_at < ${e} and ${aff} and ${notTest("video_views.trck_user_id")}`;
+		const inPeriod = sql`started_at >= ${s} and started_at < ${e} and ${aff("video_views")} and ${notTest("video_views.trck_user_id")}`;
 
 		const list = await rows<Record<string, unknown>>(
 			tx,
@@ -102,7 +108,15 @@ export function getVideos(sp: SearchParams): Promise<VideosView> {
 		const affiliates = await affiliateOptions(tx, sp);
 		const excluded = await testExcluded(tx, period);
 		if (!pick)
-			return { affiliates, period, selected: null, testExcluded: excluded, timeZone: tz, videos };
+			return {
+				adAccounts: adAccountsView(acc),
+				affiliates,
+				period,
+				selected: null,
+				testExcluded: excluded,
+				timeZone: tz,
+				videos,
+			};
 
 		const vid = sql`video_id = ${pick.videoId} and ${inPeriod}`;
 		const [sum] = await rows<Record<string, unknown>>(
@@ -135,11 +149,11 @@ export function getVideos(sp: SearchParams): Promise<VideosView> {
       select
         (select count(*) from plays where ${ctaS === null ? sql`false` : sql`max_position_s >= ${ctaS}`}) as reached_cta,
         (select count(*) from events_log
-          where event_name = 'PageView' and created_at >= ${viewsFrom} and created_at < ${e} and ${aff}
+          where event_name = 'PageView' and created_at >= ${viewsFrom} and created_at < ${e} and ${aff("events_log")}
             and ${notTest("events_log.trck_user_id")}
             and ${pageKeySql(sql`event_source_url`)} in (select page from pages)) as page_views,
         (select count(distinct p.trck_user_id) from purchases p
-          where p.status in ${ACTIVE_SALE} and not p.is_renewal and ${aff} and ${notTest("p.trck_user_id")}
+          where p.status in ${ACTIVE_SALE} and not p.is_renewal and ${aff("p")} and ${notTest("p.trck_user_id")}
             and coalesce(p.occurred_at, p.created_at) >= ${s} and coalesce(p.occurred_at, p.created_at) < ${e}
             and p.trck_user_id in (select trck_user_id from plays)) as buyers`,
 		);
@@ -155,6 +169,7 @@ export function getVideos(sp: SearchParams): Promise<VideosView> {
 		const bins: Bin[] = hist.map(h => ({ bin: num(h.bin), count: num(h.c) }));
 
 		return {
+			adAccounts: adAccountsView(acc),
 			affiliates,
 			period,
 			selected: {
