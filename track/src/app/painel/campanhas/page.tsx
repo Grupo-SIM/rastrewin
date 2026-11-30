@@ -13,7 +13,7 @@ import { StatusStrip } from "@/components/campaigns/status-strip";
 import { UtmGuide } from "@/components/campaigns/utm-guide";
 import { ChartCard } from "@/components/charts/chart-card";
 import { MultiTrendChart } from "@/components/charts/multi-trend-chart";
-import { FiltersBar, FiltersProvider, PendingArea, SelectFilter } from "@/components/dashboard/filters";
+import { AdAccountFilter, FiltersBar, FiltersProvider, PendingArea } from "@/components/dashboard/filters";
 import { TestExcludedNote } from "@/components/dashboard/test-excluded-note";
 import { EmptyState } from "@/components/empty-state";
 import { GlassCard } from "@/components/glass-card";
@@ -68,15 +68,7 @@ async function CampaignsContent({ searchParams }: { searchParams: Promise<Search
 		<FiltersProvider>
 			<div className="flex flex-col gap-4">
 				<FiltersBar>
-					{d.accounts.length > 1 && (
-						<SelectFilter
-							name="conta"
-							label="Conta de anúncios"
-							allLabel="Todas as contas"
-							options={d.accounts.map(a => ({ label: a.label, value: a.adAccountId }))}
-							width="w-[13rem]"
-						/>
-					)}
+					<AdAccountFilter options={d.accounts} withNone={false} />
 				</FiltersBar>
 				<TestExcludedNote data={d.testExcluded} searchParams={sp} />
 				<StatusStrip

@@ -15,7 +15,13 @@ import { ChartCard } from "@/components/charts/chart-card";
 import { Funnel } from "@/components/charts/funnel";
 import { RankedBars } from "@/components/charts/ranked-bars";
 import { TrendChart } from "@/components/charts/trend-chart";
-import { AffiliateFilter, FiltersBar, FiltersProvider, PendingArea } from "@/components/dashboard/filters";
+import {
+	AdAccountFilter,
+	AffiliateFilter,
+	FiltersBar,
+	FiltersProvider,
+	PendingArea,
+} from "@/components/dashboard/filters";
 import { TestExcludedNote } from "@/components/dashboard/test-excluded-note";
 import { EmptyState } from "@/components/empty-state";
 import { KpiCard } from "@/components/kpi-card";
@@ -74,6 +80,7 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
 		<FiltersProvider>
 			<div className="flex flex-col gap-4">
 				<FiltersBar>
+					<AdAccountFilter options={d.adAccounts.options} />
 					<AffiliateFilter options={d.affiliates} />
 				</FiltersBar>
 				<p className="text-muted-foreground text-xs">
@@ -152,6 +159,7 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
 								currency={currency}
 								revenue={kpis.revenueNew}
 								revenuePrev={kpis.revenueNewPrev}
+								conta={d.adAccounts.selected}
 								affiliateFiltered={d.affiliateFilter !== null}
 							/>
 						</Suspense>
@@ -272,6 +280,7 @@ async function SpendCards({
 	currency,
 	revenue,
 	revenuePrev,
+	conta,
 	affiliateFiltered,
 }: {
 	period: Period;
@@ -279,11 +288,13 @@ async function SpendCards({
 	currency: string;
 	revenue: number;
 	revenuePrev: number;
+	/** Conta escolhida no filtro (null = todas): o gasto é só dela. */
+	conta: string | null;
 	affiliateFiltered: boolean;
 }) {
 	let ads: AdSpend;
 	try {
-		ads = await getAdSpend(period, timeZone);
+		ads = await getAdSpend(period, timeZone, conta);
 	} catch (err) {
 		unstable_rethrow(err);
 		console.error("[visão geral] gasto da Meta:", safeErrorMessage(err));
@@ -291,6 +302,7 @@ async function SpendCards({
 			configured: true,
 			firstDay: null,
 			incomplete: false,
+			noSpend: false,
 			notice: "Não foi possível consultar a Meta agora.",
 			prevSpend: null,
 			spend: null,
@@ -319,7 +331,7 @@ async function SpendCards({
 				value={spend === null ? "—" : formatMoney(spend, currency)}
 				icon={CoinsIcon}
 				tone="amber"
-				info="Investimento nos anúncios segundo a Meta (todas as contas ativas). Atualiza a cada 1 h quando o período inclui hoje."
+				info={`Investimento nos anúncios segundo a Meta (${conta ? "só da conta escolhida" : "todas as contas ligadas no painel"}). Atualiza a cada 1 h quando o período inclui hoje.`}
 				hint={hint}
 				delta={compare ? { goodWhenUp: false, value: delta(spend, prevSpend) } : undefined}
 			/>
@@ -329,9 +341,11 @@ async function SpendCards({
 				icon={TrendingUpIcon}
 				info="Receita das vendas novas ÷ gasto (renovações não entram). Inclui vendas novas que não vieram de anúncio; o ROAS só das campanhas fica na aba Campanhas."
 				hint={
-					affiliateFiltered
-						? "Filtro de afiliado: a receita é filtrada, o gasto da Meta não (não se divide por afiliado)."
-						: undefined
+					ads.noSpend
+						? "Sem gasto para comparar."
+						: affiliateFiltered
+							? "Filtro de afiliado: a receita é filtrada, o gasto da Meta não (não se divide por afiliado)."
+							: undefined
 				}
 				delta={compare && r !== null && rPrev !== null ? { value: delta(r, rPrev) } : undefined}
 			/>

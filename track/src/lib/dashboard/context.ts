@@ -2,9 +2,11 @@ import "server-only";
 import { eq, type SQL, sql } from "drizzle-orm";
 import type { ReaderTx } from "@/db";
 import { settings } from "@/db/schema";
+import { type AccountState, STRUCTURE_KEY_SUFFIX } from "@/lib/campaigns/structure";
 import { readAsUser } from "@/lib/dal";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { ownHostsOf } from "@/lib/tracking/referrer";
+import { type AdAccountOption, NO_AD_ACCOUNT, selectedAdAccount, sortAdAccounts } from "./ad-account";
 import { AFFILIATE_PARAM, ANY_AFFILIATE, isAffiliateGroup, NO_AFFILIATE } from "./affiliate";
 import { type Period, resolvePeriod } from "./period";
 
@@ -169,3 +171,72 @@ export async function affiliateOptions(tx: ReaderTx, sp: SearchParams): Promise<
 		list.push({ code: selected, name: null });
 	return list;
 }
+
+/**
+ * Condição "a linha é da conta": pelas UTMs, com a mesma ordem de Campanhas (ID do anúncio > conjunto >
+ * campanha; o próximo nível só vale se o anterior não é de nenhuma conta cadastrada). Não usa o nome da
+ * campanha, que pode se repetir entre contas. O ID é o fim da UTM ("Nome|120…" ou só o ID), como em
+ * `parseUtmId` (campaigns/build.ts); o formato não precisa ser conferido, porque meta_ad_objects só tem
+ * IDs válidos. `account` = NO_AD_ACCOUNT: nenhum nível é de conta cadastrada.
+ *
+ * As subconsultas não dependem da linha: o Postgres monta cada conjunto UMA vez por consulta. Com uma
+ * busca por linha, a Visão geral levava 7 s com 200 mil eventos (assim, 0,6 s).
+ * `table` é o nome ou apelido da tabela consultada (events_log, video_views e purchases têm as UTMs).
+ */
+function adAccountSql(table: string, account: string): SQL {
+	if (!/^[a-z_]+$/.test(table)) throw new Error(`adAccountSql: tabela inválida (${table})`);
+	const id = (column: string) =>
+		sql`coalesce(btrim(split_part(${sql.raw(`${table}.${column}`)}, '|', -1), E' \\t\\r\\n'), '')`;
+	const known = sql`(select ao.object_id from meta_ad_objects ao
+    join meta_ad_accounts aa on aa.ad_account_id = ao.ad_account_id)`;
+	const mine = sql`(select ao.object_id from meta_ad_objects ao
+    join meta_ad_accounts aa on aa.ad_account_id = ao.ad_account_id where ao.ad_account_id = ${account})`;
+	const [ad, adset, campaign] = [id("utm_content"), id("utm_term"), id("utm_campaign")];
+	if (account === NO_AD_ACCOUNT)
+		return sql`(${ad} not in ${known} and ${adset} not in ${known} and ${campaign} not in ${known})`;
+	return sql`(${ad} in ${mine} or (${ad} not in ${known}
+    and (${adset} in ${mine} or (${adset} not in ${known} and ${campaign} in ${mine}))))`;
+}
+
+/** Contas cadastradas com as duas situações (painel e Meta). Não lê token. */
+export async function adAccountOptions(tx: ReaderTx): Promise<AdAccountOption[]> {
+	const list = await rows<{ id: string; label: string; on: boolean; meta: string | null }>(
+		tx,
+		sql`
+      select a.ad_account_id as id, a.label, a.active as "on",
+             (select c.data ->> 'account' from meta_insights_cache c
+               where a.active and c.cache_key = a.ad_account_id || ${STRUCTURE_KEY_SUFFIX}) as meta
+      from meta_ad_accounts a order by a.created_at`,
+	);
+	const state = (v: string | null): AccountState | null =>
+		v === "desativada" || v === "encerrada" ? v : null;
+	return sortAdAccounts(
+		list.map(a => ({ adAccountId: a.id, label: a.label, meta: state(a.meta), on: a.on })),
+	);
+}
+
+export interface AdAccounts {
+	options: AdAccountOption[];
+	/** ID da conta, `NO_AD_ACCOUNT` ou null (todas as contas). */
+	selected: string | null;
+	/**
+	 * ÚNICO ponto da regra do filtro "Conta de anúncios" (`?conta=`): condição SQL para a tabela (nome ou
+	 * apelido) consultada; sem filtro devolve `true`. Use em toda consulta que o filtro afeta.
+	 */
+	filter: (table: string) => SQL;
+}
+
+/** Filtro "Conta de anúncios" da página: opções do menu, conta escolhida e a condição SQL. */
+export async function adAccounts(tx: ReaderTx, sp: SearchParams): Promise<AdAccounts> {
+	const options = await adAccountOptions(tx);
+	const selected = selectedAdAccount(param(sp, "conta"), options);
+	return {
+		filter: table => (selected === null ? sql`true` : adAccountSql(table, selected)),
+		options,
+		selected,
+	};
+}
+
+/** O que a tela precisa do filtro (sem a função, que não vai para componente cliente). */
+export type AdAccountsView = Pick<AdAccounts, "options" | "selected">;
+export const adAccountsView = ({ options, selected }: AdAccounts): AdAccountsView => ({ options, selected });

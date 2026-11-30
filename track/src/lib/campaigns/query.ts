@@ -3,8 +3,10 @@ import { eq, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { serviceDb } from "@/db";
 import { metaAdAccounts } from "@/db/schema";
+import { type AdAccountOption, NO_AD_ACCOUNT } from "@/lib/dashboard/ad-account";
 import {
 	ACTIVE_SALE,
+	adAccountOptions,
 	notTest,
 	num,
 	param,
@@ -51,7 +53,8 @@ export interface CampaignsView {
 	period: Period;
 	timeZone: string;
 	currency: string;
-	accounts: { adAccountId: string; label: string }[];
+	/** Contas LIGADAS no painel (as desligadas não são consultadas e não entram no menu daqui). */
+	accounts: AdAccountOption[];
 	selected: string | null;
 	results: Omit<InsightsResult, "rows" | "firstDay" | "truncated" | "accountTotals">[];
 	/**
@@ -100,6 +103,7 @@ async function loadSales(sp: SearchParams) {
 				value: num(r.value),
 			}));
 		return {
+			accountOptions: (await adAccountOptions(tx)).filter(a => a.on),
 			currency,
 			period,
 			prevSales: period.compare ? await load(period.prevStart, period.prevEnd) : [],
@@ -121,13 +125,15 @@ export function metaRange(period: Period): { since: string; days: number; max: b
 }
 
 export interface AdSpend {
-	/** Há conta de anúncios ativa cadastrada. */
+	/** Há conta de anúncios ligada no painel. */
 	configured: boolean;
-	/** Gasto de todas as contas ativas; null se nenhuma conta trouxe dados (aviso/erro). */
+	/** Gasto das contas consultadas (todas as ligadas, ou a escolhida); null se nenhuma trouxe dados. */
 	spend: number | null;
 	/** Gasto do período anterior, SÓ se já estiver em cache (null = sem comparação). */
 	prevSpend: number | null;
 	notice: string | null;
+	/** A conta escolhida não tem gasto para consultar (desligada no painel ou "Sem conta identificada"). */
+	noSpend: boolean;
 	/** A Meta cortou o detalhe e os totais da conta não vieram: o gasto está abaixo do real. */
 	incomplete: boolean;
 	/** Só no "Máximo": dia do primeiro gasto da conta na Meta (o gasto conta desde ele). */
@@ -146,21 +152,33 @@ function withSpend(totals: Metrics, s: SpendSummary): Metrics {
 	};
 }
 
+const NO_SPEND: AdSpend = {
+	configured: true,
+	firstDay: null,
+	incomplete: false,
+	noSpend: false,
+	notice: null,
+	prevSpend: null,
+	spend: null,
+};
+
 /**
- * Gasto da Meta para a Visão geral. Mesmos argumentos de getInsights que a aba Campanhas usa:
- * mesma chave de cache e mesmo limite, então uma aba aquece o cache da outra.
+ * Gasto da Meta para a Visão geral, de todas as contas ligadas ou só da escolhida (`conta`). Mesmos
+ * argumentos de getInsights que a aba Campanhas usa: mesma chave de cache e mesmo limite, então uma
+ * aba aquece o cache da outra.
  */
-export async function getAdSpend(period: Period, timeZone: string): Promise<AdSpend> {
-	const accounts = await listAdAccounts();
-	if (!accounts.length)
-		return {
-			configured: false,
-			firstDay: null,
-			incomplete: false,
-			notice: null,
-			prevSpend: null,
-			spend: null,
-		};
+export async function getAdSpend(
+	period: Period,
+	timeZone: string,
+	conta: string | null = null,
+): Promise<AdSpend> {
+	if (conta === NO_AD_ACCOUNT)
+		return { ...NO_SPEND, noSpend: true, notice: "Visitas e vendas sem anúncio não têm gasto." };
+	const all = await listAdAccounts();
+	const accounts = conta ? all.filter(a => a.adAccountId === conta) : all;
+	if (conta && !accounts.length)
+		return { ...NO_SPEND, noSpend: true, notice: "Conta desligada em Configurações." };
+	if (!accounts.length) return { ...NO_SPEND, configured: false };
 	// Mesma proteção de getCampaigns contra a pré-renderização.
 	await connection();
 	const includesToday = period.to >= localDate(new Date(), timeZone);
@@ -198,6 +216,7 @@ export async function getAdSpend(period: Period, timeZone: string): Promise<AdSp
 		configured: true,
 		firstDay,
 		incomplete: now.incomplete,
+		noSpend: false,
 		notice,
 		prevSpend,
 		spend: withData.length ? now.spend : null,
@@ -297,7 +316,7 @@ export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 	);
 
 	return {
-		accounts: all.map(a => ({ adAccountId: a.adAccountId, label: a.label })),
+		accounts: loaded.accountOptions,
 		archived: archived.length ? { nodes: archived, totals: sumMetrics(archived) } : null,
 		campaignAccount,
 		currency: viewCurrency,

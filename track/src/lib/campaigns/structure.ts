@@ -47,7 +47,13 @@ export interface AdStructure {
 	ads: Record<string, AdItem>;
 	/** Alguma lista passou do limite de páginas: itens sem dados ficam sem selo. */
 	truncated: boolean;
+	/** Situação da conta na Meta (a mesma de cada item). Ausente: pode entregar, não lida ou cópia antiga. */
+	account?: AccountState;
 }
+
+/** Chave da estrutura no cache: "<conta>:estrutura". */
+export const STRUCTURE_KEY_SUFFIX = ":estrutura";
+export const structureKey = (adAccountId: string) => `${adAccountId}${STRUCTURE_KEY_SUFFIX}`;
 
 export type StatusTone = "good" | "warning" | "critical" | "muted";
 export type StatusKey =

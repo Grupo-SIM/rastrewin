@@ -3,6 +3,9 @@ import { sql } from "drizzle-orm";
 import { summarizeOrigins } from "@/lib/tracking/referrer";
 import {
 	ACTIVE_SALE,
+	adAccounts,
+	type AdAccountsView,
+	adAccountsView,
 	affiliateFilter,
 	type AffiliateOption,
 	affiliateOptions,
@@ -24,6 +27,8 @@ export interface DailyPoint {
 }
 
 export interface Overview {
+	/** Filtro "Conta de anúncios": opções e a escolhida. O gasto da Meta segue a conta (getAdSpend). */
+	adAccounts: AdAccountsView;
 	affiliates: AffiliateOption[];
 	/** Filtro de afiliado ativo (código ou `~sem`); null = todos. O gasto da Meta nunca é filtrado. */
 	affiliateFilter: string | null;
@@ -69,10 +74,12 @@ export function getOverview(sp: SearchParams): Promise<Overview> {
 		// Período anterior = [ps, pe). Nos filtros de mês ele não encosta no atual (01–08/10 × 01–08/11).
 		const { start: s, end: e, prevStart: ps, prevEnd: pe } = period;
 		// Filtro de afiliado: eventos pelo afiliado do visitante no evento; vendas pelo afiliado da venda.
-		const evAff = affiliateFilter(sp, "affiliate_code");
-		const evAffL = affiliateFilter(sp, "l.affiliate_code");
-		const puAff = affiliateFilter(sp, "affiliate_code");
-		const puAffP = affiliateFilter(sp, "p.affiliate_code");
+		// Filtro de conta: pelas UTMs do evento e da venda.
+		const acc = await adAccounts(tx, sp);
+		const evAff = sql`${affiliateFilter(sp, "affiliate_code")} and ${acc.filter("events_log")}`;
+		const evAffL = sql`${affiliateFilter(sp, "l.affiliate_code")} and ${acc.filter("l")}`;
+		const puAff = sql`${affiliateFilter(sp, "affiliate_code")} and ${acc.filter("purchases")}`;
+		const puAffP = sql`${affiliateFilter(sp, "p.affiliate_code")} and ${acc.filter("p")}`;
 		// Modo teste: visitantes de teste ficam fora de todos os números (nota no rodapé).
 		const nt = notTest("events_log.trck_user_id");
 		const ntPu = notTest("purchases.trck_user_id");
@@ -203,6 +210,7 @@ export function getOverview(sp: SearchParams): Promise<Overview> {
 		eventsByType.sort((a, b) => b.value - a.value);
 
 		return {
+			adAccounts: adAccountsView(acc),
 			affiliateFilter: affiliateParam(sp),
 			affiliates,
 			currency,

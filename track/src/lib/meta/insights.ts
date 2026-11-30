@@ -326,6 +326,7 @@ export async function fetchAdStructure(adAccountId: string, token: string): Prom
 		adsets: {},
 		campaigns: {},
 		truncated: campaigns.truncated || adsets.truncated || ads.truncated,
+		...(account && { account }),
 	};
 	for (const c of campaigns.items)
 		structure.campaigns[c.id] = {

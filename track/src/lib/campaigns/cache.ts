@@ -24,7 +24,7 @@ import {
 	USAGE_PAUSE_PCT,
 	usagePct,
 } from "./limiter";
-import type { AdStructure } from "./structure";
+import { type AdStructure, structureKey } from "./structure";
 
 /*
  * Cache dos insights (tabela meta_insights_cache) + limite próprio por conta.
@@ -80,7 +80,6 @@ const limiter = (g.__insightsLimiter ??= new Map());
 const inflight = (g.__insightsInflight ??= new Map());
 
 const STRUCTURE_FRESH_MS = 60 * 60_000;
-const structureKey = (acct: string) => `${acct}:estrutura`;
 
 const keyOf = (acct: string, since: string, until: string, daily: boolean) =>
 	`${acct}:${since}:${until}:${daily ? "d" : "t"}`;

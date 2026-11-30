@@ -12,10 +12,8 @@ import { DEFAULT_TIMEZONE } from "@/lib/time";
 
 const input = z.object({
 	ate: z.string().max(10).nullish(),
-	conta: z
-		.string()
-		.regex(/^\d{5,25}$/)
-		.nullish(),
+	// Pode chegar de outra aba com um valor que Campanhas não usa ("~sem", conta desligada): vira "todas".
+	conta: z.string().max(100).nullish(),
 	de: z.string().max(10).nullish(),
 	periodo: z.string().max(10).nullish(),
 });
@@ -32,8 +30,10 @@ export async function refreshCampaigns(raw: unknown): Promise<{ ok: boolean; mes
 		return row?.timezone ?? DEFAULT_TIMEZONE;
 	});
 	const period = resolvePeriod(params, tz);
-	const accounts = (await listAdAccounts()).filter(a => !params.conta || a.adAccountId === params.conta);
-	if (!accounts.length) return { message: "Nenhuma conta de anúncio ativa.", ok: false };
+	const all = await listAdAccounts();
+	const chosen = all.filter(a => a.adAccountId === params.conta);
+	const accounts = chosen.length ? chosen : all;
+	if (!accounts.length) return { message: "Nenhuma conta de anúncio ligada no painel.", ok: false };
 
 	const meta = metaRange(period);
 	const notices = await Promise.all(

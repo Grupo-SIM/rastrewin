@@ -24,6 +24,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { adAccountNote, type AdAccountOption, NO_AD_ACCOUNT } from "@/lib/dashboard/ad-account";
 import { ANY_AFFILIATE, NO_AFFILIATE } from "@/lib/dashboard/affiliate";
 import { parseEventTypes, serializeEventTypes } from "@/lib/dashboard/event-types";
 import { DEFAULT_PRESET, PRESETS } from "@/lib/dashboard/period";
@@ -228,6 +229,66 @@ export function AffiliateFilter({ options }: { options: { code: string; name: st
 								</SelectItem>
 							))}
 						</SelectGroup>
+					</>
+				)}
+			</SelectContent>
+		</Select>
+	);
+}
+
+/**
+ * Filtro "Conta de anúncios" (?conta=ID | ~sem; sem o parâmetro = todas): cada conta cadastrada, com a
+ * situação ao lado quando há (desligada no painel, desativada na Meta), e "Sem conta identificada"
+ * (`withNone`; Campanhas não a tem). Com menos de 2 contas não aparece. Valor que o menu não tem
+ * (ex.: conta desligada, ao chegar em Campanhas) mostra "Todas as contas", que é o que a página usa.
+ * No celular divide a linha com o período.
+ */
+export function AdAccountFilter({
+	options,
+	withNone = true,
+}: {
+	options: AdAccountOption[];
+	withNone?: boolean;
+}) {
+	const { setParams } = useFilters();
+	const current = useSearchParams().get("conta");
+	const ALL = "__all__";
+	if (options.length < 2) return null;
+	const known = options.some(o => o.adAccountId === current) || (withNone && current === NO_AD_ACCOUNT);
+	return (
+		<Select
+			value={known && current ? current : ALL}
+			onValueChange={v => setParams({ conta: v === ALL ? null : v })}
+		>
+			<SelectTrigger
+				aria-label="Conta de anúncios"
+				className={cn(
+					trigger,
+					// Nome comprido (ou a coluna estreita do celular) termina em reticências.
+					"min-w-[8.25rem] flex-1 *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate sm:w-[13rem] sm:flex-none",
+				)}
+			>
+				<SelectValue />
+			</SelectTrigger>
+			<SelectContent>
+				<SelectItem value={ALL}>Todas as contas</SelectItem>
+				<SelectSeparator />
+				<SelectGroup className="p-0">
+					<SelectLabel>Por conta</SelectLabel>
+					{options.map(o => (
+						<SelectItem
+							key={o.adAccountId}
+							value={o.adAccountId}
+							aside={adAccountNote(o) ?? undefined}
+						>
+							{o.label}
+						</SelectItem>
+					))}
+				</SelectGroup>
+				{withNone && (
+					<>
+						<SelectSeparator />
+						<SelectItem value={NO_AD_ACCOUNT}>Sem conta identificada</SelectItem>
 					</>
 				)}
 			</SelectContent>
