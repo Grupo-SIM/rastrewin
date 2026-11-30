@@ -21,16 +21,67 @@ export interface NavItem {
 	primary: boolean;
 	/** Só Administrador vê no menu (a página também bloqueia no servidor). */
 	adminOnly?: boolean;
+	/** Relatório com período e conta: o link do menu leva os dois da página atual. */
+	keepFilters?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-	{ href: "/painel", icon: LayoutDashboardIcon, label: "Visão geral", primary: true, short: "Início" },
-	{ href: "/painel/eventos", icon: ActivityIcon, label: "Eventos", primary: true, short: "Eventos" },
-	{ href: "/painel/faturamento", icon: BanknoteIcon, label: "Faturamento", primary: true, short: "Vendas" },
-	{ href: "/painel/campanhas", icon: MegaphoneIcon, label: "Campanhas", primary: true, short: "Campanhas" },
-	{ href: "/painel/paginas", icon: FileTextIcon, label: "Páginas", primary: false, short: "Páginas" },
-	{ href: "/painel/videos", icon: VideoIcon, label: "Vídeos", primary: false, short: "Vídeos" },
-	{ href: "/painel/geo", icon: EarthIcon, label: "Geo", primary: false, short: "Geo" },
+	{
+		href: "/painel",
+		icon: LayoutDashboardIcon,
+		keepFilters: true,
+		label: "Visão geral",
+		primary: true,
+		short: "Início",
+	},
+	{
+		href: "/painel/eventos",
+		icon: ActivityIcon,
+		keepFilters: true,
+		label: "Eventos",
+		primary: true,
+		short: "Eventos",
+	},
+	{
+		href: "/painel/faturamento",
+		icon: BanknoteIcon,
+		keepFilters: true,
+		label: "Faturamento",
+		primary: true,
+		short: "Vendas",
+	},
+	{
+		href: "/painel/campanhas",
+		icon: MegaphoneIcon,
+		keepFilters: true,
+		label: "Campanhas",
+		primary: true,
+		short: "Campanhas",
+	},
+	{
+		href: "/painel/paginas",
+		icon: FileTextIcon,
+		keepFilters: true,
+		label: "Páginas",
+		primary: false,
+		short: "Páginas",
+	},
+	{
+		href: "/painel/videos",
+		icon: VideoIcon,
+		keepFilters: true,
+		label: "Vídeos",
+		primary: false,
+		short: "Vídeos",
+	},
+	{
+		href: "/painel/geo",
+		icon: EarthIcon,
+		keepFilters: true,
+		label: "Geo",
+		primary: false,
+		short: "Geo",
+	},
 	{
 		adminOnly: true,
 		href: "/painel/config",

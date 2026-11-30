@@ -1,7 +1,6 @@
 "use client";
 
 import { EllipsisIcon } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { isActive, navItemsFor } from "./nav-items";
+import { NavLink } from "./nav-link";
 
 const tab =
 	"flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -38,15 +38,16 @@ export function MobileNav({ footer, isAdmin = false }: { footer?: ReactNode; isA
 					const active = isActive(pathname, item.href);
 					const Icon = item.icon;
 					return (
-						<Link
+						<NavLink
 							key={item.href}
 							href={item.href}
+							keepFilters={item.keepFilters}
 							aria-current={active ? "page" : undefined}
 							className={cn(tab, active && "text-primary")}
 						>
 							<Icon className="size-5" />
 							{item.short}
-						</Link>
+						</NavLink>
 					);
 				})}
 
@@ -65,9 +66,10 @@ export function MobileNav({ footer, isAdmin = false }: { footer?: ReactNode; isA
 								const active = isActive(pathname, item.href);
 								const Icon = item.icon;
 								return (
-									<Link
+									<NavLink
 										key={item.href}
 										href={item.href}
+										keepFilters={item.keepFilters}
 										onClick={() => setOpen(false)}
 										aria-current={active ? "page" : undefined}
 										className={cn(
@@ -77,7 +79,7 @@ export function MobileNav({ footer, isAdmin = false }: { footer?: ReactNode; isA
 									>
 										<Icon className="size-5" />
 										{item.label}
-									</Link>
+									</NavLink>
 								);
 							})}
 							{footer && <div className="mt-2 rounded-lg border px-3 py-2">{footer}</div>}

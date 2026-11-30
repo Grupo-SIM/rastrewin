@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { isActive, navItemsFor } from "./nav-items";
+import { NavLink } from "./nav-link";
 
 /** Navegação lateral — só aparece a partir de lg (desktop). */
 export function Sidebar({ footer, isAdmin = false }: { footer?: ReactNode; isAdmin?: boolean }) {
@@ -23,9 +23,10 @@ export function Sidebar({ footer, isAdmin = false }: { footer?: ReactNode; isAdm
 					const active = isActive(pathname, item.href);
 					const Icon = item.icon;
 					return (
-						<Link
+						<NavLink
 							key={item.href}
 							href={item.href}
+							keepFilters={item.keepFilters}
 							aria-current={active ? "page" : undefined}
 							className={cn(
 								"group text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring/50 relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3",
@@ -40,7 +41,7 @@ export function Sidebar({ footer, isAdmin = false }: { footer?: ReactNode; isAdm
 							)}
 							<Icon className={cn("size-4.5", active && "text-primary")} />
 							{item.label}
-						</Link>
+						</NavLink>
 					);
 				})}
 			</nav>
