@@ -1,6 +1,6 @@
 # Pendências
 
-Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 28/11/2026.
+Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 29/11/2026.
 Itens de servidor e infraestrutura ficam fora desta lista (são tratados à parte pela equipe).
 Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 
@@ -13,34 +13,47 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
    nenhum cadastro. O saldo de cerca de R$ 255 (27/11) dura até mais ou menos 01/12.
 3. **Análise completa da campanha** (resultados x vendas reais, funil, criativos, evento de otimização,
    públicos): depois de 7 dias completos da CA #002, por volta de 05/12.
+4. **Públicos "Pix gerado sem compra 7d" e "Cartão recusado sem compra 7d":** a regra está certa na Meta
+   (eventos `PixGerado` e `CartaoRecusado`, menos compradores), mas a tela de edição mostra "Selecione o
+   evento" até o primeiro evento real chegar. Não salvar esses dois pela tela antes disso. Depois do
+   primeiro Pix gerado e do primeiro cartão recusado de verdade: conferir que chegaram à Meta e que a
+   tela mostra o evento.
+5. **Público "VSL até o botão sem cadastro 30d"** (antes "VSL 75%"): passou a usar `VSLCTAUnlock`,
+   porque a Meta descarta o parâmetro `percent`. Conferir em alguns dias se está enchendo, junto com
+   "Visitantes VSL 30d".
 
 ## Decisões aprovadas e adiadas
 
-4. **Texto novo dos anúncios**, deixando claro que participar das promoções é grátis: aprovado, ainda
+6. **Texto novo dos anúncios**, deixando claro que participar das promoções é grátis: aprovado, ainda
    não aplicado. Trocar o texto reinicia o aprendizado da Meta.
-5. **Landing (rastrewin.com):** o texto "sorteios/dia" aparece ao lado do preço dos planos. Mostrar uma
+7. **Landing (rastrewin.com):** o texto "sorteios/dia" aparece ao lado do preço dos planos. Mostrar uma
    prévia antes de mexer.
+
+8. **Público de compradores por lista de clientes** (e-mail e telefone, enviado à mão no Gerenciador
+   de Anúncios), para excluir da campanha quem o Pixel não consegue ligar à conta (caso da compradora de
+   28/11, que viu o anúncio de novo em 29/11). Adiado; antes, confirmar que a política de privacidade
+   cobre o envio.
 
 ## Afiliados ([plano 0006](../plans/0006-afiliados-simintpay.md))
 
-6. Resolvido em 28/11: o SimIntPay reconhece o afiliado e manda a comissão na venda. Continuam abertos:
+9. Resolvido em 28/11: o SimIntPay reconhece o afiliado e manda a comissão na venda. Continuam abertos:
    revisão jurídica do texto, conferir as telas reais do SimIntPay e o caso raro de mais de um afiliado
    (`A,B`).
 
 ## Clientes
 
-7. **Recuperar Pix expirados:** pedidos `e76270e6` (Básico) e `de386b12` (Pro). Confirmar se a mensagem
-   de recuperação já foi enviada.
-8. **Telefones cortados no cadastro** (aparecem como `(55)` seguido de um dígito diferente de 9), por
-   exemplo nos pedidos `e865d91b` e `de386b12`: com os números certos, preparar a correção para revisão.
+10. **Recuperar Pix expirados:** pedidos `e76270e6` (Básico) e `de386b12` (Pro). Confirmar se a mensagem
+    de recuperação já foi enviada.
+11. **Telefones cortados no cadastro** (aparecem como `(55)` seguido de um dígito diferente de 9), por
+    exemplo nos pedidos `e865d91b` e `de386b12`: com os números certos, preparar a correção para revisão.
 
 ## Melhorias no painel (propostas, não feitas)
 
-9. **"Gasto de Ontem" na Visão geral:** pode mostrar um valor parcial por algumas horas, até a
-   atualização em segundo plano. Correção: tratar como vencida a cópia do cache buscada antes do fim do
-   período (`track/src/lib/campaigns/cache.ts`).
-10. **"Eventos por tipo":** o gráfico mostra no máximo 12 tipos.
-11. **Alerta "fbclid modificado no parâmetro fbc" na Meta:** parado (7% dos cadastros em 28/11, baixo
+12. **"Gasto de Ontem" na Visão geral:** pode mostrar um valor parcial por algumas horas, até a
+    atualização em segundo plano. Correção: tratar como vencida a cópia do cache buscada antes do fim do
+    período (`track/src/lib/campaigns/cache.ts`).
+13. **"Eventos por tipo":** o gráfico mostra no máximo 12 tipos.
+14. **Alerta "fbclid modificado no parâmetro fbc" na Meta:** parado (5% dos cadastros em 29/11, baixo
     impacto). Se crescer (mais de 20% dos cadastros ou muitas compras), rodar
     [`track/scripts/fbc-check.sql`](../track/scripts/fbc-check.sql).
 
