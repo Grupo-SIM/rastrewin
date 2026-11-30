@@ -13,6 +13,15 @@ function safeNext(value: string | null) {
 	return value && /^\/painel(\/[\w\-/]*)?$/.test(value) ? value : "/painel";
 }
 
+function loginError({ status, code }: { status: number; code?: string }): string {
+	if (status === 0) return "Sem conexão com o servidor. Confira a internet e tente de novo.";
+	if (status === 429) return "Muitas tentativas. Aguarde um minuto e tente de novo.";
+	if (status >= 500) return "O servidor não respondeu agora. Tente de novo em instantes.";
+	// Conta desativada só chega depois da senha certa (o Better Auth confere a senha antes).
+	if (code === "BANNED_USER") return "Conta desativada. Fale com o administrador.";
+	return "Email ou senha incorretos.";
+}
+
 export function LoginForm() {
 	const params = useSearchParams();
 	const [error, setError] = useState<string | null>(null);
@@ -23,20 +32,16 @@ export function LoginForm() {
 		setError(null);
 		setPending(true);
 		const form = new FormData(event.currentTarget);
-		const { error } = await authClient.signIn.email({
-			email: String(form.get("email") ?? ""),
-			password: String(form.get("password") ?? ""),
-		});
+		// Sem rede, o cliente rejeita em vez de devolver o erro (sem o catch, o botão ficava carregando).
+		const { error } = await authClient.signIn
+			.email({
+				email: String(form.get("email") ?? ""),
+				password: String(form.get("password") ?? ""),
+			})
+			.catch(() => ({ error: { code: undefined, status: 0 } }));
 		if (error) {
 			setPending(false);
-			// Conta desativada só chega depois da senha certa (o Better Auth confere a senha antes).
-			setError(
-				error.status === 429
-					? "Muitas tentativas. Aguarde um minuto e tente de novo."
-					: error.code === "BANNED_USER"
-						? "Conta desativada. Fale com o administrador."
-						: "Email ou senha incorretos.",
-			);
+			setError(loginError(error));
 			return;
 		}
 		// Navegação completa, não router.replace: o logo desta tela pré-carrega /painel ainda sem sessão,
