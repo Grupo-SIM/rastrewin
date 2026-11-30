@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
+import { CalendarIcon, ChevronDownIcon, CircleAlertIcon, SearchIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
 	createContext,
@@ -36,7 +36,8 @@ import { Switch } from "@/components/ui/switch";
 import { adAccountNote, type AdAccountOption, NO_AD_ACCOUNT } from "@/lib/dashboard/ad-account";
 import { ANY_AFFILIATE, NO_AFFILIATE } from "@/lib/dashboard/affiliate";
 import { parseEventTypes, serializeEventTypes } from "@/lib/dashboard/event-types";
-import { DEFAULT_PRESET, PRESETS } from "@/lib/dashboard/period";
+import { formatDayLong } from "@/lib/dashboard/format";
+import { DEFAULT_PRESET, MAX_CUSTOM_DAYS, PRESETS, resolvePeriod } from "@/lib/dashboard/period";
 import { cn } from "@/lib/utils";
 
 /*
@@ -91,10 +92,32 @@ export function PendingArea({ children, className }: { children: ReactNode; clas
 
 export function FiltersBar({ children }: { children?: ReactNode }) {
 	return (
-		<div role="search" aria-label="Filtros" className="flex flex-wrap items-center gap-2">
-			<PeriodFilter />
-			{children}
+		<div className="flex flex-col gap-2">
+			<div role="search" aria-label="Filtros" className="flex flex-wrap items-center gap-2">
+				<PeriodFilter />
+				{children}
+			</div>
+			<ClippedPeriodNote />
 		</div>
+	);
+}
+
+/** Período personalizado maior que o limite: diz quais dias estão valendo (mesma regra do servidor). */
+function ClippedPeriodNote() {
+	const params = useSearchParams();
+	const period = resolvePeriod(
+		{ ate: params.get("ate"), de: params.get("de"), periodo: params.get("periodo") },
+		"UTC", // o personalizado são datas fixas: o fuso não muda o resultado
+	);
+	if (!period.clipped) return null;
+	return (
+		<p className="text-amber flex items-start gap-1.5 text-xs">
+			<CircleAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+			<span>
+				O período vai até {MAX_CUSTOM_DAYS} dias. Mostrando os mais recentes:{" "}
+				{formatDayLong(period.from)} a {formatDayLong(period.to)}.
+			</span>
+		</p>
 	);
 }
 
