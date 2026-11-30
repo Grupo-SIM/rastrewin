@@ -25,9 +25,11 @@ Regras: [business-rules.md](../../docs/business-rules.md).
 - 200 mil eventos: 0,6 s com filtro na Visão geral (0,7 s sem).
 - Nenhuma consulta à Meta por pré-carregamento de link.
 
-## Pendente
+## Conferido no painel real (30/11/2026)
 
-- Conferência do usuário no painel real, depois de publicado.
+- 21 a 26/11: 1.568 eventos (CA #001) + 264 (sem conta) = 1.832. Novembro: 12 + 6 + 1 = 19 pedidos,
+  R$ 300 + 800 + 150 = R$ 1.250, e o gasto igual em Visão geral e Campanhas.
+- Com uma conta escolhida, a nota do funil também cita a visita em outra origem (compra em outro aparelho).
 
 ## Achados corrigidos depois (30/11/2026, a pedido do usuário)
 
