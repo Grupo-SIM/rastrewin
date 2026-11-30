@@ -374,6 +374,7 @@ type TrckWindow = Window & {
 	let knownUser: Dict = {};
 
 	function identify(user: UserData = {}) {
+		if (!allowed()) return;
 		const data = pick(user as Dict, ["email", "phone", "first_name", "last_name"]);
 		if (Object.keys(data).length) knownUser = { ...knownUser, ...data };
 		send("/api/identify", {
@@ -459,6 +460,7 @@ type TrckWindow = Window & {
 	function track(name: string, data: Dict = {}, user?: UserData) {
 		if (!/^[A-Za-z][A-Za-z0-9_]{1,39}$/.test(name))
 			return console.warn("[trck] nome de evento inválido:", name);
+		if (!allowed()) return;
 		if (name.toLowerCase() === "purchase") {
 			return console.warn(
 				"[trck] Purchase é enviado pelo servidor (webhook de vendas) — ignorado aqui.",
@@ -538,6 +540,7 @@ type TrckWindow = Window & {
 		return Number.isFinite(n) && n > 0 ? Math.min(Math.round(n), 21_600) : 0;
 	};
 	function video(data: Dict = {}) {
+		if (!allowed()) return;
 		const id = String(data.id ?? "");
 		if (!/^[a-z]{2,20}:[A-Za-z0-9_-]{1,64}$/.test(id))
 			return console.warn("[trck] vídeo sem id válido (ex.: vimeo:123):", id);
@@ -598,6 +601,7 @@ type TrckWindow = Window & {
 	function onLinkInteraction(event: Event) {
 		const a = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
 		if (!a || !cfg || !started) return;
+		if (!allowed()) return;
 		const kind = decorate(a);
 		if (!kind || event.type !== "click" || opt("no-auto")) return;
 		const name = kind === "checkout" ? "InitiateCheckout" : "Contact";
@@ -638,6 +642,23 @@ type TrckWindow = Window & {
 	let closeBanner: (() => void) | null = null;
 	const consentVersion = () => cfg?.consent.version ?? "";
 	const marketingOn = () => !!consent && consent.v === consentVersion() && consent.m;
+
+	/**
+	 * A recusa vale na hora em TODAS as abas: o cookie da escolha é comum aos sites, então a aba que já
+	 * estava ligada o relê antes de cada envio. Sem isso, o próximo evento dela religava no servidor o
+	 * visitante que acabou de revogar em outra aba. Sem cookie (navegador que bloqueia), vale a memória.
+	 */
+	let paused = false;
+	function allowed(): boolean {
+		const choice = readConsent();
+		const refused = !!choice && !choice.m;
+		if (refused !== paused) {
+			paused = refused;
+			w.gtag?.("consent", "update", refused ? GOOGLE_DENIED : GOOGLE_GRANTED);
+			w.fbq?.("consent", refused ? "revoke" : "grant");
+		}
+		return !refused;
+	}
 
 	/** Página sem query nem # (a query pode levar fbclid, UTMs ou dados pessoais). */
 	const pageUrl = () => location.origin + location.pathname;
