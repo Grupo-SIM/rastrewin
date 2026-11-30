@@ -19,7 +19,8 @@ test("videoSchema: play válido passa; id, segundos e campos extras são validad
 	assert.equal(videoSchema.safeParse({ ...base, video_id: "vimeo:<script>" }).success, false);
 	assert.equal(videoSchema.safeParse({ ...base, duration: 21_601 }).success, false);
 	assert.equal(videoSchema.safeParse({ ...base, position: -1 }).success, false);
-	assert.equal(videoSchema.safeParse({ ...base, page_url: "javascript:alert(1)" }).success, false);
+	// Página ruim não derruba o play: fica sem página.
+	assert.equal(videoSchema.parse({ ...base, page_url: "javascript:alert(1)" }).page_url, null);
 	assert.equal(videoSchema.safeParse({ ...base, trck_user_id: "x" }).success, false);
 	assert.equal(videoSchema.parse(base).ended, false);
 	assert.equal(videoSchema.parse({ ...base, cta: 150 }).cta, 150);

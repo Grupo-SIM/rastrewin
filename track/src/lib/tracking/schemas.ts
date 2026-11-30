@@ -1,24 +1,33 @@
 import { z } from "zod";
 
-/* Validação das requisições PÚBLICAS de captura. Tudo opcional é limitado em tamanho. */
+/*
+ * Validação das requisições PÚBLICAS de captura. Tudo opcional é limitado em tamanho.
+ * Campo AUXILIAR ruim (URL, UTM, fbc/fbp, ids do GA, dados do lead) é cortado ou vira vazio: ele sozinho
+ * não pode derrubar o envio inteiro (a visita, o evento e o e-mail se perderiam). O que identifica o
+ * envio (ids, nome do evento, consentimento, afiliado, valor) continua rígido: inválido = recusado.
+ */
 
 export const TRCK_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const str = (max: number) => z.string().trim().max(max);
-const optStr = (max: number) =>
-	z
-		.string()
-		.trim()
-		.max(max)
-		.optional()
-		.nullable()
-		.transform(v => (v ? v : null));
+/** Texto auxiliar sem o caractere nulo (o Postgres recusa); vazio ou de outro tipo = null. */
+const loose = z
+	.string()
+	.optional()
+	.nullable()
+	.catch(null)
+	.transform(v => v?.replaceAll("\0", "").trim() || null);
+/** Longo demais: corta. */
+const cutStr = (max: number) => loose.transform(v => (v ? v.slice(0, max) : null));
+/** Longo demais ou fora do formato: vazio (cortar um e-mail ou um id daria outro valor). */
+const optStr = (max: number, format?: RegExp) =>
+	loose.transform(v => (v && v.length <= max && (!format || format.test(v)) ? v : null));
 
 const utm = {
-	utm_campaign: optStr(300),
-	utm_content: optStr(300),
-	utm_medium: optStr(200),
-	utm_source: optStr(200),
-	utm_term: optStr(300),
+	utm_campaign: cutStr(300),
+	utm_content: cutStr(300),
+	utm_medium: cutStr(200),
+	utm_source: cutStr(200),
+	utm_term: cutStr(300),
 };
 
 /**
@@ -35,10 +44,9 @@ const affiliateCode = z
 	.transform(v => v ?? null);
 
 /** fbp/fbc no formato fb.<n>.<timestamp>.<valor> */
-const fbCookie = optStr(500).refine(
-	v => v === null || /^fb\.\d\.\d{10,13}\.[\w.-]+$/.test(v),
-	"formato inválido",
-);
+const fbCookie = optStr(500, /^fb\.\d\.\d{10,13}\.[\w.-]+$/);
+const gaClientId = optStr(100, /^\d+\.\d+$/);
+const gaSessionId = optStr(40, /^\d+$/);
 
 const userData = {
 	email: optStr(254),
@@ -47,7 +55,16 @@ const userData = {
 	phone: optStr(40),
 };
 
-const url = optStr(2048).refine(v => v === null || /^https?:\/\//i.test(v), "URL inválida");
+/**
+ * Página ou site de origem. Outro protocolo (ex.: referrer `android-app://` de quem abriu o link num app)
+ * vira vazio; longa demais, fica sem a query e o #.
+ */
+const MAX_URL = 2048;
+const url = loose.transform(v => {
+	if (!v || !/^https?:\/\//i.test(v)) return null;
+	const fit = v.length <= MAX_URL ? v : v.replace(/[?#][\s\S]*$/, "");
+	return fit.length <= MAX_URL ? fit : null;
+});
 
 /** O t.js avisa quando o navegador é controlado por programa (navigator.webdriver): é robô. */
 const webdriver = { wd: z.boolean().optional() };
@@ -87,10 +104,10 @@ export const identifySchema = z.object({
 	aff: affiliateCode,
 	fbc: fbCookie,
 	fbp: fbCookie,
-	ga_client_id: optStr(100).refine(v => v === null || /^\d+\.\d+$/.test(v), "formato inválido"),
-	ga_session_id: optStr(40).refine(v => v === null || /^\d+$/.test(v), "formato inválido"),
+	ga_client_id: gaClientId,
+	ga_session_id: gaSessionId,
 	landing_url: url,
-	pixel_id: optStr(25).refine(v => v === null || /^\d+$/.test(v), "formato inválido"),
+	pixel_id: optStr(25, /^\d+$/),
 	referrer: url,
 	trck_user_id: z.string().regex(TRCK_ID).optional().nullable(),
 	...utm,
@@ -146,8 +163,8 @@ export const eventSchema = z.object({
 	event_source_url: url,
 	fbc: fbCookie,
 	fbp: fbCookie,
-	ga_client_id: optStr(100).refine(v => v === null || /^\d+\.\d+$/.test(v), "formato inválido"),
-	ga_session_id: optStr(40).refine(v => v === null || /^\d+$/.test(v), "formato inválido"),
+	ga_client_id: gaClientId,
+	ga_session_id: gaSessionId,
 	params: eventParams,
 	trck_user_id: z.string().regex(TRCK_ID),
 	user_data: z.object(userData).optional(),
@@ -169,7 +186,7 @@ export const videoSchema = z.object({
 	ended: z.boolean().optional().default(false),
 	page_url: url,
 	position: videoSeconds,
-	title: optStr(300),
+	title: cutStr(300),
 	trck_user_id: z.string().regex(TRCK_ID),
 	video_id: z.string().regex(/^[a-z]{2,20}:[A-Za-z0-9_-]{1,64}$/, "id de vídeo inválido"),
 	view_id: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),

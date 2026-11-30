@@ -21,8 +21,6 @@ test("Purchase é recusado (só vem do webhook)", () => {
 test("campos estranhos ou fora do formato são recusados", () => {
 	assert.equal(eventSchema.safeParse({ ...base, event_name: "<script>" }).success, false);
 	assert.equal(eventSchema.safeParse({ ...base, trck_user_id: "x" }).success, false);
-	assert.equal(eventSchema.safeParse({ ...base, event_source_url: "javascript:alert(1)" }).success, false);
-	assert.equal(eventSchema.safeParse({ ...base, fbp: "nao-e-fbp" }).success, false);
 	assert.equal(eventSchema.safeParse({ ...base, custom_data: { value: -1 } }).success, false);
 	assert.equal(eventSchema.safeParse({ ...base, custom_data: { hack: 1 } }).success, false);
 });
@@ -57,9 +55,49 @@ test("evento aceita as UTMs (opcionais) com os mesmos limites do identify", () =
 	});
 	assert.equal(ok.success, true);
 	assert.equal(ok.success && ok.data.utm_source, "facebook");
-	assert.equal(eventSchema.safeParse({ ...base, utm_source: "x".repeat(201) }).success, false);
+	const long = eventSchema.safeParse({ ...base, utm_source: "x".repeat(201) });
+	assert.equal(long.success && long.data.utm_source, "x".repeat(200));
 	// t.js antigo, sem UTMs no evento, continua válido
 	assert.equal(eventSchema.safeParse(base).success, true);
+});
+
+test("campo auxiliar ruim não derruba o envio: vira vazio ou é cortado", () => {
+	const id = identifySchema.safeParse({
+		email: "ana@exemplo.com",
+		fbc: "fb.1.1700000000000.abc+def",
+		fbp: "nao-e-fbp",
+		ga_client_id: "x",
+		ga_session_id: "y",
+		landing_url: `https://site.com/p?q=${"a".repeat(3000)}`,
+		phone: "9".repeat(41),
+		pixel_id: "abc",
+		referrer: "android-app://com.google.android.googlequicksearchbox/",
+		utm_campaign: 123,
+	});
+	assert.ok(id.success);
+	assert.equal(id.data.email, "ana@exemplo.com");
+	for (const k of [
+		"fbc",
+		"fbp",
+		"ga_client_id",
+		"ga_session_id",
+		"phone",
+		"pixel_id",
+		"referrer",
+		"utm_campaign",
+	] as const)
+		assert.equal(id.data[k], null, k);
+	assert.equal(id.data.landing_url, "https://site.com/p");
+	assert.equal(
+		identifySchema.parse({ landing_url: `https://s.com/${"a".repeat(3000)}` }).landing_url,
+		null,
+	);
+	assert.equal(identifySchema.parse({ utm_source: "face\0book" }).utm_source, "facebook");
+
+	const ev = eventSchema.safeParse({ ...base, event_source_url: "javascript:alert(1)", fbc: "ruim" });
+	assert.ok(ev.success);
+	assert.equal(ev.data.event_source_url, null);
+	assert.equal(ev.data.fbc, null);
 });
 
 test("afiliado (aff) é opcional e só aceita o formato do código", () => {
