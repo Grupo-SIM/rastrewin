@@ -12,7 +12,9 @@ import {
 	parseUtmId,
 	roas,
 	type SalePurchase,
+	unknownIds,
 	utmName,
+	withAccounts,
 } from "./build";
 
 const row = (o: Partial<InsightRow>): InsightRow => ({
@@ -199,4 +201,46 @@ test("effectiveSpend: totais da conta são ignorados quando não houve corte", (
 		},
 	]);
 	assert.equal(s.spend, 100);
+});
+
+test("nome da campanha não leva a venda para outra conta", () => {
+	const same = (campaignId: string) =>
+		row({ adId: `${campaignId}9`, adsetId: `${campaignId}8`, campaignId });
+	const accounts = new Map([
+		["111111", "conta1"],
+		["777777", "conta2"],
+	]);
+	const at = (s: SalePurchase, list: InsightRow[]) => attributePurchase(s, indexInsights(list, accounts));
+	const utm = { utmCampaign: "Campanha A|111111" };
+
+	// Vendo só a conta2: o ID é de campanha da conta1, então o nome igual não vale.
+	assert.equal(at({ ...sale(1, 97, utm), adAccountId: "conta1" }, [same("777777")]).level, null);
+	// Com as duas contas e ID sem entrega no período: entre nomes iguais, fica na conta da venda.
+	const unknown = { ...sale(2, 97, { utmCampaign: "Campanha A|555555" }), adAccountId: "conta1" };
+	for (const list of [
+		[same("111111"), same("777777")],
+		[same("777777"), same("111111")],
+	])
+		assert.equal(at(unknown, list).campaignId, "111111");
+	// Sem conta conhecida (UTM só com o nome), continua valendo o nome.
+	assert.equal(at(sale(3, 97, { utmCampaign: "Campanha A" }), [same("777777")]).campaignId, "777777");
+	// Conta conhecida e campanha da mesma conta: continua valendo o nome.
+	assert.equal(at({ ...unknown, adAccountId: "conta2" }, [same("777777")]).campaignId, "777777");
+});
+
+test("IDs da venda que nenhuma linha reconhece (para descobrir a conta)", () => {
+	const idx = indexInsights(rows);
+	assert.deepEqual(unknownIds([sale(1, 97, { utmContent: "a|333333" })], idx), []);
+	assert.deepEqual(unknownIds([sale(2, 97, { utmCampaign: "google" })], idx), []);
+	assert.deepEqual(
+		unknownIds(
+			[sale(3, 97, { utmCampaign: "x|999991", utmContent: "y|999992", utmTerm: "z|999993" })],
+			idx,
+		),
+		["999992", "999993", "999991"],
+	);
+	const account = new Map([["999993", "conta1"]]);
+	const s = sale(4, 97, { utmCampaign: "x|999991", utmTerm: "z|999993" });
+	assert.equal(withAccounts([s], account)[0].adAccountId, "conta1");
+	assert.equal(withAccounts([sale(5, 97, {})], account)[0].adAccountId, null);
 });

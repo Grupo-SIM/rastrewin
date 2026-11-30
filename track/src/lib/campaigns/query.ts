@@ -1,8 +1,8 @@
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { serviceDb } from "@/db";
-import { metaAdAccounts } from "@/db/schema";
+import { metaAdAccounts, metaAdObjects } from "@/db/schema";
 import { type AdAccountOption, NO_AD_ACCOUNT } from "@/lib/dashboard/ad-account";
 import {
 	ACTIVE_SALE,
@@ -17,15 +17,19 @@ import {
 	withDashboard,
 } from "@/lib/dashboard/context";
 import { daysBetween, daysOf, localDate, maxLookback, type Period, withFrom } from "@/lib/dashboard/period";
+import { safeErrorMessage } from "@/lib/errors";
 import { decryptSecret } from "@/lib/secrets";
 import {
 	buildTree,
 	dailySeries,
 	effectiveSpend,
+	indexInsights,
 	type InsightRow,
 	type Metrics,
 	type SalePurchase,
 	type SpendSummary,
+	unknownIds,
+	withAccounts,
 } from "./build";
 import { type AdAccount, getInsights, getStructure, type InsightsResult, peekInsights } from "./cache";
 import {
@@ -47,6 +51,32 @@ export async function listAdAccounts(): Promise<AdAccount[]> {
 		.from(metaAdAccounts)
 		.where(eq(metaAdAccounts.active, true))
 		.orderBy(metaAdAccounts.createdAt);
+}
+
+/**
+ * Vendas com a conta dos IDs que as linhas não reconhecem, para o NOME da campanha não levar a venda
+ * para outra conta. Só consulta quando há algum; se falhar, as vendas ficam como vieram.
+ */
+async function salesWithAccounts(sales: SalePurchase[], insightRows: InsightRow[]): Promise<SalePurchase[]> {
+	const ids = unknownIds(sales, indexInsights(insightRows));
+	if (!ids.length) return sales;
+	try {
+		const list = await serviceDb()
+			.select({ account: metaAdObjects.adAccountId, id: metaAdObjects.objectId })
+			.from(metaAdObjects)
+			.where(inArray(metaAdObjects.objectId, ids));
+		return withAccounts(sales, new Map(list.map(o => [o.id, o.account])));
+	} catch (error) {
+		console.error("[campanhas] conta das vendas:", safeErrorMessage(error));
+		return sales;
+	}
+}
+
+/** Campanha → conta, pelas linhas de cada conta. */
+function accountsOf(sources: { adAccountId: string; rows: InsightRow[] }[]): Map<string, string> {
+	const out = new Map<string, string>();
+	for (const s of sources) for (const row of s.rows) out.set(row.campaignId, s.adAccountId);
+	return out;
 }
 
 export interface CampaignsView {
@@ -235,7 +265,7 @@ export async function getAdSpend(
 export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 	// 1) vendas do período (RLS) — fora desta transação vem a chamada à Meta
 	const loaded = await loadSales(sp);
-	const { tz, currency, sales, prevSales, testExcluded: excluded } = loaded;
+	const { tz, currency, testExcluded: excluded } = loaded;
 	let period = loaded.period;
 	const all = await listAdAccounts();
 	const wanted = param(sp, "conta");
@@ -265,14 +295,16 @@ export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 	for (const r of results) for (const row of r.rows) campaignAccount[row.campaignId] = r.label;
 
 	// 3) árvore + atribuição
-	const built = buildTree(insightRows, sales);
+	const accountOf = accountsOf(results);
+	const sales = await salesWithAccounts(loaded.sales, insightRows);
+	const built = buildTree(insightRows, sales, accountOf);
 	const attributedSales = selected ? sales.filter(s => built.attributions.get(s.id)?.level) : sales;
 	const {
 		tree,
 		totals: treeTotals,
 		unattributed,
 		attributions,
-	} = selected ? buildTree(insightRows, attributedSales) : built;
+	} = selected ? buildTree(insightRows, attributedSales, accountOf) : built;
 	// 3b) situação e orçamento (cache próprio por conta; não mexe em números nem na ordem).
 	const structures = await Promise.all(accounts.map(a => getStructure(a)));
 	structures.forEach((s, i) => {
@@ -293,8 +325,6 @@ export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 			.filter((_, i) => structures[i].structure && !structures[i].structure?.truncated)
 			.map(a => a.adAccountId),
 	);
-	const accountOf = new Map<string, string>();
-	for (const r of results) for (const row of r.rows) accountOf.set(row.campaignId, r.adAccountId);
 	const { current, archived } = splitArchived(structured, id =>
 		completeAccounts.has(accountOf.get(id) ?? ""),
 	);
@@ -309,16 +339,19 @@ export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 		? await Promise.all(accounts.map(a => peekInsights(a, period.prevFrom, period.prevTo, prevDays)))
 		: [];
 	const prevComplete = prevSources.filter(r => r !== null);
-	const prevTotals =
-		period.compare && prevComplete.length === prevSources.length && accounts.length
-			? withSpend(
-					buildTree(
-						prevComplete.flatMap(r => r.rows),
-						prevSales,
-					).totals,
-					effectiveSpend(prevComplete),
-				)
-			: null;
+	let prevTotals: Metrics | null = null;
+	if (period.compare && prevComplete.length === prevSources.length && accounts.length) {
+		const prevRows = prevComplete.flatMap(r => r.rows);
+		const prevSales = await salesWithAccounts(loaded.prevSales, prevRows);
+		// prevSources está completo aqui: cada posição é a conta de mesma posição.
+		const prevAccountOf = accountsOf(
+			prevComplete.map((r, i) => ({ adAccountId: accounts[i].adAccountId, rows: r.rows })),
+		);
+		prevTotals = withSpend(
+			buildTree(prevRows, prevSales, prevAccountOf).totals,
+			effectiveSpend(prevComplete),
+		);
+	}
 
 	const daily = dailySeries(daysOf(period), insightRows, sales, attributions).map(d =>
 		spendNow.truncated ? { ...d, spend: spendNow.dailySpend.get(d.day) ?? 0 } : d,

@@ -28,6 +28,8 @@ export interface SalePurchase {
 	utmCampaign: string | null;
 	utmTerm: string | null;
 	utmContent: string | null;
+	/** Conta de anúncios dos IDs das UTMs, quando conhecida (ver `withAccounts`). */
+	adAccountId?: string | null;
 }
 
 export interface Attribution {
@@ -56,10 +58,12 @@ interface AdsIndex {
 	ads: Map<string, { adsetId: string; campaignId: string }>;
 	adsets: Map<string, string>;
 	campaigns: Set<string>;
-	campaignByName: Map<string, string>;
+	/** Nome → campanhas com esse nome (a da última linha por último) e a conta de cada uma, se informada. */
+	campaignByName: Map<string, Map<string, string | undefined>>;
 }
 
-export function indexInsights(rows: InsightRow[]): AdsIndex {
+/** `accounts` (campanha → conta) só é preciso quando as vendas trazem a conta (ver `withAccounts`). */
+export function indexInsights(rows: InsightRow[], accounts?: Map<string, string>): AdsIndex {
 	const idx: AdsIndex = {
 		ads: new Map(),
 		adsets: new Map(),
@@ -70,12 +74,49 @@ export function indexInsights(rows: InsightRow[]): AdsIndex {
 		idx.ads.set(r.adId, { adsetId: r.adsetId, campaignId: r.campaignId });
 		idx.adsets.set(r.adsetId, r.campaignId);
 		idx.campaigns.add(r.campaignId);
-		idx.campaignByName.set(r.campaignName.trim().toLowerCase(), r.campaignId);
+		const name = r.campaignName.trim().toLowerCase();
+		const same = idx.campaignByName.get(name) ?? new Map<string, string | undefined>();
+		same.delete(r.campaignId);
+		same.set(r.campaignId, accounts?.get(r.campaignId));
+		idx.campaignByName.set(name, same);
 	}
 	return idx;
 }
 
-/** Liga a venda à campanha: ID do anúncio > ID do conjunto > ID da campanha > nome da campanha. */
+/** IDs das UTMs da venda, do mais específico ao mais geral. */
+const idsOf = (p: SalePurchase) =>
+	[p.utmContent, p.utmTerm, p.utmCampaign].map(parseUtmId).filter((id): id is string => id !== null);
+
+/**
+ * IDs das vendas que só poderiam ser atribuídas pelo NOME (nenhum ID delas está nas linhas): é deles que
+ * se precisa saber a conta.
+ */
+export function unknownIds(purchases: SalePurchase[], idx: AdsIndex): string[] {
+	const known = (id: string) => idx.ads.has(id) || idx.adsets.has(id) || idx.campaigns.has(id);
+	const out = new Set<string>();
+	for (const p of purchases) {
+		const ids = idsOf(p);
+		if (!ids.some(known)) for (const id of ids) out.add(id);
+	}
+	return [...out];
+}
+
+/** Vendas com a conta dos IDs delas (`accounts`: ID da Meta → conta); sem conta conhecida, null. */
+export function withAccounts(purchases: SalePurchase[], accounts: Map<string, string>): SalePurchase[] {
+	return purchases.map(p => ({
+		...p,
+		adAccountId:
+			idsOf(p)
+				.map(id => accounts.get(id))
+				.find(a => a !== undefined) ?? null,
+	}));
+}
+
+/**
+ * Liga a venda à campanha: ID do anúncio > ID do conjunto > ID da campanha > nome da campanha.
+ * O nome nunca leva a venda para outra conta: se os IDs dela são de uma conta conhecida, só vale
+ * campanha dessa conta (contas diferentes podem ter campanhas com o mesmo nome).
+ */
 export function attributePurchase(p: SalePurchase, idx: AdsIndex): Attribution {
 	const adId = parseUtmId(p.utmContent);
 	const ad = adId ? idx.ads.get(adId) : undefined;
@@ -86,7 +127,9 @@ export function attributePurchase(p: SalePurchase, idx: AdsIndex): Attribution {
 	const campaignId = parseUtmId(p.utmCampaign);
 	if (campaignId && idx.campaigns.has(campaignId)) return { campaignId, level: "campaign" };
 	const byName = utmName(p.utmCampaign);
-	const nameCampaign = byName ? idx.campaignByName.get(byName) : undefined;
+	const nameCampaign = [...((byName && idx.campaignByName.get(byName)) || [])]
+		.filter(([, account]) => !p.adAccountId || !account || account === p.adAccountId)
+		.at(-1)?.[0];
 	if (nameCampaign) return { campaignId: nameCampaign, level: "campaign" };
 	return { level: null };
 }
@@ -148,8 +191,8 @@ export function ctr(m: Pick<Metrics, "clicks" | "impressions">): number | null {
  * Árvore campanha → conjunto → anúncio, ordenada por gasto.
  * Vendas ligadas só ao conjunto/campanha contam no nível delas (e acima), não num anúncio específico.
  */
-export function buildTree(rows: InsightRow[], purchases: SalePurchase[]) {
-	const idx = indexInsights(rows);
+export function buildTree(rows: InsightRow[], purchases: SalePurchase[], accounts?: Map<string, string>) {
+	const idx = indexInsights(rows, accounts);
 	const campaigns = new Map<string, TreeNode>();
 	const adsets = new Map<string, TreeNode>();
 	const ads = new Map<string, TreeNode>();
