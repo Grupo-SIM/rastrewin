@@ -30,6 +30,8 @@ export async function setVisitorTest(id: string, isTest: boolean): Promise<Actio
 			.set({
 				isTest: parsed.data.isTest,
 				testMarkedAt: parsed.data.isTest ? sql`now()` : null,
+				// Marcar não é atividade da pessoa: não muda a "Última atividade" nem adia a limpeza (LGPD).
+				updatedAt: sql`${visitors.updatedAt}`,
 			})
 			.where(eq(visitors.trckUserId, parsed.data.id))
 			.returning({ id: visitors.id });

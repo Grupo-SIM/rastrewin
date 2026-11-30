@@ -301,7 +301,7 @@ export const purchases = pgTable(
 		lastDeliveryError: text("last_delivery_error"),
 		/** Vinculação ao visitante: { found, by: 'trck_user_id' | 'email' | 'phone' | null, reason } */
 		match: jsonb("match"),
-		/** Envio: tentativas e último erro (o reenvio automático para em 5 tentativas). */
+		/** Envio: tentativas e último erro (calendário em src/lib/sales/retry-schedule.ts). */
 		metaAttempts: integer("meta_attempts").notNull().default(0),
 		metaEventId: text("meta_event_id"),
 		metaSentAt: timestamp("meta_sent_at", { withTimezone: true }),
