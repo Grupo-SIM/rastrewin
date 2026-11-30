@@ -71,3 +71,15 @@ test("hora da próxima tentativa no fuso do painel", () => {
 	const first = deliveryState({ ...base, now: sale });
 	assert.equal(deliveryText(first, "meta", now, TZ), "Não enviado · 1ª tentativa em instantes, automática");
 });
+
+test("GA4 passou dos 7 dias do reenvio sem esgotar as tentativas: desistiu, e dá para reenviar à mão", () => {
+	const s = deliveryState({
+		...base,
+		attempts: 3,
+		destination: "ga4",
+		now: new Date(sale.getTime() + 170 * HOUR),
+	});
+	assert.deepEqual(s, { attempts: 3, kind: "desistiu", reason: "prazo-ga4" });
+	assert.equal(canResend(s, true), true);
+	assert.match(deliveryText(s, "ga4", base.now, TZ), /reenvio automático dura 7 dias/);
+});
