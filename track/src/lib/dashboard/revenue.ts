@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { isAdmin } from "@/lib/dal";
 import { BANNER_REJECTED_REASON } from "@/lib/sales/consent";
+import { revokedSale } from "@/lib/tracking/revoked";
 import {
 	ACTIVE_SALE,
 	adAccounts,
@@ -216,8 +217,8 @@ export async function getRevenue(sp: SearchParams): Promise<Revenue> {
              p.affiliate_code, ${affiliateNameSql("p.affiliate_code", "p.affiliate_name")} as affiliate_name, p.affiliate_commission,
              (p.match->>'consent' = 'rejected' or p.match->>'reason' = ${BANNER_REJECTED_REASON}) is true as banner_rejected,
              not ${notTest("p.trck_user_id")} as is_test,
-             case when p.is_renewal then 'renovacao' when p.meta_sent_at is not null then 'ok' when not ${notTest("p.trck_user_id")} then 'teste' when p.marketing_consent is not true then 'sem_consentimento' when p.meta_attempts > 0 then 'erro' else 'pendente' end as meta_status,
-             case when p.is_renewal then 'renovacao' when p.ga4_sent_at is not null then 'ok' when not ${notTest("p.trck_user_id")} then 'teste' when p.marketing_consent is not true then 'sem_consentimento' when p.ga4_attempts > 0 then 'erro' else 'pendente' end as ga4_status
+             case when p.is_renewal then 'renovacao' when p.meta_sent_at is not null then 'ok' when not ${notTest("p.trck_user_id")} then 'teste' when p.marketing_consent is not true or ${revokedSale("p.trck_user_id")} then 'sem_consentimento' when p.meta_attempts > 0 then 'erro' else 'pendente' end as meta_status,
+             case when p.is_renewal then 'renovacao' when p.ga4_sent_at is not null then 'ok' when not ${notTest("p.trck_user_id")} then 'teste' when p.marketing_consent is not true or ${revokedSale("p.trck_user_id")} then 'sem_consentimento' when p.ga4_attempts > 0 then 'erro' else 'pendente' end as ga4_status
       from purchases p where ${where}
       order by coalesce(p.occurred_at, p.created_at) desc, p.id desc
       limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}`,

@@ -76,6 +76,8 @@ async function deliverPaymentSignal(
 	const config = await getRuntimeConfig();
 	const [visitor] = await db.select().from(visitors).where(eq(visitors.trckUserId, trckUserId)).limit(1);
 	if (!visitor) return "visitante não encontrado";
+	// LGPD: revogou entre o aviso e o envio.
+	if (visitor.consentMarketing === false) return "sem consentimento";
 
 	const eventId = `${eventName.toLowerCase()}_${p.transactionId}`;
 	const paymentMethod = metaPaymentMethod(p.paymentMethod);

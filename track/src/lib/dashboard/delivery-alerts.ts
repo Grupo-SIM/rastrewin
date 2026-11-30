@@ -5,6 +5,7 @@ import { isAdmin, readAsUser } from "@/lib/dal";
 import { capiFailureReason } from "@/lib/meta/capi-errors";
 import { MAX_ATTEMPTS, nextAttemptAt } from "@/lib/sales/retry-schedule";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
+import { revokedSale } from "@/lib/tracking/revoked";
 import { ACTIVE_SALE, notTest, num, rows } from "./context";
 import { META_STATUS } from "./events";
 
@@ -132,7 +133,7 @@ export async function getDeliveryAlerts(): Promise<DeliveryAlerts> {
           from purchases p
           where not p.is_renewal and p.marketing_consent is true and p.status in ${ACTIVE_SALE}
             and coalesce(p.occurred_at, p.created_at) > now() - interval '7 days'
-            and ${notTest("p.trck_user_id")}
+            and ${notTest("p.trck_user_id")} and not ${revokedSale("p.trck_user_id")}
         ) s where meta or ga4
         order by at desc limit 50`,
 		);

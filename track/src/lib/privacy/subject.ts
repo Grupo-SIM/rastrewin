@@ -102,6 +102,7 @@ export interface EraseResult {
  * EXCLUSÃO: apaga visitante, eventos e plays; anonimiza as compras (ficam valor, data, status, produto
  * e UTMs, para o faturamento e a obrigação fiscal) e o payload bruto do webhook; desliga o
  * visitante dos registros de consentimento (a prova continua, anônima). Tudo numa transação.
+ * `marketing_consent = false`: um envio ainda pendente da venda não sai mais.
  * Registra em privacy_erasures os hashes (para anonimizar vendas futuras da mesma pessoa) e os
  * client_ids do GA4 que precisam ser apagados à mão.
  */
@@ -128,7 +129,7 @@ export async function eraseSubject(subject: Subject): Promise<EraseResult | null
         fbc = null, fbp = null, fbclid = null, src = null, trck_user_id = null,
         ga_client_id = null, ga_session_id = null, geo_city = null,
         webhook_raw = null, payload_meta = null, response_meta = null, payload_ga4 = null, response_ga4 = null,
-        refund_response_ga4 = null, match = null, last_delivery_error = null, updated_at = now()
+        marketing_consent = false, refund_response_ga4 = null, match = null, last_delivery_error = null, updated_at = now()
       where transaction_id = any(${pgTextArray(orderIds)}::text[])`);
 		const webhookEvents = await tx.execute(sql`
       update webhook_events set payload = '{"redacted": true}'::jsonb, error = null

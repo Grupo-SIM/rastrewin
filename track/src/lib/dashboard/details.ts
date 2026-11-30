@@ -98,7 +98,7 @@ export async function getPurchaseDetail(id: number) {
 		// Situação de cada envio (calendário do reenvio, retry-schedule.ts) e se dá para reenviar agora.
 		const [visitor] = row.trckUserId
 			? await tx
-					.select({ isTest: visitors.isTest })
+					.select({ consentMarketing: visitors.consentMarketing, isTest: visitors.isTest })
 					.from(visitors)
 					.where(eq(visitors.trckUserId, row.trckUserId))
 					.limit(1)
@@ -115,7 +115,8 @@ export async function getPurchaseDetail(id: number) {
 			.limit(1);
 		const common = {
 			active: isSaleActive(row.status),
-			consent: row.marketingConsent === true,
+			// Quem revogou depois da compra também não tem envio (deliver.ts).
+			consent: row.marketingConsent === true && visitor?.consentMarketing !== false,
 			isRenewal: row.isRenewal,
 			isTest: visitor?.isTest === true,
 			now: new Date(),

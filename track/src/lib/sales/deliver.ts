@@ -11,7 +11,9 @@ import {
 	sendToPixels,
 } from "@/lib/meta/capi";
 import { capiFailureReason } from "@/lib/meta/capi-errors";
+import { revokedSale } from "@/lib/tracking/revoked";
 import { getRuntimeConfig } from "@/lib/tracking/runtime-config";
+import { notTest } from "@/lib/tracking/test-mode";
 import { isAttemptDue, MAX_ATTEMPTS, RETRY_OFFSETS_SECONDS } from "./retry-schedule";
 import { isRefunded, isSaleActive, META_MAX_AGE_MS, type PurchaseItem } from "./simintpay";
 
@@ -126,13 +128,14 @@ async function deliverPurchaseUnlocked(purchaseId: number, mode: DeliveryMode): 
 	if (!p) return {};
 	// Renovação/recompra: o anúncio gerou a 1ª compra; esta fica só no Faturamento.
 	if (p.isRenewal) return {};
-	// LGPD: sem aceite de marketing do visitante ligado à venda, a compra não vai à Meta nem ao GA4.
-	// (O refund só sai para compra já enviada ao GA4, então segue a mesma regra.)
-	const consented = p.marketingConsent === true;
 	const config = await getRuntimeConfig();
 	const [visitor] = p.trckUserId
 		? await db.select().from(visitors).where(eq(visitors.trckUserId, p.trckUserId)).limit(1)
 		: [];
+	// LGPD: sem aceite de marketing do visitante ligado à venda, a compra não vai à Meta nem ao GA4. Vale
+	// também a escolha de AGORA: quem revogou depois da compra não tem o envio pendente mandado.
+	// (O refund só sai para compra já enviada ao GA4, então segue a mesma regra.)
+	const consented = p.marketingConsent === true && visitor?.consentMarketing !== false;
 	// Modo teste (decisão A do plano 0008): a compra fica no Faturamento, sem Purchase à Meta nem ao GA4.
 	// O refund continua: só sai para compra já enviada (visitante marcado depois), e desfaz o envio.
 	const sendable = consented && visitor?.isTest !== true;
@@ -283,7 +286,7 @@ export async function pendingPurchaseIds(limit = 50): Promise<number[]> {
     select id from purchases
     where not is_renewal and (
       marketing_consent is true and status in ('approved', 'refund_requested')
-      and not exists (select 1 from visitors v where v.trck_user_id = purchases.trck_user_id and v.is_test)
+      and ${notTest("purchases.trck_user_id")} and not ${revokedSale("purchases.trck_user_id")}
       and (meta_sent_at is null and ${dueAt("meta_attempts")} <= now()
         or ga4_sent_at is null and ${dueAt("ga4_attempts")} <= now())
       and coalesce(occurred_at, created_at) > now() - interval '7 days'
