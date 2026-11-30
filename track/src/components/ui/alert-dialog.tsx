@@ -132,12 +132,10 @@ function AlertDialogAction({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action> &
 	Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
 	return (
-		<Button variant={variant} size={size} asChild>
-			<AlertDialogPrimitive.Action
-				data-slot="alert-dialog-action"
-				className={cn(className)}
-				{...props}
-			/>
+		// A classe vai no Button, que a mescla com a da variante. No filho, o Slot só juntaria os textos e
+		// as duas cores ficariam no elemento ("Remover" saía verde).
+		<Button variant={variant} size={size} className={className} asChild>
+			<AlertDialogPrimitive.Action data-slot="alert-dialog-action" {...props} />
 		</Button>
 	);
 }
