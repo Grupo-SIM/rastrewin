@@ -23,6 +23,11 @@ export function param(sp: SearchParams, key: string): string | null {
 	return (Array.isArray(v) ? v[0] : v) ?? null;
 }
 
+/** Página da lista (`?page=`): inteiro a partir de 1. */
+export function pageParam(sp: SearchParams): number {
+	return Math.max(1, Math.min(10_000, Math.trunc(Number(param(sp, "page"))) || 1));
+}
+
 /**
  * Abre UMA transação de leitura (app_reader + RLS, sessão validada) para a página,
  * lê o fuso/moeda do painel e resolve o período a partir da URL.

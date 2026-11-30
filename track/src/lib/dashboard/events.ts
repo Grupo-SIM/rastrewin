@@ -8,6 +8,7 @@ import {
 	notTest,
 	num,
 	ownHosts,
+	pageParam,
 	param,
 	rows,
 	type SearchParams,
@@ -22,7 +23,7 @@ export const DELIVERY_FILTERS = [
 	{ key: "erro", label: "Meta: com erro" },
 	{ key: "pendente", label: "Meta: sem envio" },
 	{ key: "expirado", label: "Payload expirado" },
-	{ key: "teste", label: "Teste (sem envio)" },
+	{ key: "teste", label: "Visitantes de teste" },
 ] as const;
 
 /** Status do envio à Meta de cada evento (derivado do log). */
@@ -78,7 +79,7 @@ export function getEvents(sp: SearchParams): Promise<EventsPage> {
 			? param(sp, "envio")!
 			: "todos";
 		const q = (param(sp, "q") ?? "").trim().slice(0, 100);
-		const page = Math.max(1, Math.min(10_000, Number(param(sp, "page")) || 1));
+		const page = pageParam(sp);
 		// Modo teste: Eventos mostra os testes (com o selo); "Mostrar testes" desligada os esconde.
 		const testes = param(sp, "testes") !== "ocultar";
 
@@ -106,12 +107,19 @@ export function getEvents(sp: SearchParams): Promise<EventsPage> {
 			],
 			sql` and `,
 		);
-		const statusFilter = envio === "todos" ? sql`true` : sql`meta_status = ${envio}`;
+		// "Visitantes de teste" é pelo visitante: pega também quem foi marcado depois (o evento dele foi à
+		// Meta) e os eventos cujo registro de envio já foi limpo.
+		const statusFilter =
+			envio === "todos"
+				? sql`true`
+				: envio === "teste"
+					? sql`(is_test or meta_status = 'teste')`
+					: sql`meta_status = ${envio}`;
 
 		const [{ total }] = await rows<{ total: unknown }>(
 			tx,
 			sql`
-      select count(*) as total from (select ${META_STATUS} as meta_status from events_log l where ${where}) x where ${statusFilter}`,
+      select count(*) as total from (select ${META_STATUS} as meta_status, not ${notTest("l.trck_user_id")} as is_test from events_log l where ${where}) x where ${statusFilter}`,
 		);
 		const list = await rows<Record<string, unknown>>(
 			tx,

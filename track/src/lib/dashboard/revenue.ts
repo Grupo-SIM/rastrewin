@@ -14,6 +14,7 @@ import {
 	affiliateOptions,
 	notTest,
 	num,
+	pageParam,
 	param,
 	REFUNDED,
 	rows,
@@ -134,7 +135,7 @@ export async function getRevenue(sp: SearchParams): Promise<Revenue> {
       select
         count(*) filter (where ${d} >= ${s}) as purchases,
         coalesce(sum(value) filter (where ${d} >= ${s}), 0) as revenue,
-        coalesce(sum(net_value) filter (where ${d} >= ${s}), 0) as net,
+        coalesce(sum(coalesce(net_value, value)) filter (where ${d} >= ${s}), 0) as net,
         count(*) filter (where ${d} < ${pe}) as purchases_prev,
         coalesce(sum(value) filter (where ${d} < ${pe}), 0) as revenue_prev,
         count(*) filter (where ${d} >= ${s} and is_renewal) as renewals,
@@ -188,7 +189,7 @@ export async function getRevenue(sp: SearchParams): Promise<Revenue> {
 			? param(sp, "status")!
 			: "todas";
 		const q = (param(sp, "q") ?? "").trim().slice(0, 100);
-		const page = Math.max(1, Math.min(10_000, Number(param(sp, "page")) || 1));
+		const page = pageParam(sp);
 		const where = sql.join(
 			[
 				affiliateFilter(sp, "p.affiliate_code"),

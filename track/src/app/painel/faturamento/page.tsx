@@ -93,7 +93,7 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
 							label="Receita líquida"
 							value={formatMoney(kpis.net, currency)}
 							icon={WalletIcon}
-							info="O que sobra depois das taxas do SimIntPay (netAmount). A comissão do afiliado não sai daqui: ela aparece no card Por afiliado, em Líquido após comissão."
+							info="O que sobra depois das taxas do SimIntPay (netAmount). Venda que não informou o líquido entra pelo valor bruto. A comissão do afiliado não sai daqui: ela aparece no card Por afiliado, em Líquido após comissão."
 						/>
 						<KpiCard
 							label="Ticket médio"

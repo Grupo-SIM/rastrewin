@@ -10,6 +10,7 @@ import {
 	affiliateOptions,
 	notTest,
 	num,
+	pageParam,
 	param,
 	rows,
 	type SearchParams,
@@ -68,7 +69,7 @@ export function getPages(sp: SearchParams): Promise<PagesView> {
 		const nt = notTest("events_log.trck_user_id");
 		const ntPu = notTest("purchases.trck_user_id");
 		const q = param(sp, "q")?.trim().toLowerCase().slice(0, 200) || null;
-		const pageNum = Math.max(1, Math.min(10_000, Number(param(sp, "page")) || 1));
+		const pageNum = pageParam(sp);
 		const page = pageKeySql(sql`event_source_url`);
 		const search = q ? sql`and strpos(page, ${q}) > 0` : sql``;
 
