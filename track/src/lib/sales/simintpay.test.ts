@@ -99,6 +99,11 @@ test("status: mapeamento e precedência (evento atrasado não desfaz reembolso)"
 	assert.equal(nextStatus("refunded", "approved"), "refunded");
 	assert.equal(nextStatus("approved", "pending"), "approved");
 	assert.equal(nextStatus("refund_requested", "approved"), "approved"); // mediação resolvida
+	// Aviso atrasado (mais velho que outro já processado): no mesmo nível, fica o que estava.
+	assert.equal(nextStatus("expired", "pending", true), "expired");
+	assert.equal(nextStatus("refund_requested", "approved", true), "refund_requested");
+	assert.equal(nextStatus("pending", "approved", true), "approved"); // nível maior sempre vale
+	assert.equal(nextStatus("expired", "pending"), "pending"); // Pix novo no mesmo pedido
 	assert.equal(isSaleActive("approved"), true);
 	assert.equal(isRefunded("chargeback"), true);
 });
@@ -295,4 +300,22 @@ test("payment_method do AddPaymentInfo: pix ou credit_card, a partir do meio inf
 	// o meio do aviso chega à venda (toPurchaseFields) e é dele que o AddPaymentInfo parte
 	const pix = salesEventSchema.parse({ ...payload, paymentMethod: "PIX" });
 	assert.equal(metaPaymentMethod(toPurchaseFields(pix).paymentMethod), "pix");
+});
+
+test("campo auxiliar ruim não recusa a venda: é cortado ou vira vazio", () => {
+	const r = salesEventSchema.safeParse({
+		...payload,
+		customerEmail: `${"a".repeat(260)}@x.com`,
+		customerName: "Ana ".repeat(80),
+		netAmountCents: -5,
+		phone: 11999999999,
+		tracking: { consent: "rejected", src: null, utm_campaign: "x".repeat(600), utm_source: "ig" },
+	});
+	assert.ok(r.success);
+	assert.equal(r.data.customerEmail, null);
+	assert.equal(r.data.customerName?.length, 200);
+	assert.equal(r.data.netAmountCents, null);
+	assert.equal(r.data.phone, null);
+	// A recusa do banner nunca se perde.
+	assert.deepEqual(r.data.tracking, { consent: "rejected", utm_source: "ig" });
 });

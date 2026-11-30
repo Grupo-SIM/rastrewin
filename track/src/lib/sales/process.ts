@@ -1,7 +1,7 @@
 import "server-only";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { serviceDb } from "@/db";
-import { purchases, visitors } from "@/db/schema";
+import { purchases, visitors, webhookEvents } from "@/db/schema";
 import { hashed, normEmail, normName, normPhone, splitFullName } from "@/lib/tracking/normalize";
 import { BANNER_REJECTED_REASON } from "./consent";
 import {
@@ -197,7 +197,20 @@ export async function upsertPurchase(event: SalesEvent, currency: string) {
 			.from(purchases)
 			.where(eq(purchases.transactionId, f.transactionId))
 			.for("update");
-		const status = nextStatus(existing.status, f.status);
+		// Aviso atrasado (mais velho que outro já processado do mesmo pedido) não troca o status do mesmo nível.
+		const [newer] = await tx
+			.select({ id: webhookEvents.id })
+			.from(webhookEvents)
+			.where(
+				and(
+					eq(webhookEvents.orderId, f.transactionId),
+					ne(webhookEvents.eventId, event.eventId),
+					isNotNull(webhookEvents.processedAt),
+					sql`(${webhookEvents.payload}->>'occurredAt')::timestamptz > ${f.occurredAt}`,
+				),
+			)
+			.limit(1);
+		const status = nextStatus(existing.status, f.status, !!newer);
 
 		// Venda já aprovada + evento que não é aprovação: só status e data do reembolso mudam.
 		if (postApprovalOnly(existing.approvedAt, f.status)) {
@@ -229,7 +242,12 @@ export async function upsertPurchase(event: SalesEvent, currency: string) {
 				merged[key] = purchases[key];
 			}
 		}
-		if (keepOldMatch) merged.match = purchases.match;
+		// A ligação antiga fica inteira: com ela, o visitante e o aceite de marketing dele.
+		if (keepOldMatch) {
+			merged.match = purchases.match;
+			merged.trckUserId = purchases.trckUserId;
+			merged.marketingConsent = purchases.marketingConsent;
+		}
 		// Recusa: apaga a ligação e os dados de visitante que um evento anterior tenha gravado.
 		if (f.consentRejected) {
 			for (const key of VISITOR_FIELDS) merged[key] = null;

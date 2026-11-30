@@ -18,12 +18,18 @@ export const SALES_EVENTS = [
 ] as const;
 export type SalesEventType = (typeof SALES_EVENTS)[number];
 
-const optStr = (max: number) =>
-	z
-		.string()
-		.max(max)
-		.nullish()
-		.transform(v => (v?.trim() ? v.trim() : null));
+/**
+ * Texto auxiliar da venda: longo demais é cortado e de outro tipo vira vazio. Um nome comprido não pode
+ * recusar a venda inteira (o backend não tenta de novo um 400). Sem o caractere nulo, que o Postgres recusa.
+ */
+const loose = z
+	.string()
+	.nullish()
+	.catch(null)
+	.transform(v => v?.replaceAll("\0", "").trim() || null);
+const optStr = (max: number) => loose.transform(v => (v ? v.slice(0, max) : null));
+/** E-mail cortado seria o de outra pessoa: longo demais vira vazio. */
+const optEmail = loose.transform(v => (v && v.length <= 254 ? v : null));
 
 /**
  * Afiliado da venda, decidido pela SimIntPay (quem recebe e quanto): código, comissão em centavos e nome
@@ -43,7 +49,7 @@ export const salesEventSchema = z
 	.object({
 		affiliate: affiliateSchema,
 		amountCents: z.number().nonnegative().max(1e11),
-		customerEmail: optStr(254),
+		customerEmail: optEmail,
 		customerName: optStr(200),
 		event: z.enum(SALES_EVENTS),
 		eventId: z.string().min(8).max(128),
@@ -51,17 +57,17 @@ export const salesEventSchema = z
 			.array(
 				z
 					.object({
-						offerId: z.string().max(128).nullish(),
-						tipo: z.string().max(40).nullish(),
-						titulo: z.string().max(300).nullish(),
-						valor: z.number().nonnegative().max(1e9).nullish(),
+						offerId: optStr(128),
+						tipo: optStr(40),
+						titulo: optStr(300),
+						valor: z.number().nonnegative().max(1e9).nullish().catch(null),
 					})
 					.passthrough(),
 			)
 			.max(50)
 			.nullish(),
 		linkId: optStr(128),
-		netAmountCents: z.number().nonnegative().max(1e11).nullish(),
+		netAmountCents: z.number().nonnegative().max(1e11).nullish().catch(null),
 		occurredAt: z.iso.datetime({ offset: true }),
 		orderId: z.string().min(1).max(128),
 		paymentMethod: optStr(40),
@@ -74,7 +80,20 @@ export const salesEventSchema = z
 			.catch(null),
 		/** Enviado pelo backend do rastrewin: recompra de quem já tinha pago (não vai à Meta/GA4). */
 		renewal: z.boolean().nullish(),
-		tracking: z.record(z.string(), z.string().max(500)).nullish(),
+		/** Só texto de até 500; o resto sai (o `consent` e o `src` continuam valendo). */
+		tracking: z
+			.record(z.string(), z.unknown())
+			.nullish()
+			.catch(null)
+			.transform(t =>
+				t
+					? Object.fromEntries(
+							Object.entries(t).flatMap(([k, v]): [string, string][] =>
+								typeof v === "string" && v.length <= 500 ? [[k, v.replaceAll("\0", "")]] : [],
+							),
+						)
+					: null,
+			),
 	})
 	.passthrough();
 export type SalesEvent = z.infer<typeof salesEventSchema>;
@@ -108,8 +127,14 @@ export function statusRank(status: string): number {
 	return 1;
 }
 
-export function nextStatus(current: string | null | undefined, incoming: PurchaseStatus): string {
+/** `late`: o aviso é mais velho que outro já processado do pedido; no mesmo nível, fica o que estava. */
+export function nextStatus(
+	current: string | null | undefined,
+	incoming: PurchaseStatus,
+	late = false,
+): string {
 	if (!current) return incoming;
+	if (late && statusRank(incoming) === statusRank(current)) return current;
 	return statusRank(incoming) >= statusRank(current) ? incoming : current;
 }
 
