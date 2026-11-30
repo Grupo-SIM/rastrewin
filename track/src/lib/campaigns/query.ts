@@ -134,6 +134,11 @@ export interface AdSpend {
 	notice: string | null;
 	/** A conta escolhida não tem gasto para consultar (desligada no painel ou "Sem conta identificada"). */
 	noSpend: boolean;
+	/**
+	 * Contas ligadas que não trouxeram dados quando outras trouxeram (nome de cada uma): o gasto é parcial.
+	 * Vazio quando todas vieram ou nenhuma veio (aí spend é null, com o aviso).
+	 */
+	missing: string[];
 	/** A Meta cortou o detalhe e os totais da conta não vieram: o gasto está abaixo do real. */
 	incomplete: boolean;
 	/** Só no "Máximo": dia do primeiro gasto da conta na Meta (o gasto conta desde ele). */
@@ -156,6 +161,7 @@ const NO_SPEND: AdSpend = {
 	configured: true,
 	firstDay: null,
 	incomplete: false,
+	missing: [],
 	noSpend: false,
 	notice: null,
 	prevSpend: null,
@@ -188,9 +194,11 @@ export async function getAdSpend(
 	);
 	const withData = results.filter(r => r.fetchedAt !== null);
 	const notice = results.find(r => r.notice)?.notice ?? null;
+	const missing = withData.length ? results.filter(r => r.fetchedAt === null).map(r => r.label) : [];
 
 	let prevSpend: number | null = null;
-	if (period.compare) {
+	// Gasto parcial não se compara com um período anterior completo.
+	if (period.compare && !missing.length) {
 		const prev = await Promise.all(
 			accounts.map(a =>
 				peekInsights(
@@ -216,6 +224,7 @@ export async function getAdSpend(
 		configured: true,
 		firstDay,
 		incomplete: now.incomplete,
+		missing,
 		noSpend: false,
 		notice,
 		prevSpend,

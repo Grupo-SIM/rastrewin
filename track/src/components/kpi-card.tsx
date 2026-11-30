@@ -1,4 +1,11 @@
-import { ArrowDownRightIcon, ArrowUpRightIcon, InfoIcon, type LucideIcon, MinusIcon } from "lucide-react";
+import {
+	ArrowDownRightIcon,
+	ArrowUpRightIcon,
+	CircleAlertIcon,
+	InfoIcon,
+	type LucideIcon,
+	MinusIcon,
+} from "lucide-react";
 import { GlassCard } from "@/components/glass-card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { type Delta, formatDelta } from "@/lib/dashboard/format";
@@ -14,6 +21,7 @@ export function KpiCard({
 	label,
 	value,
 	hint,
+	warn = false,
 	info,
 	delta,
 	icon: Icon,
@@ -24,6 +32,8 @@ export function KpiCard({
 	label: string;
 	value: string;
 	hint?: string;
+	/** A nota é um aviso (o número está incompleto): âmbar, com ícone. */
+	warn?: boolean;
 	/** Definição da métrica (ⓘ) */
 	info?: string;
 	/** Variação vs período anterior; goodWhenUp define a cor */
@@ -102,7 +112,17 @@ export function KpiCard({
 					)}
 				</div>
 			)}
-			{hint && <div className="text-muted-foreground text-xs">{hint}</div>}
+			{hint && (
+				<div
+					className={cn(
+						"text-xs",
+						warn ? "text-amber flex items-start gap-1.5" : "text-muted-foreground",
+					)}
+				>
+					{warn && <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />}
+					<span>{hint}</span>
+				</div>
+			)}
 		</GlassCard>
 	);
 }

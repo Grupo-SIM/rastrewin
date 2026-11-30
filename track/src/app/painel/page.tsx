@@ -274,6 +274,13 @@ function SpendSkeleton() {
 	);
 }
 
+/** "da CA #001" · "das contas CA #001 e CA #002" */
+function missingAccounts(labels: string[]): string {
+	return labels.length === 1
+		? `da ${labels[0]}`
+		: `das contas ${new Intl.ListFormat("pt-BR").format(labels)}`;
+}
+
 async function SpendCards({
 	period,
 	timeZone,
@@ -302,6 +309,7 @@ async function SpendCards({
 			configured: true,
 			firstDay: null,
 			incomplete: false,
+			missing: [],
 			noSpend: false,
 			notice: "Não foi possível consultar a Meta agora.",
 			prevSpend: null,
@@ -309,17 +317,28 @@ async function SpendCards({
 		};
 	}
 	const { spend, prevSpend } = ads;
+	const partial = ads.missing.length > 0;
 	const hint = !ads.configured
 		? (await isAdmin())
 			? "Cadastre a conta de anúncios em Configurações."
 			: "Nenhuma conta de anúncios cadastrada. Peça a um administrador."
 		: spend === null
 			? (ads.notice ?? "Sem dados da Meta ainda.")
-			: ads.incomplete
-				? "Incompleto: a Meta cortou o detalhe. Veja a aba Campanhas."
-				: period.key === "max" && ads.firstDay
-					? `Desde ${formatDayLong(ads.firstDay)} (primeiro gasto na Meta)`
-					: undefined;
+			: partial
+				? `Parcial: sem dados ${missingAccounts(ads.missing)}.`
+				: ads.incomplete
+					? "Incompleto: a Meta cortou o detalhe. Veja a aba Campanhas."
+					: period.key === "max" && ads.firstDay
+						? `Desde ${formatDayLong(ads.firstDay)} (primeiro gasto na Meta)`
+						: undefined;
+	const affiliateHint = affiliateFiltered
+		? "Filtro de afiliado: a receita é filtrada, o gasto da Meta não (não se divide por afiliado)."
+		: null;
+	const roasHint = ads.noSpend
+		? "Sem gasto para comparar."
+		: [partial ? "Gasto parcial: o ROAS pode estar acima do real." : null, affiliateHint]
+				.filter(Boolean)
+				.join(" ") || undefined;
 	const r = spend === null ? null : roas({ revenue, spend });
 	const rPrev = prevSpend === null ? null : roas({ revenue: revenuePrev, spend: prevSpend });
 	const compare = period.compare && spend !== null && prevSpend !== null;
@@ -333,6 +352,7 @@ async function SpendCards({
 				tone="amber"
 				info={`Investimento nos anúncios segundo a Meta (${conta ? "só da conta escolhida" : "todas as contas ligadas no painel"}). Atualiza a cada 1 h quando o período inclui hoje.`}
 				hint={hint}
+				warn={partial}
 				delta={compare ? { goodWhenUp: false, value: delta(spend, prevSpend) } : undefined}
 			/>
 			<KpiCard
@@ -340,13 +360,8 @@ async function SpendCards({
 				value={formatRoas(r)}
 				icon={TrendingUpIcon}
 				info="Receita das vendas novas ÷ gasto (renovações não entram). Inclui vendas novas que não vieram de anúncio; o ROAS só das campanhas fica na aba Campanhas."
-				hint={
-					ads.noSpend
-						? "Sem gasto para comparar."
-						: affiliateFiltered
-							? "Filtro de afiliado: a receita é filtrada, o gasto da Meta não (não se divide por afiliado)."
-							: undefined
-				}
+				hint={roasHint}
+				warn={partial}
 				delta={compare && r !== null && rPrev !== null ? { value: delta(r, rPrev) } : undefined}
 			/>
 		</>
