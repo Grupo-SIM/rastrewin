@@ -35,6 +35,7 @@ import { type AdAccount, getInsights, getStructure, type InsightsResult, peekIns
 import {
 	combineStructures,
 	mergeStructure,
+	rowsForSales,
 	splitArchived,
 	type StructuredNode,
 	sumMetrics,
@@ -293,12 +294,24 @@ export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 			.sort()[0];
 		if (first && first < period.from) period = withFrom(period, first, tz);
 	}
-	const insightRows: InsightRow[] = results.flatMap(r => r.rows);
+	// 2b) situação, orçamento e hierarquia (cache próprio por conta; não mexe no gasto).
+	const structures = await Promise.all(accounts.map(a => getStructure(a)));
+	// Venda de anúncio sem entrega no período: linha zerada, para a atribuição achar a campanha dele. Só
+	// em conta cujos dados vieram (sem eles, não dá para dizer que o anúncio não entregou).
+	const sources = results.map((r, i) => ({
+		adAccountId: r.adAccountId,
+		label: r.label,
+		rows:
+			r.fetchedAt === null
+				? r.rows
+				: [...r.rows, ...rowsForSales(loaded.sales, r.rows, structures[i].structure)],
+	}));
+	const insightRows: InsightRow[] = sources.flatMap(r => r.rows);
 	const campaignAccount: Record<string, string> = {};
-	for (const r of results) for (const row of r.rows) campaignAccount[row.campaignId] = r.label;
+	for (const r of sources) for (const row of r.rows) campaignAccount[row.campaignId] = r.label;
 
 	// 3) árvore + atribuição
-	const accountOf = accountsOf(results);
+	const accountOf = accountsOf(sources);
 	const sales = await salesWithAccounts(loaded.sales, insightRows);
 	const built = buildTree(insightRows, sales, accountOf);
 	const attributedSales = selected ? sales.filter(s => built.attributions.get(s.id)?.level) : sales;
@@ -308,8 +321,7 @@ export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 		unattributed,
 		attributions,
 	} = selected ? buildTree(insightRows, attributedSales, accountOf) : built;
-	// 3b) situação e orçamento (cache próprio por conta; não mexe em números nem na ordem).
-	const structures = await Promise.all(accounts.map(a => getStructure(a)));
+	// 3b) situação e orçamento (não mexe em números nem na ordem).
 	structures.forEach((s, i) => {
 		for (const id of Object.keys(s.structure?.campaigns ?? {})) campaignAccount[id] ??= accounts[i].label;
 	});
@@ -344,12 +356,14 @@ export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {
 	const prevComplete = prevSources.filter(r => r !== null);
 	let prevTotals: Metrics | null = null;
 	if (period.compare && prevComplete.length === prevSources.length && accounts.length) {
-		const prevRows = prevComplete.flatMap(r => r.rows);
+		const prevSourceRows = prevComplete.map((r, i) => ({
+			adAccountId: accounts[i].adAccountId,
+			rows: [...r.rows, ...rowsForSales(loaded.prevSales, r.rows, structures[i].structure)],
+		}));
+		const prevRows = prevSourceRows.flatMap(r => r.rows);
 		const prevSales = await salesWithAccounts(loaded.prevSales, prevRows);
 		// prevSources está completo aqui: cada posição é a conta de mesma posição.
-		const prevAccountOf = accountsOf(
-			prevComplete.map((r, i) => ({ adAccountId: accounts[i].adAccountId, rows: r.rows })),
-		);
+		const prevAccountOf = accountsOf(prevSourceRows);
 		prevTotals = withSpend(
 			buildTree(prevRows, prevSales, prevAccountOf).totals,
 			effectiveSpend(prevComplete),

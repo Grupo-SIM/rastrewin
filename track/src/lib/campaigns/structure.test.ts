@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { TreeNode } from "./build";
+import { attributePurchase, buildTree, indexInsights, type SalePurchase, type TreeNode } from "./build";
 import {
 	accountState,
 	type AdStructure,
@@ -9,6 +9,7 @@ import {
 	fromMinor,
 	isEmptyMetrics,
 	mergeStructure,
+	rowsForSales,
 	splitArchived,
 	statusOf,
 	type StructureItem,
@@ -367,4 +368,44 @@ test("splitArchived: sem estrutura nenhuma, nada vai para o grupo", () => {
 	const { current, archived } = splitArchived(mergeStructure(tree, null, "BRL", NOW), () => false);
 	assert.equal(current.length, 1);
 	assert.equal(archived.length, 0);
+});
+
+test("rowsForSales: venda de anúncio sem entrega no período acha a campanha pela estrutura", () => {
+	const structure: AdStructure = {
+		ads: { "333333": { adsetId: "222222", name: "Anúncio", status: "PAUSED" } },
+		adsets: { "222222": { ...item(), campaignId: "111111", name: "Conjunto" } },
+		campaigns: { "111111": { ...item(), name: "Campanha" } },
+		truncated: false,
+	};
+	const sale = (id: number, utm: Partial<SalePurchase>): SalePurchase => ({
+		day: "2026-11-08",
+		id,
+		utmCampaign: null,
+		utmContent: null,
+		utmTerm: null,
+		value: 150,
+		...utm,
+	});
+	const sales = [
+		sale(1, { utmContent: "V01|333333" }),
+		sale(2, { utmTerm: "Conj|222222" }),
+		sale(3, { utmCampaign: "Camp|111111" }),
+		sale(4, { utmContent: "Outra conta|999999" }),
+	];
+	const rows = rowsForSales(sales, [], structure);
+	assert.deepEqual(
+		rows.map(r => [r.adId, r.adsetId, r.campaignId, r.spend]),
+		[["333333", "222222", "111111", 0]],
+	);
+	const idx = indexInsights(rows);
+	assert.deepEqual(
+		sales.map(s => attributePurchase(s, idx).level),
+		["ad", "adset", "campaign", null],
+	);
+	const { totals, unattributed } = buildTree(rows, sales);
+	assert.deepEqual([totals.purchases, totals.revenue, totals.spend], [3, 450, 0]);
+	assert.equal(unattributed.purchases, 1);
+	// Já está nas linhas, ou sem estrutura: nada a acrescentar.
+	assert.deepEqual(rowsForSales(sales, rows, structure), []);
+	assert.deepEqual(rowsForSales(sales, [], null), []);
 });

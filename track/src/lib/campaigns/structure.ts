@@ -4,7 +4,7 @@
  * em cache.ts (chave "<conta>:estrutura"); aqui só se interpreta o que veio.
  */
 import { formatMoney } from "@/lib/dashboard/format";
-import type { Metrics, TreeNode } from "./build";
+import { type InsightRow, type Metrics, parseUtmId, type SalePurchase, type TreeNode } from "./build";
 
 /** Orçamento e situação como a Meta devolve (orçamento na menor unidade da moeda; 0 = não definido). */
 export interface StructureItem {
@@ -49,6 +49,8 @@ export interface AdStructure {
 	truncated: boolean;
 	/** Situação da conta na Meta (a mesma de cada item). Ausente: pode entregar, não lida ou cópia antiga. */
 	account?: AccountState;
+	/** Fuso da conta de anúncios (IANA): os dias do gasto são os dela. Ausente em cópias antigas. */
+	timeZone?: string;
 }
 
 /** Chave da estrutura no cache: "<conta>:estrutura". */
@@ -262,6 +264,56 @@ export function mergeStructure(
 			status: statusOf(c.status, c.end, now, c.account),
 		}));
 	return [...merged, ...idle];
+}
+
+/**
+ * Linhas zeradas dos anúncios que só aparecem nas UTMs das vendas: o anúncio não entregou nada no período
+ * (pausado ontem, venda hoje), mas a estrutura da conta sabe de qual campanha ele é. Com a linha, a venda é
+ * atribuída pelo ID como as demais, em vez de ir para "Sem campanha identificada". Mesma ordem da
+ * atribuição: anúncio, conjunto, campanha. Anúncio arquivado ou excluído não está na estrutura.
+ */
+export function rowsForSales(
+	sales: SalePurchase[],
+	rows: InsightRow[],
+	structure: AdStructure | null,
+): InsightRow[] {
+	if (!structure) return [];
+	const known = new Set(rows.flatMap(r => [r.adId, r.adsetId, r.campaignId]));
+	const out = new Map<string, InsightRow>();
+	const add = (adId: string | undefined) => {
+		const ad = adId ? structure.ads[adId] : undefined;
+		const adset = ad && structure.adsets[ad.adsetId];
+		const campaign = adset && structure.campaigns[adset.campaignId];
+		if (!adId || !ad || !adset || !campaign) return false;
+		out.set(adId, {
+			adId,
+			adName: ad.name ?? adId,
+			adsetId: ad.adsetId,
+			adsetName: adset.name ?? ad.adsetId,
+			campaignId: adset.campaignId,
+			campaignName: campaign.name,
+			clicks: 0,
+			date: null,
+			impressions: 0,
+			linkClicks: 0,
+			metaPurchases: 0,
+			metaPurchaseValue: 0,
+			spend: 0,
+		});
+		return true;
+	};
+	const adOf = (match: (a: AdItem) => boolean) =>
+		Object.entries(structure.ads).find(([, a]) => match(a))?.[0];
+	for (const sale of sales) {
+		const ad = parseUtmId(sale.utmContent);
+		if (ad && (known.has(ad) || add(ad))) continue;
+		const adset = parseUtmId(sale.utmTerm);
+		if (adset && (known.has(adset) || add(adOf(a => a.adsetId === adset)))) continue;
+		const campaign = parseUtmId(sale.utmCampaign);
+		if (campaign && !known.has(campaign))
+			add(adOf(a => structure.adsets[a.adsetId]?.campaignId === campaign));
+	}
+	return [...out.values()];
 }
 
 /** Junta a estrutura de várias contas (ids da Meta são únicos entre contas). */

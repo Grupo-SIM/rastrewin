@@ -289,7 +289,7 @@ async function listLevel<T>(
  * Situação (effective_status), nome e orçamento de campanhas, conjuntos e anúncios da conta.
  * Três listas simples (até 5 páginas de 500 cada); não dependem do período. Orçamentos chegam na
  * menor unidade da moeda e são convertidos na tela (src/lib/campaigns/structure.ts).
- * Mais uma chamada lê o account_status: conta desativada/encerrada marca todos os itens (a Meta
+ * Mais uma chamada lê o fuso e o account_status: conta desativada/encerrada marca todos os itens (a Meta
  * deixa as campanhas como "ACTIVE" mesmo sem poder entregar). Se essa leitura falhar, segue sem.
  */
 export async function fetchAdStructure(adAccountId: string, token: string): Promise<StructureFetch> {
@@ -315,9 +315,11 @@ export async function fetchAdStructure(adAccountId: string, token: string): Prom
 	if (!adsets.ok) return { ...adsets, calls: campaigns.calls + adsets.calls };
 	const ads = await listLevel<RawAd>(adAccountId, token, "ads", "id,name,adset_id,effective_status");
 	if (!ads.ok) return { ...ads, calls: campaigns.calls + adsets.calls + ads.calls };
-	const acct = await graphGet<{ account_status?: number }>(`act_${adAccountId}`, token, {
-		fields: "account_status",
-	});
+	const acct = await graphGet<{ account_status?: number; timezone_name?: string }>(
+		`act_${adAccountId}`,
+		token,
+		{ fields: "account_status,timezone_name" },
+	);
 	const calls = campaigns.calls + adsets.calls + ads.calls + (acct.status !== 0 ? 1 : 0);
 	const account = (acct.ok ? accountState(acct.data.account_status) : null) ?? undefined;
 
@@ -327,6 +329,7 @@ export async function fetchAdStructure(adAccountId: string, token: string): Prom
 		campaigns: {},
 		truncated: campaigns.truncated || adsets.truncated || ads.truncated,
 		...(account && { account }),
+		...(acct.ok && acct.data.timezone_name && { timeZone: acct.data.timezone_name }),
 	};
 	for (const c of campaigns.items)
 		structure.campaigns[c.id] = {
