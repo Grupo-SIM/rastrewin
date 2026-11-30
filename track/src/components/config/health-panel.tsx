@@ -137,7 +137,7 @@ const RELAY: Record<RelayState, (v: HealthView["relay"]) => Spec> = {
 	atrasado: () => WARN("Vendas atrasadas na fila"),
 	desistiu: () => BAD("Vendas não entregues"),
 	ok: () => GOOD("Funcionando"),
-	"sem-sinal": v => BAD(`Sem sinal há ${formatInt(v.silenceMinutes ?? 0)} min`),
+	"sem-sinal": v => BAD(`Sem sinal há ${formatInt(v.silenceMinutes)} min`),
 };
 
 function RelayCard({ relay, timeZone }: { relay: HealthView["relay"]; timeZone: string }) {
@@ -267,7 +267,7 @@ function DeliveriesCard({ d, timeZone }: { d: HealthView["deliveries"]; timeZone
 			description="Cada venda nova vai para todos os pixels e propriedades ativos. Se falhar, o painel tenta de novo com intervalos crescentes (5 min, 15 min, 30 min, 1 h... até a cada 12 h), em até 21 tentativas por até 7 dias. No detalhe da venda, o Administrador pode reenviar na hora."
 		>
 			<dl className="flex flex-col gap-3">
-				<Row label="Últimos 7 dias">
+				<Row label="Últimos 14 dias">
 					<Status
 						spec={
 							d.total

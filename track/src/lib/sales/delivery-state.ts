@@ -5,8 +5,11 @@ import { MAX_ATTEMPTS, nextAttemptAt } from "./retry-schedule";
  * painel. Regra pura: o servidor calcula e o navegador só escreve a frase (deliveryText).
  */
 
-/** A Conversions API recusa venda com mais de 7 dias (mesmo valor de simintpay.META_MAX_AGE_MS). */
-const META_DEADLINE_MS = 7 * 24 * 3600 * 1000;
+/**
+ * Prazo do reenvio, 7 dias da venda (mesmo valor de simintpay.META_MAX_AGE_MS): a Conversions API recusa
+ * venda mais velha, e o reenvio automático do GA4 para no mesmo prazo (a mão ainda dá).
+ */
+const DEADLINE_MS = 7 * 24 * 3600 * 1000;
 
 export type Destination = "meta" | "ga4";
 
@@ -18,7 +21,7 @@ export type DeliveryState =
 	| { kind: "inativa" }
 	| { kind: "sem-conta" }
 	| { kind: "tentando"; attempts: number; nextAt: string }
-	| { kind: "desistiu"; attempts: number; reason: "prazo" | "tentativas" };
+	| { kind: "desistiu"; attempts: number; reason: "prazo" | "prazo-ga4" | "tentativas" };
 
 export interface DeliveryInput {
 	destination: Destination;
@@ -41,10 +44,12 @@ export function deliveryState(i: DeliveryInput): DeliveryState {
 	if (!i.consent) return { kind: "sem-consentimento" };
 	if (i.isTest) return { kind: "teste" };
 	if (!i.active) return { kind: "inativa" };
-	if (i.destination === "meta" && i.now.getTime() - i.saleAt.getTime() > META_DEADLINE_MS)
+	const expired = i.now.getTime() - i.saleAt.getTime() > DEADLINE_MS;
+	if (i.destination === "meta" && expired)
 		return { attempts: i.attempts, kind: "desistiu", reason: "prazo" };
 	if (i.attempts >= MAX_ATTEMPTS) return { attempts: i.attempts, kind: "desistiu", reason: "tentativas" };
 	if (!i.hasAccount && i.attempts === 0) return { kind: "sem-conta" };
+	if (expired) return { attempts: i.attempts, kind: "desistiu", reason: "prazo-ga4" };
 	const next = nextAttemptAt(i.saleAt, i.attempts) ?? i.now;
 	return { attempts: i.attempts, kind: "tentando", nextAt: next.toISOString() };
 }
@@ -52,7 +57,7 @@ export function deliveryState(i: DeliveryInput): DeliveryState {
 /** "Reenviar agora" faz sentido: ainda não foi, dá para mandar e o prazo da Meta não passou. */
 export function canResend(state: DeliveryState, hasAccount: boolean): boolean {
 	if (!hasAccount) return false;
-	return state.kind === "tentando" || (state.kind === "desistiu" && state.reason === "tentativas");
+	return state.kind === "tentando" || (state.kind === "desistiu" && state.reason !== "prazo");
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -99,6 +104,8 @@ export function deliveryText(
 		case "desistiu":
 			return state.reason === "prazo"
 				? `Não enviado · desistiu depois de ${plural(state.attempts, "tentativa", "tentativas")}. A Meta não aceita venda com mais de 7 dias.`
-				: `Não enviado · desistiu depois de ${plural(state.attempts, "tentativa", "tentativas")}.`;
+				: state.reason === "prazo-ga4"
+					? `Não enviado · desistiu depois de ${plural(state.attempts, "tentativa", "tentativas")} (o reenvio automático dura 7 dias).`
+					: `Não enviado · desistiu depois de ${plural(state.attempts, "tentativa", "tentativas")}.`;
 	}
 }

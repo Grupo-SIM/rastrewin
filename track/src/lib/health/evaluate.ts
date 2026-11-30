@@ -62,9 +62,16 @@ export interface RelayStatus {
 
 export type RelayState = "aguardando" | "sem-sinal" | "desistiu" | "atrasado" | "ok";
 
-/** Estado do repasse a partir do último sinal do backend (null = nenhum sinal desde que o app subiu). */
-export function relayState(last: { receivedAt: Date; status: RelayStatus } | null, now: Date): RelayState {
-	if (!last) return "aguardando";
+/**
+ * Estado do repasse a partir do último sinal do backend (null = nenhum desde que o app subiu, em
+ * `startedAt`). Sem sinal nenhum, espera o mesmo prazo: depois dele o backend está parado.
+ */
+export function relayState(
+	last: { receivedAt: Date; status: RelayStatus } | null,
+	now: Date,
+	startedAt: Date,
+): RelayState {
+	if (!last) return now.getTime() - startedAt.getTime() > RELAY_SILENCE_MS ? "sem-sinal" : "aguardando";
 	if (now.getTime() - last.receivedAt.getTime() > RELAY_SILENCE_MS) return "sem-sinal";
 	if (last.status.failed > 0) return "desistiu";
 	const oldest = last.status.oldestPendingAt ? Date.parse(last.status.oldestPendingAt) : null;
@@ -78,7 +85,7 @@ export interface HealthInputs {
 	dbBytes: number;
 	maintenance: "ok" | "rodando" | "nunca" | "atrasada" | "erro";
 	relay: { state: RelayState; pending: number; failed: number };
-	/** Vendas novas dos últimos 7 dias que não chegaram à Meta/GA4 depois de todas as tentativas. */
+	/** Vendas novas dos últimos 14 dias que não chegaram à Meta/GA4 depois de todas as tentativas. */
 	deliveryFailures: number;
 }
 

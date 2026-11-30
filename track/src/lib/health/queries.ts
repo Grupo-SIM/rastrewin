@@ -4,10 +4,11 @@ import type { ReaderTx } from "@/db";
 import { maintenanceRuns } from "@/db/schema";
 import { maintenanceHealth } from "@/lib/config/maintenance";
 import { isAdmin, readAsAdmin } from "@/lib/dal";
-import { ACTIVE_SALE, num, rows } from "@/lib/dashboard/context";
+import { ACTIVE_SALE, notTest, num, rows } from "@/lib/dashboard/context";
 import { MAX_ATTEMPTS } from "@/lib/sales/deliver";
 import { ignoredVisits } from "@/lib/tracking/bot-guard";
 import type { BotReason } from "@/lib/tracking/bot-user-agent";
+import { revokedSale } from "@/lib/tracking/revoked";
 import {
 	daysToLimit,
 	DB_ALERT_BYTES,
@@ -75,8 +76,8 @@ export interface HealthView {
 	relay: {
 		state: RelayState;
 		receivedAt: string | null;
-		/** Minutos desde o último sinal (null sem sinal). */
-		silenceMinutes: number | null;
+		/** Minutos desde o último sinal (sem nenhum, desde que o app subiu). */
+		silenceMinutes: number;
 		status: RelayStatus | null;
 		retry: { requestedAt: string; deliveredAt: string | null } | null;
 	};
@@ -105,34 +106,52 @@ async function lastMaintenance(tx: ReaderTx) {
 	return { health: maintenanceHealth(run ?? null, new Date()), run: run ?? null };
 }
 
-/** Vendas dos últimos 7 dias (a janela do reenvio) que esgotaram as tentativas para a Meta ou o GA4. */
+/** Desistiu do destino: esgotou as tentativas, ou tentou e passou dos 7 dias do reenvio. */
+const gaveUp = (dest: "meta" | "ga4") => {
+	const sent = sql.raw(`p.${dest}_sent_at`);
+	const attempts = sql.raw(`p.${dest}_attempts`);
+	return sql`(${sent} is null and (${attempts} >= ${MAX_ATTEMPTS}
+    or (${attempts} > 0 and coalesce(p.occurred_at, p.created_at) < now() - interval '7 days')))`;
+};
+
+/**
+ * Vendas que o reenvio desistiu de mandar à Meta ou ao GA4, pelos últimos 14 dias da data da venda: o
+ * reenvio dura 7 dias (a última tentativa sai com 6,5), então o aviso fica mais uma semana.
+ * Mesmas vendas do reenvio: nova, com aceite, sem teste.
+ */
 const FAILED_DELIVERY = sql`
-  status in ${ACTIVE_SALE} and created_at >= now() - interval '7 days'
-  and ((meta_sent_at is null and meta_attempts >= ${MAX_ATTEMPTS})
-    or (ga4_sent_at is null and ga4_attempts >= ${MAX_ATTEMPTS}))`;
+  p.status in ${ACTIVE_SALE} and not p.is_renewal and p.marketing_consent is true
+  and coalesce(p.occurred_at, p.created_at) >= now() - interval '14 days'
+  and ${notTest("p.trck_user_id")} and not ${revokedSale("p.trck_user_id")}
+  and (${gaveUp("meta")} or ${gaveUp("ga4")})`;
 
 async function deliveryFailureCount(tx: ReaderTx): Promise<number> {
 	const [r] = await rows<{ n: unknown }>(
 		tx,
-		sql`select count(*) as n from purchases where ${FAILED_DELIVERY}`,
+		sql`select count(*) as n from purchases p where ${FAILED_DELIVERY}`,
 	);
 	return num(r?.n);
 }
 
 function relayNow() {
 	const last = lastRelayStatus();
-	return { last, state: relayState(last, new Date()) };
+	const now = new Date();
+	const startedAt = new Date(now.getTime() - process.uptime() * 1000);
+	return {
+		last,
+		silenceMinutes: Math.floor((now.getTime() - (last?.receivedAt ?? startedAt).getTime()) / 60_000),
+		state: relayState(last, now, startedAt),
+	};
 }
 
 /** Só o necessário para a faixa do topo (barato: roda ao abrir o painel). null sem sessão ou para o Colaborador (a Saúde fica em Configurações). */
 export async function getHealthIssues(): Promise<HealthIssue[] | null> {
 	if (!(await isAdmin())) return null;
 	return readAsAdmin(async tx => {
-		const [bytes, maintenance, deliveryFailures] = await Promise.all([
-			dbBytes(tx),
-			lastMaintenance(tx),
-			deliveryFailureCount(tx),
-		]);
+		// Uma consulta por vez: a transação é uma conexão só, e o pg vai deixar de aceitar em paralelo.
+		const bytes = await dbBytes(tx);
+		const maintenance = await lastMaintenance(tx);
+		const deliveryFailures = await deliveryFailureCount(tx);
 		const { last, state } = relayNow();
 		return healthIssues({
 			dbBytes: bytes,
@@ -194,15 +213,14 @@ export function getHealthView(): Promise<HealthView> {
 		const failures = await rows<Record<string, unknown>>(
 			tx,
 			sql`
-      select transaction_id, coalesce(occurred_at, created_at) as at, last_delivery_error,
-             (meta_sent_at is null and meta_attempts >= ${MAX_ATTEMPTS}) as meta,
-             (ga4_sent_at is null and ga4_attempts >= ${MAX_ATTEMPTS}) as ga4
-      from purchases where ${FAILED_DELIVERY}
-      order by coalesce(occurred_at, created_at) desc limit 20`,
+      select p.transaction_id, coalesce(p.occurred_at, p.created_at) as at, p.last_delivery_error,
+             ${gaveUp("meta")} as meta, ${gaveUp("ga4")} as ga4
+      from purchases p where ${FAILED_DELIVERY}
+      order by coalesce(p.occurred_at, p.created_at) desc limit 20`,
 		);
 		const failureTotal = await deliveryFailureCount(tx);
 
-		const { last, state } = relayNow();
+		const { last, silenceMinutes, state } = relayNow();
 		const bots = ignoredVisits();
 		return {
 			bots: { ...bots, total: Object.values(bots.counts).reduce((s, n) => s + (n ?? 0), 0) },
@@ -236,7 +254,7 @@ export function getHealthView(): Promise<HealthView> {
 			relay: {
 				receivedAt: last?.receivedAt.toISOString() ?? null,
 				retry: relayRetryState(),
-				silenceMinutes: last ? Math.floor((Date.now() - last.receivedAt.getTime()) / 60_000) : null,
+				silenceMinutes,
 				state,
 				status: last?.status ?? null,
 			},

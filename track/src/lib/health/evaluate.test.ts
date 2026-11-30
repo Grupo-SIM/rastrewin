@@ -29,25 +29,26 @@ const ok: HealthInputs = {
 };
 
 describe("relayState", () => {
-	it("sem nenhum sinal desde que o app subiu: aguardando (não é alarme)", () => {
-		assert.equal(relayState(null, now), "aguardando");
+	it("sem nenhum sinal desde que o app subiu: aguardando até 10 min, depois sem-sinal", () => {
+		assert.equal(relayState(null, now, minAgo(9)), "aguardando");
+		assert.equal(relayState(null, now, minAgo(11)), "sem-sinal");
 	});
 	it("sinal recente e fila vazia: ok", () => {
-		assert.equal(relayState({ receivedAt: minAgo(1), status: status() }, now), "ok");
+		assert.equal(relayState({ receivedAt: minAgo(1), status: status() }, now, minAgo(60)), "ok");
 	});
 	it("mais de 10 min sem sinal: sem-sinal", () => {
-		assert.equal(relayState({ receivedAt: minAgo(11), status: status() }, now), "sem-sinal");
-		assert.equal(relayState({ receivedAt: minAgo(9), status: status() }, now), "ok");
+		assert.equal(relayState({ receivedAt: minAgo(11), status: status() }, now, minAgo(60)), "sem-sinal");
+		assert.equal(relayState({ receivedAt: minAgo(9), status: status() }, now, minAgo(60)), "ok");
 	});
 	it("venda na fila há mais de 30 min: atrasado; há menos, ainda ok", () => {
 		const late = status({ oldestPendingAt: minAgo(31).toISOString(), pending: 2 });
 		const fresh = status({ oldestPendingAt: minAgo(5).toISOString(), pending: 1 });
-		assert.equal(relayState({ receivedAt: minAgo(1), status: late }, now), "atrasado");
-		assert.equal(relayState({ receivedAt: minAgo(1), status: fresh }, now), "ok");
+		assert.equal(relayState({ receivedAt: minAgo(1), status: late }, now, minAgo(60)), "atrasado");
+		assert.equal(relayState({ receivedAt: minAgo(1), status: fresh }, now, minAgo(60)), "ok");
 	});
 	it("backend desistiu de alguma venda: desistiu (mais grave que atrasado)", () => {
 		const s = status({ failed: 1, oldestPendingAt: minAgo(31).toISOString(), pending: 1 });
-		assert.equal(relayState({ receivedAt: minAgo(1), status: s }, now), "desistiu");
+		assert.equal(relayState({ receivedAt: minAgo(1), status: s }, now, minAgo(60)), "desistiu");
 	});
 });
 
