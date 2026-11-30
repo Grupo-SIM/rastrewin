@@ -41,7 +41,7 @@ export function AccountCard({ account, timeZone }: { account: AccountView; timeZ
 							variant={active ? "secondary" : "outline"}
 							className={active ? "text-primary" : "text-muted-foreground"}
 						>
-							{active ? "Ativa" : "Inativa"}
+							{active ? meta.active.on : meta.active.off}
 						</Badge>
 					</div>
 					<dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
@@ -55,7 +55,7 @@ export function AccountCard({ account, timeZone }: { account: AccountView; timeZ
 				</div>
 				<Switch
 					checked={active}
-					aria-label={active ? "Desativar conta" : "Ativar conta"}
+					aria-label={active ? meta.active.turnOff : meta.active.turnOn}
 					onCheckedChange={value =>
 						startToggle(async () => {
 							setOptimisticActive(value);
@@ -111,10 +111,7 @@ export function AccountCard({ account, timeZone }: { account: AccountView; timeZ
 					<AlertDialogContent>
 						<AlertDialogHeader>
 							<AlertDialogTitle>Remover “{account.label}”?</AlertDialogTitle>
-							<AlertDialogDescription>
-								O {meta.noun} para de receber eventos e o segredo salvo é apagado. Isso não
-								pode ser desfeito.
-							</AlertDialogDescription>
+							<AlertDialogDescription>{meta.active.remove}</AlertDialogDescription>
 						</AlertDialogHeader>
 						<AlertDialogFooter>
 							<AlertDialogCancel className="h-11">Cancelar</AlertDialogCancel>

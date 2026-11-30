@@ -1,5 +1,32 @@
 import type { AccountKind } from "@/lib/config/validation";
 
+/** Textos da chave liga/desliga e da remoção. */
+interface SwitchTexts {
+	/** Selo e rótulo do campo. */
+	on: string;
+	off: string;
+	count: string;
+	hint: string;
+	turnOn: string;
+	turnOff: string;
+	turnedOn: string;
+	turnedOff: string;
+	remove: string;
+}
+
+/** Pixel e GA4 recebem eventos: a chave para ou retoma o envio. */
+const receives = (noun: string): SwitchTexts => ({
+	count: "ativa(s)",
+	hint: "Contas inativas não recebem eventos.",
+	off: "Inativa",
+	on: "Ativa",
+	remove: `O ${noun} para de receber eventos e o segredo salvo é apagado. Isso não pode ser desfeito.`,
+	turnedOff: "Conta desativada: não recebe mais eventos.",
+	turnedOn: "Conta ativada.",
+	turnOff: "Desativar conta",
+	turnOn: "Ativar conta",
+});
+
 /** Textos de cada tipo de conta (seguro para o navegador: não tem segredos). */
 export const KIND_META: Record<
 	AccountKind,
@@ -12,9 +39,23 @@ export const KIND_META: Record<
 		secretLabel: string;
 		help: string;
 		empty: string;
+		active: SwitchTexts;
 	}
 > = {
 	ads: {
+		// Conta de anúncios não recebe evento: a chave só diz se o PAINEL consulta o gasto dela. É outra
+		// coisa que a situação da conta na Meta (Desativada/Encerrada na Meta, em Campanhas).
+		active: {
+			count: "ligada(s) no painel",
+			hint: "Desligada, o painel não consulta o gasto desta conta. Não muda nada na Meta.",
+			off: "Desligada no painel",
+			on: "Ligada no painel",
+			remove: "O gasto desta conta sai dos números do painel, inclusive do passado, e o token salvo é apagado. Nada muda na Meta. Isso não pode ser desfeito.",
+			turnedOff: "Conta desligada no painel: o gasto dela sai dos números, inclusive do passado.",
+			turnedOn: "Conta ligada no painel: o gasto dela volta aos números.",
+			turnOff: "Desligar conta no painel",
+			turnOn: "Ligar conta no painel",
+		},
 		description: "Usadas só para LER os resultados das campanhas (gasto, ROAS, CPA).",
 		empty: "Nenhuma conta de anúncio. Adicione para ver ROAS e CPA em Campanhas.",
 		externalLabel: "ID da conta de anúncios",
@@ -25,6 +66,7 @@ export const KIND_META: Record<
 		title: "Contas de anúncio",
 	},
 	ga4: {
+		active: receives("propriedade"),
 		description:
 			"Recebem a compra do webhook pelo Measurement Protocol. A gtag do site usa os mesmos Measurement IDs.",
 		empty: "Nenhuma propriedade GA4. Adicione para enviar as compras ao Google Analytics.",
@@ -36,6 +78,7 @@ export const KIND_META: Record<
 		title: "Propriedades GA4",
 	},
 	pixel: {
+		active: receives("pixel"),
 		description:
 			"Cada evento vai para TODOS os pixels ativos, no navegador e na Conversions API, com o mesmo event_id.",
 		empty: "Nenhum pixel. Adicione para enviar eventos à Meta.",

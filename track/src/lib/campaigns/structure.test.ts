@@ -95,9 +95,9 @@ test("accountState: só desativada e encerrada bloqueiam; ativa e desconhecida n
 test("statusOf: conta bloqueada vence ativa e data de fim, mas não vence arquivada", () => {
 	const off = statusOf("ACTIVE", null, NOW, "desativada");
 	assert.equal(off.key, "conta");
-	assert.equal(off.label, "Conta desativada");
+	assert.equal(off.label, "Desativada na Meta");
 	assert.equal(off.tone, "critical");
-	assert.equal(statusOf("ACTIVE", null, NOW, "encerrada").label, "Conta encerrada");
+	assert.equal(statusOf("ACTIVE", null, NOW, "encerrada").label, "Encerrada na Meta");
 	assert.equal(statusOf("PAUSED", "2026-11-01T00:00:00Z", NOW, "desativada").key, "conta");
 	assert.equal(statusOf("ARCHIVED", null, NOW, "desativada").key, "arquivada");
 });
@@ -260,9 +260,9 @@ test("mergeStructure: conta desativada marca a árvore e não lista campanha par
 		out.map(n => n.id),
 		["c1"],
 	);
-	assert.equal(out[0].status?.label, "Conta desativada");
-	assert.equal(out[0].children[0].status?.label, "Conta desativada");
-	assert.equal(out[0].children[0].children[0].status?.label, "Conta desativada");
+	assert.equal(out[0].status?.label, "Desativada na Meta");
+	assert.equal(out[0].children[0].status?.label, "Desativada na Meta");
+	assert.equal(out[0].children[0].children[0].status?.label, "Desativada na Meta");
 	assert.equal(out[0].spend, 3);
 });
 

@@ -29,7 +29,7 @@ export function AccountsPanel({
 					{accounts.length > 0 && (
 						<p className="text-muted-foreground mt-1 text-xs">
 							<span className="num">{activeCount}</span> de{" "}
-							<span className="num">{accounts.length}</span> ativa(s)
+							<span className="num">{accounts.length}</span> {meta.active.count}
 						</p>
 					)}
 				</div>

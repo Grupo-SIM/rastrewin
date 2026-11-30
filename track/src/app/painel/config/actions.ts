@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { KIND_META } from "@/components/config/kinds";
 import { serviceDb } from "@/db";
 import { ga4Accounts, metaAdAccounts, metaPixels, privacyErasures, settings } from "@/db/schema";
 import { testGa4, testMetaAdAccount, testMetaPixel, type TestResult } from "@/lib/config/connection-tests";
@@ -163,7 +164,8 @@ export async function setAccountActive(
 		.where(eq(table.id, accountId));
 	invalidateRuntimeConfig();
 	refresh();
-	return { message: active ? "Conta ativada." : "Conta desativada: não recebe mais eventos.", ok: true };
+	const texts = KIND_META[k].active;
+	return { message: active ? texts.turnedOn : texts.turnedOff, ok: true };
 }
 
 export async function testAccount(kind: AccountKind, id: string): Promise<ActionResult<TestResult>> {

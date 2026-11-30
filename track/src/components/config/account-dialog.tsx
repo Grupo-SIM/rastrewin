@@ -129,10 +129,8 @@ export function AccountDialog({
 					{editing && <p className="text-muted-foreground -mt-2 text-xs">{meta.help}</p>}
 					<div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2">
 						<div>
-							<Label htmlFor={`${prefix}-active`}>Ativa</Label>
-							<p className="text-muted-foreground text-xs">
-								Contas inativas não recebem eventos.
-							</p>
+							<Label htmlFor={`${prefix}-active`}>{meta.active.on}</Label>
+							<p className="text-muted-foreground text-xs">{meta.active.hint}</p>
 						</div>
 						<Switch id={`${prefix}-active`} checked={active} onCheckedChange={setActive} />
 					</div>

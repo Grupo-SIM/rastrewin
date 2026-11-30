@@ -78,7 +78,7 @@ const STATUS: Record<Exclude<StatusKey, "outra">, { label: string; tone: StatusT
 	arquivada: { label: "Arquivada", tone: "muted" },
 	ativa: { label: "Ativa", tone: "good" },
 	concluida: { label: "Concluída", tone: "muted" },
-	conta: { label: "Conta desativada", tone: "critical" },
+	conta: { label: "Desativada na Meta", tone: "critical" },
 	pagamento: { label: "Pagamento pendente", tone: "warning" },
 	pausada: { label: "Pausada", tone: "muted" },
 	problema: { label: "Com problema", tone: "warning" },
@@ -116,7 +116,7 @@ export function statusOf(
 	if (account)
 		return {
 			key: "conta",
-			label: account === "encerrada" ? "Conta encerrada" : STATUS.conta.label,
+			label: account === "encerrada" ? "Encerrada na Meta" : STATUS.conta.label,
 			tone: STATUS.conta.tone,
 		};
 	if (end) {
