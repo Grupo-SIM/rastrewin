@@ -12,18 +12,20 @@ import { z } from "zod";
  * - nada de marketing antes do aceite; a pessoa pode mudar de ideia a qualquer momento.
  */
 
+const text = (max: number) => z.string().trim().max(max, `Use até ${max} caracteres.`);
+
 export const consentTextsSchema = z.object({
-	accept: z.string().trim().max(40),
-	body: z.string().trim().max(600),
-	marketingDescription: z.string().trim().max(600),
-	marketingTitle: z.string().trim().max(80),
-	necessaryDescription: z.string().trim().max(400),
-	necessaryTitle: z.string().trim().max(80),
-	policyLink: z.string().trim().max(60),
-	preferences: z.string().trim().max(40),
-	reject: z.string().trim().max(40),
-	save: z.string().trim().max(40),
-	title: z.string().trim().max(80),
+	accept: text(40),
+	body: text(600),
+	marketingDescription: text(600),
+	marketingTitle: text(80),
+	necessaryDescription: text(400),
+	necessaryTitle: text(80),
+	policyLink: text(60),
+	preferences: text(40),
+	reject: text(40),
+	save: text(40),
+	title: text(80),
 });
 export type ConsentTexts = z.infer<typeof consentTextsSchema>;
 
