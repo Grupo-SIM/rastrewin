@@ -26,6 +26,7 @@ const ok: HealthInputs = {
 	deliveryFailures: 0,
 	maintenance: "ok",
 	relay: { failed: 0, pending: 0, state: "ok" },
+	testing: { ga4Debug: false, metaTestCode: false },
 };
 
 describe("relayState", () => {
@@ -64,10 +65,11 @@ describe("healthIssues", () => {
 			deliveryFailures: 2,
 			maintenance: "erro",
 			relay: { failed: 0, pending: 0, state: "sem-sinal" },
+			testing: { ga4Debug: true, metaTestCode: true },
 		});
 		assert.deepEqual(
 			issues.map(i => i.key),
-			["repasse-sinal", "envio", "limpeza", "banco"],
+			["repasse-sinal", "envio", "teste-meta", "debug-ga4", "limpeza", "banco"],
 		);
 		assert.match(issues[1].title, /^2 vendas não chegaram/);
 	});

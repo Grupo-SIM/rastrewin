@@ -11,7 +11,14 @@ export const RELAY_SILENCE_MS = 10 * 60_000;
 export const RELAY_PENDING_MS = 30 * 60_000;
 
 export type IssueKey =
-	"banco" | "limpeza" | "repasse-sinal" | "repasse-atrasado" | "repasse-desistiu" | "envio";
+	| "banco"
+	| "limpeza"
+	| "repasse-sinal"
+	| "repasse-atrasado"
+	| "repasse-desistiu"
+	| "envio"
+	| "teste-meta"
+	| "debug-ga4";
 
 export interface HealthIssue {
 	key: IssueKey;
@@ -87,6 +94,8 @@ export interface HealthInputs {
 	relay: { state: RelayState; pending: number; failed: number };
 	/** Vendas novas dos últimos 14 dias que não chegaram à Meta/GA4 depois de todas as tentativas. */
 	deliveryFailures: number;
+	/** Opções de teste esquecidas ligadas em Configurações › Geral. */
+	testing: { metaTestCode: boolean; ga4Debug: boolean };
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -114,6 +123,13 @@ export function healthIssues(i: HealthInputs): HealthIssue[] {
 			key: "envio",
 			title: `${plural(i.deliveryFailures, "venda não chegou", "vendas não chegaram")} à Meta ou ao GA4`,
 		});
+	if (i.testing.metaTestCode)
+		out.push({
+			key: "teste-meta",
+			title: "Código de teste da Meta ligado: eventos e vendas estão saindo marcados como teste",
+		});
+	if (i.testing.ga4Debug)
+		out.push({ key: "debug-ga4", title: "Modo debug do GA4 ligado: as vendas vão para o DebugView" });
 	if (i.maintenance === "erro" || i.maintenance === "atrasada")
 		out.push({
 			key: "limpeza",

@@ -1,7 +1,7 @@
 import "server-only";
-import { desc, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import type { ReaderTx } from "@/db";
-import { maintenanceRuns } from "@/db/schema";
+import { maintenanceRuns, settings } from "@/db/schema";
 import { maintenanceHealth } from "@/lib/config/maintenance";
 import { isAdmin, readAsAdmin } from "@/lib/dal";
 import { ACTIVE_SALE, notTest, num, rows } from "@/lib/dashboard/context";
@@ -133,6 +133,15 @@ async function deliveryFailureCount(tx: ReaderTx): Promise<number> {
 	return num(r?.n);
 }
 
+/** Opções de teste de Configurações › Geral que não podem ficar ligadas em produção. */
+async function testOptions(tx: ReaderTx) {
+	const [row] = await tx
+		.select({ code: settings.testEventCode, ga4Debug: settings.ga4Debug })
+		.from(settings)
+		.where(eq(settings.id, 1));
+	return { ga4Debug: row?.ga4Debug === true, metaTestCode: !!row?.code };
+}
+
 function relayNow() {
 	const last = lastRelayStatus();
 	const now = new Date();
@@ -152,12 +161,14 @@ export async function getHealthIssues(): Promise<HealthIssue[] | null> {
 		const bytes = await dbBytes(tx);
 		const maintenance = await lastMaintenance(tx);
 		const deliveryFailures = await deliveryFailureCount(tx);
+		const testing = await testOptions(tx);
 		const { last, state } = relayNow();
 		return healthIssues({
 			dbBytes: bytes,
 			deliveryFailures,
 			maintenance: maintenance.health,
 			relay: { failed: last?.status.failed ?? 0, pending: last?.status.pending ?? 0, state },
+			testing,
 		});
 	});
 }
@@ -219,6 +230,7 @@ export function getHealthView(): Promise<HealthView> {
       order by coalesce(p.occurred_at, p.created_at) desc limit 20`,
 		);
 		const failureTotal = await deliveryFailureCount(tx);
+		const testing = await testOptions(tx);
 
 		const { last, silenceMinutes, state } = relayNow();
 		const bots = ignoredVisits();
@@ -245,6 +257,7 @@ export function getHealthView(): Promise<HealthView> {
 				deliveryFailures: failureTotal,
 				maintenance: maintenance.health,
 				relay: { failed: last?.status.failed ?? 0, pending: last?.status.pending ?? 0, state },
+				testing,
 			}),
 			maintenance: {
 				error: maintenance.run?.error ?? null,
