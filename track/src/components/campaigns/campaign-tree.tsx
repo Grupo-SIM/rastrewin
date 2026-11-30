@@ -105,7 +105,7 @@ function Dotted({ parts }: { parts: [string, React.ReactNode][] }) {
 }
 
 /** Sob o nome: nível · conta · situação; numa 2ª linha, orçamento · sem entrega. */
-function NodeMeta({ n, account }: { n: StructuredNode; account?: string }) {
+function NodeMeta({ n, account }: { n: StructuredNode; account?: React.ReactNode }) {
 	const top: [string, React.ReactNode][] = [["nivel", LEVEL[n.level]]];
 	if (account) top.push(["conta", account]);
 	if (n.status) top.push(["situacao", <StatusLabel key="situacao" status={n.status} />]);
@@ -405,6 +405,7 @@ export function CampaignTree({
 						currency={currency}
 						open={open}
 						toggle={toggle}
+						account={showAccount ? campaignAccount[n.id] : undefined}
 					/>
 				))}
 				{archived && (
@@ -445,6 +446,7 @@ export function CampaignTree({
 										currency={currency}
 										open={open}
 										toggle={toggle}
+										account={showAccount ? campaignAccount[n.id] : undefined}
 									/>
 								))}
 							</ul>
@@ -469,12 +471,15 @@ function MobileNode({
 	currency,
 	open,
 	toggle,
+	account,
 }: {
 	node: StructuredNode;
 	depth: number;
 	currency: string;
 	open: Set<string>;
 	toggle: (id: string) => void;
+	/** Conta de anúncios (só na campanha, com mais de uma conta na tela). */
+	account?: string;
 }) {
 	const c = cells(node, currency);
 	const isOpen = open.has(node.id);
@@ -493,7 +498,10 @@ function MobileNode({
 				)}
 				<span className="min-w-0 flex-1">
 					<span className="block truncate font-medium">{node.name}</span>
-					<NodeMeta n={node} />
+					<NodeMeta
+						n={node}
+						account={account && <span className="text-foreground font-medium">{account}</span>}
+					/>
 					<span className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
 						<span className="text-muted-foreground">Gasto</span>
 						<span className="num text-right">{c.spend}</span>
