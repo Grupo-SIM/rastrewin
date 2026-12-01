@@ -36,6 +36,15 @@ export function nextAttemptAt(saleAt: Date, attempts: number): Date | null {
 	return new Date(saleAt.getTime() + (RETRY_OFFSETS_MS[attempts] ?? 0));
 }
 
+/**
+ * Reenvio sem contador de tentativas (eventos do servidor, guardados em events_log): vale quando um dos
+ * momentos do calendário, depois do primeiro, caiu na última janela do laço de reenvio.
+ */
+export function isRetryWindow(eventAt: Date, now: Date, windowMs: number): boolean {
+	const age = now.getTime() - eventAt.getTime();
+	return RETRY_OFFSETS_MS.some(offset => offset > 0 && offset <= age && offset > age - windowMs);
+}
+
 /** A tentativa seguinte já pode sair. */
 export function isAttemptDue(saleAt: Date, attempts: number, now: Date): boolean {
 	const next = nextAttemptAt(saleAt, attempts);

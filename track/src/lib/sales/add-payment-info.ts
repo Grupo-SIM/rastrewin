@@ -1,12 +1,13 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { serviceDb } from "@/db";
 import { eventsLog, purchases, visitors } from "@/db/schema";
 import { safeErrorMessage } from "@/lib/errors";
 import { buildEvent, sendToPixels } from "@/lib/meta/capi";
-import { getRuntimeConfig } from "@/lib/tracking/runtime-config";
+import { getRuntimeConfig, type RuntimeConfig } from "@/lib/tracking/runtime-config";
 import { TEST_RESPONSE } from "@/lib/tracking/test-mode";
-import { itemsOf, saleCustomData, salePerson, saleSourceUrl } from "./deliver";
+import { confirmedPixels, itemsOf, saleCustomData, salePerson, saleSourceUrl } from "./deliver";
+import { isRetryWindow } from "./retry-schedule";
 import {
 	addPaymentInfoSkipReason,
 	metaPaymentMethod,
@@ -22,7 +23,8 @@ import {
  * events_log, que também mostra o evento no painel (Eventos e jornada do visitante). Mesmos dados de
  * correspondência do Purchase, mais o meio de pagamento (`payment_method`: pix ou credit_card, para os
  * públicos). Na aprovação, sai ANTES do Purchase, com horário 1 s antes dele.
- * Uma tentativa só, como os eventos do site; a falha fica registrada na resposta da Meta do evento.
+ * Se a Meta não confirmar, o laço de reenvio repete com o mesmo event_id, no calendário de retry-schedule.ts
+ * (só saem pelo servidor: sem o reenvio, uma falha de rede perderia o evento e o público ficaria sem ele).
  *
  * Pix gerado e cartão recusado também viram um evento próprio (PixGerado / CartaoRecusado), com as
  * mesmas regras e dados: a Meta descarta o payment_method, e os públicos separam pelo nome do evento.
@@ -80,11 +82,6 @@ async function deliverPaymentSignal(
 	if (visitor.consentMarketing === false) return "sem consentimento";
 
 	const eventId = `${eventName.toLowerCase()}_${p.transactionId}`;
-	const paymentMethod = metaPaymentMethod(p.paymentMethod);
-	const customData = {
-		...saleCustomData(p, itemsOf(p)),
-		...(paymentMethod ? { payment_method: paymentMethod } : {}),
-	};
 	const eventSourceUrl = saleSourceUrl(visitor, config.allowedOrigins);
 	const [row] = await db
 		.insert(eventsLog)
@@ -124,28 +121,117 @@ async function deliverPaymentSignal(
 			.where(eq(eventsLog.id, row.id));
 		return "nenhum pixel ativo";
 	}
+	return sendSignal(
+		{ eventId, eventName, eventSourceUrl, id: row.id, occurredAt, previous: null },
+		p,
+		visitor,
+		config,
+	);
+}
+
+interface Signal {
+	id: number;
+	eventId: string;
+	eventName: string;
+	eventSourceUrl: string | null;
+	occurredAt: Date;
+	/** response_meta já gravada: o reenvio vai só aos pixels que ainda não confirmaram. */
+	previous: unknown;
+}
+
+/** Monta e envia o evento à Meta e grava a resposta na linha dele em events_log. */
+async function sendSignal(
+	signal: Signal,
+	p: typeof purchases.$inferSelect,
+	visitor: typeof visitors.$inferSelect,
+	config: RuntimeConfig,
+): Promise<string> {
+	const db = serviceDb();
+	const paymentMethod = metaPaymentMethod(p.paymentMethod);
+	const confirmed = confirmedPixels(signal.previous);
 	const event = buildEvent({
 		actionSource: visitor.userAgent ? "website" : "system_generated",
-		customData,
-		eventId,
-		eventName,
-		eventSourceUrl,
-		eventTime: occurredAt,
-		person: salePerson(p, visitor, occurredAt),
+		customData: {
+			...saleCustomData(p, itemsOf(p)),
+			...(paymentMethod ? { payment_method: paymentMethod } : {}),
+		},
+		eventId: signal.eventId,
+		eventName: signal.eventName,
+		eventSourceUrl: signal.eventSourceUrl,
+		eventTime: signal.occurredAt,
+		person: salePerson(p, visitor, signal.occurredAt),
 	});
 	try {
-		const { payload, responses } = await sendToPixels(config.pixels, event, config.testEventCode);
+		const pending = config.pixels.filter(px => !confirmed[px.pixelId]);
+		const { payload, responses } = await sendToPixels(pending, event, config.testEventCode);
+		const all = { ...confirmed, ...responses };
 		await db
 			.update(eventsLog)
-			.set({ payloadMeta: payload, responseMeta: responses })
-			.where(eq(eventsLog.id, row.id));
-		return Object.values(responses).every(r => r.ok) ? "enviado" : "falhou";
+			.set({ payloadMeta: payload, responseMeta: all })
+			.where(eq(eventsLog.id, signal.id));
+		return Object.values(all).every(r => r.ok) ? "enviado" : "falhou";
 	} catch (error) {
-		console.error(`[capi] falha ao enviar ${eventName}`, eventId, safeErrorMessage(error));
+		console.error(`[capi] falha ao enviar ${signal.eventName}`, signal.eventId, safeErrorMessage(error));
 		await db
 			.update(eventsLog)
-			.set({ payloadMeta: { data: [event] }, responseMeta: { error: "falha interna no envio" } })
-			.where(eq(eventsLog.id, row.id));
+			.set({
+				payloadMeta: { data: [event] },
+				responseMeta: { ...confirmed, error: "falha interna no envio" },
+			})
+			.where(eq(eventsLog.id, signal.id));
 		return "falhou";
 	}
+}
+
+/**
+ * Reenvia os eventos de pagamento que a Meta não confirmou (ou cujo envio nem chegou a sair, com o app
+ * reiniciado). Mesmo event_id: a Meta não conta duas vezes. Quem revogou depois, virou teste ou pediu
+ * exclusão (linha apagada) fica de fora.
+ */
+export async function retryPaymentSignals(windowMs: number, now = new Date()): Promise<number> {
+	const config = await getRuntimeConfig();
+	if (!config.pixels.length) return 0;
+	const db = serviceDb();
+	const found = await db.execute<{ id: number; purchase_id: number }>(sql`
+    select l.id, p.id as purchase_id
+    from events_log l join purchases p on l.event_id = lower(l.event_name) || '_' || p.transaction_id
+    where l.event_name in ('AddPaymentInfo', 'PixGerado', 'CartaoRecusado')
+      and l.created_at > now() - interval '7 days'
+      and p.marketing_consent is true and not p.is_renewal
+      and (l.response_meta is null or l.response_meta ? 'error'
+        or jsonb_path_exists(l.response_meta, '$.*.ok ? (@ == false)'))
+      and not coalesce(l.response_meta ? 'test' or l.response_meta ? 'skipped', false)
+    order by l.created_at
+    limit 200`);
+	let sent = 0;
+	for (const { id, purchase_id } of found.rows) {
+		const [row] = await db
+			.select()
+			.from(eventsLog)
+			.where(eq(eventsLog.id, Number(id)));
+		if (!row || !isRetryWindow(row.createdAt, now, windowMs)) continue;
+		const [p] = await db
+			.select()
+			.from(purchases)
+			.where(eq(purchases.id, Number(purchase_id)));
+		const [visitor] = p?.trckUserId
+			? await db.select().from(visitors).where(eq(visitors.trckUserId, p.trckUserId)).limit(1)
+			: [];
+		if (!p || !visitor || visitor.consentMarketing === false || visitor.isTest) continue;
+		await sendSignal(
+			{
+				eventId: row.eventId,
+				eventName: row.eventName,
+				eventSourceUrl: row.eventSourceUrl,
+				id: row.id,
+				occurredAt: row.createdAt,
+				previous: row.responseMeta,
+			},
+			p,
+			visitor,
+			config,
+		);
+		sent++;
+	}
+	return sent;
 }

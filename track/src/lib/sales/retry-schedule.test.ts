@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isAttemptDue, MAX_ATTEMPTS, nextAttemptAt, RETRY_OFFSETS_MS } from "./retry-schedule";
+import { isAttemptDue, isRetryWindow, MAX_ATTEMPTS, nextAttemptAt, RETRY_OFFSETS_MS } from "./retry-schedule";
 import { META_MAX_AGE_MS } from "./simintpay";
 
 const HOUR = 3_600_000;
@@ -41,4 +41,20 @@ test("só reenvia quando chega a hora da tentativa seguinte", () => {
 	assert.equal(isAttemptDue(sale, 6, at(3 * HOUR)), false);
 	assert.equal(isAttemptDue(sale, 6, at(4 * HOUR)), true);
 	assert.equal(isAttemptDue(sale, MAX_ATTEMPTS, at(200 * HOUR)), false);
+});
+
+test("reenvio sem contador: uma vez por momento do calendário, nunca na 1ª tentativa", () => {
+	const MIN = 60_000;
+	const due = (ms: number) => isRetryWindow(sale, at(ms), 5 * MIN);
+	assert.equal(due(0), false);
+	assert.equal(due(4 * MIN), false, "antes do +5 min");
+	assert.equal(due(5 * MIN), true);
+	assert.equal(due(9 * MIN), true, "o laço passou até 5 min depois");
+	assert.equal(due(10 * MIN), false);
+	assert.equal(due(156 * HOUR + MIN), true, "última");
+	assert.equal(due(157 * HOUR), false);
+	// Laço de 5 em 5 min por 7 dias: um envio por momento (menos o primeiro).
+	let sent = 0;
+	for (let ms = 2 * MIN; ms < 7 * 24 * HOUR; ms += 5 * MIN) if (due(ms)) sent++;
+	assert.equal(sent, MAX_ATTEMPTS - 1);
 });

@@ -6,6 +6,7 @@ import { buildMpBody, type MpItem, sendMp } from "@/lib/ga4/mp";
 import {
 	buildEvent,
 	type CapiCustomData,
+	type CapiDelivery,
 	type CapiPerson,
 	fbcFromFbclid,
 	sendToPixels,
@@ -66,6 +67,15 @@ function previousOk(previous: unknown): Record<string, { ok: boolean }> {
 	return previous && typeof previous === "object" && !Array.isArray(previous)
 		? (previous as Record<string, { ok: boolean }>)
 		: {};
+}
+
+/** Só os pixels que já confirmaram, com a resposta de cada um. */
+export function confirmedPixels(previous: unknown): Record<string, CapiDelivery> {
+	return Object.fromEntries(
+		Object.entries(previousOk(previous) as Record<string, CapiDelivery>).filter(
+			([, r]) => r?.ok === true,
+		),
+	);
 }
 
 /** Destino confirmou: o erro dele sai; o do outro destino fica. */
