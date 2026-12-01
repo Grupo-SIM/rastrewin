@@ -791,18 +791,39 @@ type TrckWindow = Window & {
 	}
 
 	// ---------------------------------------------------------------- inicialização
+	/**
+	 * Sem a configuração não há banner nem rastreamento: uma falha de rede não pode apagar a visita inteira.
+	 * Até 3 tentativas, cada uma com tempo limite. Site não autorizado (403 sem CORS) chega aqui como
+	 * falha de rede e só demora mais a desistir.
+	 */
+	async function loadConfig(): Promise<PublicConfig | null> {
+		for (const wait of [0, 1000, 3000]) {
+			if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+			const abort = new AbortController();
+			const timer = setTimeout(() => abort.abort(), 8000);
+			try {
+				const response = await fetch(`${BASE}/api/config/public`, {
+					credentials: "omit",
+					signal: abort.signal,
+				});
+				if (response.ok) return (await response.json()) as PublicConfig;
+				if (response.status < 500 && response.status !== 429) return null;
+			} catch {
+				/* rede: tenta de novo */
+			} finally {
+				clearTimeout(timer);
+			}
+		}
+		return null;
+	}
+
 	const ready: Promise<boolean> = (async () => {
 		// Antes de qualquer identidade: entra/sai do modo teste e esquece o id/UTMs de um teste anterior.
 		syncTestStorage();
-		try {
-			const response = await fetch(`${BASE}/api/config/public`, { credentials: "omit" });
-			cfg = response.ok ? ((await response.json()) as PublicConfig) : null;
-		} catch {
-			cfg = null;
-		}
+		cfg = await loadConfig();
 		if (!cfg) {
 			console.warn(
-				"[trck] este site não está autorizado no Rastrewin (Configurações › Sites autorizados).",
+				"[trck] sem resposta do Rastrewin: rede fora do ar ou site não autorizado (Configurações › Sites autorizados).",
 			);
 			return false;
 		}
