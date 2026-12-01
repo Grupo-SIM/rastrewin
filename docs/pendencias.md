@@ -32,24 +32,17 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
    aprovação do jurídico (20/11, 12:45). Enviar o trecho ao advogado e perguntar se a versão do texto precisa
    subir (hoje `1` na política e no painel; subir pergunta de novo a todos).
    [Plano 0006](../plans/0006-afiliados-simintpay.md).
-8. **Afiliados, telas do SimIntPay:** conferir no navegador plataforma, oferta, lista de ofertas e relatório. A
-   comissão já foi comprovada na venda de 28/11.
-9. **SimIntPay, filtro com várias plataformas:** selecionar duas ou mais chega como `A,B` e não acha nada (bug
-   anterior aos afiliados, na coprodução e nos afiliados; outro repositório). Não é mais de um afiliado na venda.
-10. **"Eventos por tipo":** o gráfico mostra os 12 tipos mais frequentes e esconde os raros (de 21 a 26/11, o
-    `Purchase`). "Ver tabela" mostra todos.
-11. **Exclusão no GA4 a pedido (LGPD):** a política promete até 15 dias; é manual, pelo painel (Configurações ›
-    Privacidade). Nenhum pedido até 01/12.
-12. **"Esqueci a senha":** acima de 5 pedidos em 10 minutos, a tela diz "Confira o e-mail" em vez de avisar o limite.
+8. **"Eventos por tipo":** o gráfico mostra os 12 tipos mais frequentes e esconde os raros (de 21 a 26/11, o
+   `Purchase`). "Ver tabela" mostra todos.
 
 ## Só se crescer
 
-13. **Alerta "fbclid modificado no parâmetro fbc" na Meta:** parado (5% dos cadastros em 29/11, baixo
-    impacto). Em 30/11 foi corrigido um corte do `fbclid` acima de 300
-    caracteres na VSL, que pode explicar parte (não provado): rever o percentual depois do deploy.
-    Se crescer (mais de 20% dos cadastros ou muitas compras), rodar
-    [`track/scripts/fbc-check.sql`](../track/scripts/fbc-check.sql).
-14. **Visitas com `{{campaign.name}}` literal:** link do anúncio aberto fora da entrega da Meta (o `fbclid` vem
+9. **Alerta "fbclid modificado no parâmetro fbc" na Meta:** parado (5% dos cadastros em 29/11, baixo
+   impacto). Em 30/11 foi corrigido um corte do `fbclid` acima de 300
+   caracteres na VSL, que pode explicar parte (não provado): rever o percentual depois do deploy.
+   Se crescer (mais de 20% dos cadastros ou muitas compras), rodar
+   [`track/scripts/fbc-check.sql`](../track/scripts/fbc-check.sql).
+10. **Visitas com `{{campaign.name}}` literal:** link do anúncio aberto fora da entrega da Meta (o `fbclid` vem
     sem `adid`). De 21/11 a 01/12: 4 visitantes, 51 eventos; só 1 perdeu uma origem paga e nenhuma venda foi
     afetada. Decidido em 01/12: não corrigir agora. Rever se uma venda cair em "Sem campanha identificada" com
     `{{`, ou se a busca por `{{` na aba Eventos passar de umas 3 pessoas por semana. Ideia de correção, só no
