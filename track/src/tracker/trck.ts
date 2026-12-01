@@ -11,6 +11,8 @@
  *   data-no-auto   → não dispara InitiateCheckout/Contact automaticamente nos cliques
  *   data-no-banner → o site mostra o PRÓPRIO banner de consentimento e informa a escolha com
  *                    trck('consent', { marketing: true | false })
+ *   data-skip="/a /b" → caminhos (e o que houver abaixo deles) que NÃO são rastreados: sem banner, Pixel,
+ *                    gtag nem envio. Para páginas com segredo na URL e áreas internas.
  *
  * Consentimento (LGPD): NADA de marketing roda antes do aceite. Sem a escolha guardada (cookie
  * _trck_consent) para a versão atual do texto, o t.js mostra o banner e não grava _trck/_fbp/_fbc,
@@ -80,6 +82,10 @@ type TrckWindow = Window & {
 	if (!script) return;
 	const BASE = new URL(script.src).origin;
 	const opt = (name: string) => script.hasAttribute(`data-${name}`);
+	const skipPaths = (script.getAttribute("data-skip") ?? "").split(/\s+/).filter(Boolean);
+	/** Página fora do rastreamento. Conferido a cada uso: o site pode trocar de página sem recarregar. */
+	const skipped = () =>
+		skipPaths.some(p => location.pathname === p || location.pathname.startsWith(`${p}/`));
 
 	const ID_KEY = "_trck";
 	const UTM_KEY = "_trck_utm";
@@ -650,6 +656,7 @@ type TrckWindow = Window & {
 	 */
 	let paused = false;
 	function allowed(): boolean {
+		if (skipped()) return false;
 		const choice = readConsent();
 		const refused = !!choice && !choice.m;
 		if (refused !== paused) {
@@ -723,7 +730,13 @@ type TrckWindow = Window & {
 
 		if (marketing) {
 			void start().then(() =>
-				send("/api/consent", { ...record, action, marketing: true, trck_user_id: trckId }),
+				send("/api/consent", {
+					...record,
+					action,
+					marketing: true,
+					// Página fora do rastreamento (data-skip): a escolha vale, mas ainda não há visitante.
+					...(trckId ? { trck_user_id: trckId } : {}),
+				}),
 			);
 			return;
 		}
@@ -760,7 +773,7 @@ type TrckWindow = Window & {
 
 	// ---------------------------------------------------------------- início do rastreamento (depois do aceite)
 	async function start() {
-		if (started || !cfg) return;
+		if (started || !cfg || skipped()) return;
 		started = true;
 		startIdentity();
 		// Modo teste: nada da Meta nem do Google neste navegador (o servidor também não envia).
@@ -800,7 +813,7 @@ type TrckWindow = Window & {
 		}
 		if (marketingOn()) await start();
 		// Sem escolha para a versão atual do texto: pergunta (de novo, se o texto mudou).
-		else if (!(consent && consent.v === consentVersion()) && !opt("no-banner")) {
+		else if (!(consent && consent.v === consentVersion()) && !opt("no-banner") && !skipped()) {
 			if (document.body) openBanner(false);
 			else document.addEventListener("DOMContentLoaded", () => openBanner(false), { once: true });
 		}

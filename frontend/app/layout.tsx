@@ -1,7 +1,7 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { TRACK_URL, TRCK_STUB } from "@/lib/track";
+import { TRACK_URL, TRCK_SKIP, TRCK_STUB } from "@/lib/track";
 
 // Fontes servidas pelo próprio site (subconjunto latin do Google Fonts, licença OFL em ./fonts).
 // Evita baixar do Google Fonts no build, que falhava às vezes e derrubava a imagem.
@@ -33,11 +33,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 			{/* Rastreamento (track.rastrewin.com): PageView, visitante e Pixel/GA4. Ver lib/track.ts.
 			    Direto no <head>, igual ao snippet do painel, para o t.js baixar junto com a página.
 			    data-no-auto: o InitiateCheckout sai só pelo código da landing (checkout aberto de fato);
-			    clicar em "Renovar assinatura" na área do cliente não conta como checkout de aquisição. */}
+			    clicar em "Renovar assinatura" na área do cliente não conta como checkout de aquisição.
+			    data-skip: páginas fora do rastreamento (token na URL e painel interno). */}
 			{TRACK_URL && (
 				<head>
 					<script id="trck-stub">{TRCK_STUB}</script>
-					<script async src={`${TRACK_URL}/t.js`} data-no-auto="" />
+					<script async src={`${TRACK_URL}/t.js`} data-no-auto="" data-skip={TRCK_SKIP} />
 				</head>
 			)}
 			<body>{children}</body>

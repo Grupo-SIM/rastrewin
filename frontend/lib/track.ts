@@ -13,6 +13,12 @@ export const TRACK_URL =
 /** Mesmo stub do cartão "Instalação no site" do painel do track. */
 export const TRCK_STUB = "window.trck=window.trck||function(){(trck.q=trck.q||[]).push(arguments)};";
 
+/**
+ * Páginas que o t.js não rastreia (data-skip): a confirmação do pedido de privacidade, que leva um token
+ * na URL (ele iria junto ao Pixel, ao GA4 e ao track), e o painel interno.
+ */
+export const TRCK_SKIP = "/privacidade/solicitacao/confirmar /admin";
+
 type Trck = ((...args: unknown[]) => void) & { id?: string };
 
 declare global {
