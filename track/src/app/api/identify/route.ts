@@ -68,8 +68,9 @@ export async function POST(request: Request) {
 	const config = await getRuntimeConfig();
 	const referrer = cleanReferrer(d.referrer, ownHostsOf(config.allowedOrigins, config.checkoutDomains));
 
+	let isTest = false;
 	try {
-		await upsertVisitor({
+		const visitor = await upsertVisitor({
 			affiliateCode: d.aff,
 			consentMarketing: true,
 			email: d.email,
@@ -94,11 +95,13 @@ export async function POST(request: Request) {
 			utmSource: d.utm_source,
 			utmTerm: d.utm_term,
 		});
+		isTest = visitor.isTest;
 	} catch (error) {
 		// Sem isto, o erro do Drizzle (com e-mail e telefone nos parâmetros) iria inteiro para o log.
 		console.error(`[identify] falha ao gravar: ${safeErrorMessage(error)}`);
 		return json({ error: "falha ao gravar" }, 500, cors);
 	}
 
-	return json({ ok: true, trck_user_id: trckUserId }, 200, cors);
+	// test: o painel marcou este visitante; o t.js para o Pixel e a gtag desse navegador.
+	return json({ ok: true, test: isTest, trck_user_id: trckUserId }, 200, cors);
 }

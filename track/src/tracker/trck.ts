@@ -36,6 +36,8 @@
  * Modo teste (navegador da equipe): abrir uma vez qualquer página com ?rw_teste=1 liga em todos os
  * subdomínios (cookie _trck_teste, 365 dias); ?rw_teste=0 ou "Sair" na faixa roxa desliga e começa um
  * visitante novo. Ligado, Pixel e gtag não carregam e o servidor não envia nada à Meta nem ao GA4.
+ * Visitante marcado como teste no painel: a resposta do identify liga o modo sozinha (e desliga, se o
+ * painel desmarcar); vale por inteiro a partir da página seguinte.
  */
 
 import { type BannerAction, type BannerTexts, showConsentBanner } from "./consent-banner";
@@ -194,7 +196,10 @@ type TrckWindow = Window & {
 	const TEST_DAYS = 365;
 	const testParam = params.get("rw_teste");
 	if (testParam === "1") setCookie(TEST_KEY, "1", TEST_DAYS);
-	let testMode = getCookie(TEST_KEY) === "1";
+	// "1" = ligado neste navegador; "s" = o painel marcou o visitante (quem decide é o servidor).
+	const testCookie = getCookie(TEST_KEY);
+	let testByServer = testCookie === "s";
+	let testMode = testCookie === "1" || testByServer;
 
 	// ---------------------------------------------------------------- identidade (SÓ depois do aceite)
 	// Nada aqui roda antes do aceite de marketing no banner (LGPD): sem cookie _trck, sem UTMs
@@ -373,24 +378,36 @@ type TrckWindow = Window & {
 		}
 	})();
 
-	function send(path: string, body: Dict) {
+	function send(path: string, body: Dict, onReply?: (reply: Dict) => void) {
 		// Todo envio de captura leva a versão do consentimento aceito (o servidor ignora sem ela).
 		const withConsent =
 			path === "/api/consent"
 				? body
-				: { ...body, consent: cfg?.consent.version, ...(testMode ? { test: true } : {}) };
+				: {
+						...body,
+						consent: cfg?.consent.version,
+						...(testMode && !testByServer ? { test: true } : {}),
+					};
 		const payload = JSON.stringify(automated ? { ...withConsent, wd: true } : withConsent);
 		const beacon = () => navigator.sendBeacon?.(BASE + path, payload);
 		try {
 			// text/plain evita o preflight do CORS; o servidor valida a origem e o JSON.
-			fetch(BASE + path, {
+			const request = fetch(BASE + path, {
 				body: payload,
 				credentials: "omit",
 				headers: { "content-type": "text/plain" },
 				keepalive: payload.length < 60_000,
 				method: "POST",
 				mode: "cors",
-			}).catch(beacon);
+			});
+			request.catch(beacon);
+			if (onReply)
+				request
+					.then(r => (r.ok ? (r.json() as Promise<Dict>) : null))
+					.then(reply => reply && onReply(reply))
+					.catch(() => {
+						/* a resposta é só informativa */
+					});
 		} catch {
 			beacon();
 		}
@@ -404,7 +421,7 @@ type TrckWindow = Window & {
 		if (!allowed()) return;
 		const data = pick(user as Dict, ["email", "phone", "first_name", "last_name"]);
 		if (Object.keys(data).length) knownUser = { ...knownUser, ...data };
-		send("/api/identify", {
+		const body = {
 			trck_user_id: trckId,
 			...fbIds(),
 			...ga,
@@ -414,7 +431,8 @@ type TrckWindow = Window & {
 			pixel_id: cfg?.pixels[0] ?? null,
 			referrer: document.referrer || null,
 			...data,
-		});
+		};
+		send("/api/identify", body, syncTestWithServer);
 	}
 
 	// ---------------------------------------------------------------- eventos
@@ -730,8 +748,36 @@ type TrckWindow = Window & {
 	 */
 	function syncTestStorage() {
 		if (testParam === "0" && testMode) exitTestMode();
-		else if (!testMode && store.get(TEST_SEEN_KEY)) exitTestMode();
+		else if (!testMode && store.get(TEST_SEEN_KEY)) {
+			// Cookie do visitante intacto: o painel desmarcou no outro site, e o visitante continua o mesmo.
+			const id = getCookie(ID_KEY);
+			if (id && id === store.get(ID_KEY)) localStorage.removeItem(TEST_SEEN_KEY);
+			else exitTestMode();
+		}
 		if (testMode) store.set(TEST_SEEN_KEY, "1");
+	}
+
+	/**
+	 * Visitante marcado ou desmarcado como teste no PAINEL. Marcado: liga o modo neste navegador (nesta página
+	 * os eventos seguintes já não vão ao Pixel nem à gtag; na próxima, nem carregam). Desmarcado: desliga e
+	 * mantém o visitante. Quem ligou pelo link (?rw_teste=1) só desliga por "Sair" ou ?rw_teste=0.
+	 */
+	function syncTestWithServer(reply: Dict) {
+		// Resposta atrasada de outro visitante (saiu do teste ou revogou): não vale mais.
+		if (reply.trck_user_id !== trckId || getCookie(ID_KEY) !== trckId || !allowed()) return;
+		if (reply.test === true && !testMode) {
+			testMode = testByServer = true;
+			setCookie(TEST_KEY, "s", TEST_DAYS);
+			store.set(TEST_SEEN_KEY, "1");
+			showTestBadge(leaveTestFromBadge);
+		} else if (reply.test === false && testByServer) {
+			deleteCookie(TEST_KEY);
+			try {
+				localStorage.removeItem(TEST_SEEN_KEY);
+			} catch {
+				/* modo privado */
+			}
+		}
 	}
 
 	function leaveTestFromBadge() {
