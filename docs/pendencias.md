@@ -68,6 +68,13 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
     Se crescer (mais de 20% dos cadastros ou muitas compras), rodar
     [`track/scripts/fbc-check.sql`](../track/scripts/fbc-check.sql).
 
+14. **Visitas com `{{campaign.name}}` literal:** link do anúncio aberto fora da entrega da Meta (o `fbclid` vem
+    sem `adid`). De 21/11 a 01/12: 4 visitantes, 51 eventos; só 1 perdeu uma origem paga e nenhuma venda foi
+    afetada. Decidido em 01/12: não corrigir agora. Rever se uma venda cair em "Sem campanha identificada" com
+    `{{`, ou se a busca por `{{` na aba Eventos passar de umas 3 pessoas por semana. Ideia de correção, só no
+    servidor do track: esse conjunto de UTMs (inteiro, não campo a campo) não troca uma origem já guardada, e a
+    venda usa a do visitante. Segurar o `_fbc` no `t.js` não funciona: o Pixel da Meta o regrava.
+
 ## Para mais tarde
 
 - **Antes de usar Google Ads:** a VSL precisa repassar `gclid`/`gbraid`/`wbraid`; a revogação do
