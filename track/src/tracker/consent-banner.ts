@@ -124,6 +124,7 @@ export function showConsentBanner(o: BannerOptions): () => void {
 	const close = () => {
 		closed = true;
 		clearInterval(guard);
+		document.removeEventListener("keydown", onTab, true);
 		host.remove();
 	};
 	const choose = (marketing: boolean, action: BannerAction) => {
@@ -197,18 +198,26 @@ export function showConsentBanner(o: BannerOptions): () => void {
 	if (o.preferences) prefs();
 	else intro();
 
-	// Sites em React/Next: um nó extra no <body> antes da hidratação causa erro e o React pode
-	// recriar o documento (o banner some). Então o banner só entra depois do "load", e volta se
-	// algo o remover enquanto a pessoa ainda não escolheu.
-	// No início do <body>: fica cedo na ordem do Tab (teclado) sem roubar o foco da página.
+	// Sites em React/Next: um nó extra no INÍCIO do <body> antes da hidratação causa erro e o React recria o
+	// documento (o banner some). No FIM, com o HTML já lido, o React o ignora. Não dá para esperar o "load":
+	// ele inclui o vídeo e as imagens, e o banner (com toda a captura) chegava segundos depois. Se algo o
+	// remover enquanto a pessoa ainda não escolheu, ele volta.
 	const mount = () => {
 		if (closed) return;
-		document.body.prepend(host);
+		document.body.append(host);
 		guard = setInterval(() => {
-			if (!closed && !host.isConnected) document.body.prepend(host);
+			if (!closed && !host.isConnected) document.body.append(host);
 		}, 500);
 	};
-	if (o.preferences || document.readyState === "complete") mount();
-	else window.addEventListener("load", () => setTimeout(mount, 0), { once: true });
+	// Teclado: no primeiro Tab o banner passa para o início, para ser o primeiro da ordem sem roubar o foco.
+	const onTab = (event: KeyboardEvent) => {
+		if (event.key !== "Tab") return;
+		document.removeEventListener("keydown", onTab, true);
+		if (!closed && host.isConnected && !root.activeElement) document.body.prepend(host);
+	};
+	document.addEventListener("keydown", onTab, true);
+	if (document.readyState === "loading")
+		document.addEventListener("DOMContentLoaded", mount, { once: true });
+	else mount();
 	return close;
 }
