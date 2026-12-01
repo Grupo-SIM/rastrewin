@@ -2,7 +2,7 @@
 
 import type Player from "@vimeo/player";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { progressMarksReached, type UnlockReason, vslEvent } from "@/lib/meta-events";
+import { progressMarksReached, trackingOn, type UnlockReason, vslEvent } from "@/lib/meta-events";
 import { dueForReport, reportVideo } from "@/lib/video-tracking";
 import { loadVimeoPlayer, vimeoEmbedUrl } from "@/lib/vimeo-player";
 import { advanceWatchProgress, initialWatchProgress } from "@/lib/watch-progress";
@@ -45,6 +45,7 @@ export function VslPlayer({ videoId, unlockAtSeconds, title, unlocked, onUnlock 
 	const tickRef = useRef<number | null>(null);
 	const lastTickAtRef = useRef(0);
 	const startedRef = useRef(false);
+	const startSentRef = useRef(false);
 	const pausedRef = useRef(true);
 	/** Posição do vídeo, do último evento "timeupdate" do Vimeo. */
 	const positionRef = useRef<number | null>(null);
@@ -101,7 +102,17 @@ export function VslPlayer({ videoId, unlockAtSeconds, title, unlocked, onUnlock 
 		[title, unlockAtSeconds, videoId],
 	);
 
-	/** Meta: VSLProgress em 25/50/75/95% do vídeo, pelo tempo realmente assistido. Nunca afeta o player. */
+	/**
+	 * Meta: VSLStart, uma vez por carregamento. Quem deu play antes de aceitar o banner conta quando aceita
+	 * com o vídeo tocando; sem isso apareceria VSLProgress sem VSLStart.
+	 */
+	const sendStart = useCallback(() => {
+		if (startSentRef.current || !trackingOn()) return;
+		startSentRef.current = true;
+		vslEvent("VSLStart", { video_id: `vimeo:${videoId}` });
+	}, [videoId]);
+
+	/** Meta: VSLProgress em 25/50/75/95% do vídeo, pelo tempo realmente assistido (marco de antes do aceite não é enviado). Nunca afeta o player. */
 	const sendProgressMarks = useCallback(() => {
 		const sent = progressMarksRef.current;
 		for (const percent of progressMarksReached(
@@ -110,7 +121,7 @@ export function VslPlayer({ videoId, unlockAtSeconds, title, unlocked, onUnlock 
 			sent,
 		)) {
 			sent.add(percent);
-			vslEvent("VSLProgress", { percent, video_id: `vimeo:${videoId}` });
+			if (trackingOn()) vslEvent("VSLProgress", { percent, video_id: `vimeo:${videoId}` });
 		}
 	}, [videoId]);
 
@@ -141,10 +152,11 @@ export function VslPlayer({ videoId, unlockAtSeconds, title, unlocked, onUnlock 
 			lastTickAtRef.current = now;
 			progressRef.current = advanceWatchProgress(progressRef.current, position, elapsedSeconds);
 			if (progressRef.current.watchedSeconds >= unlockAtSeconds) unlock("watched");
+			sendStart();
 			sendProgressMarks();
 			if (dueForReport(Date.now(), lastReportAtRef.current)) report();
 		}, TICK_MS);
-	}, [report, sendProgressMarks, unlock, unlockAtSeconds]);
+	}, [report, sendProgressMarks, sendStart, unlock, unlockAtSeconds]);
 
 	// Se o vídeo falhar, mostra o erro e libera o botão para não travar o funil.
 	const fail = useCallback(() => {
@@ -176,8 +188,7 @@ export function VslPlayer({ videoId, unlockAtSeconds, title, unlocked, onUnlock 
 					if (duration > 0) durationRef.current = duration;
 				});
 				player.on("play", () => {
-					// Meta: início real do vídeo, uma vez por carregamento da página.
-					if (!startedRef.current) vslEvent("VSLStart", { video_id: `vimeo:${videoId}` });
+					sendStart();
 					startedRef.current = true;
 					report();
 				});
@@ -241,7 +252,7 @@ export function VslPlayer({ videoId, unlockAtSeconds, title, unlocked, onUnlock 
 			if (player) for (const event of PLAYER_EVENTS) player.off(event);
 			playerRef.current = null;
 		};
-	}, [fail, report, startTicking, stopTicking, unlock, videoId]);
+	}, [fail, report, sendStart, startTicking, stopTicking, unlock]);
 
 	return (
 		<div className="w-full">

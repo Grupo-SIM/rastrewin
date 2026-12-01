@@ -35,7 +35,16 @@ export function progressMarksReached(
 	return PROGRESS_MARKS.filter(mark => percent >= mark && !sent.has(mark));
 }
 
-type Trck = (command: string, ...args: unknown[]) => void;
+type Trck = ((command: string, ...args: unknown[]) => void) & { id?: string };
+
+/** O t.js já está medindo esta página? (o id do visitante só existe depois do aceite no banner) */
+export function trackingOn(): boolean {
+	try {
+		return !!(window as unknown as { trck?: Trck }).trck?.id;
+	} catch {
+		return false;
+	}
+}
 
 /** Envia o evento com page_type "vsl" (mesmo CTAClick da landing, separado por page_type). Nunca lança erro. */
 export function vslEvent(name: VslEventName, params: Record<string, string | number> = {}): void {

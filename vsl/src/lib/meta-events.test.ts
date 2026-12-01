@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { progressMarksReached, unlockEvent, vslEvent } from "./meta-events";
+import { progressMarksReached, trackingOn, unlockEvent, vslEvent } from "./meta-events";
 
 describe("vslEvent", () => {
 	afterEach(() => {
@@ -34,6 +34,21 @@ describe("vslEvent", () => {
 			},
 		});
 		expect(() => vslEvent("VSLStart")).not.toThrow();
+	});
+});
+
+describe("trackingOn", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("só com o id do visitante, que existe depois do aceite", () => {
+		vi.stubGlobal("window", {});
+		expect(trackingOn()).toBe(false);
+		vi.stubGlobal("window", { trck: () => {} });
+		expect(trackingOn()).toBe(false);
+		vi.stubGlobal("window", { trck: Object.assign(() => {}, { id: "abcdefgh12345678" }) });
+		expect(trackingOn()).toBe(true);
 	});
 });
 
