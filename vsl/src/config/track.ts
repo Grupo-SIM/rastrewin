@@ -9,5 +9,8 @@ export const TRACK_URL =
 	process.env.NEXT_PUBLIC_TRACK_URL ||
 	(process.env.NODE_ENV === "production" ? "https://track.rastrewin.com" : "");
 
+/** Rota deste site que reemite os cookies do t.js com o prazo inteiro (Safari). Ver lib/persist-cookies.ts. */
+export const TRCK_COOKIES = "/rw/cookies";
+
 /** Mesmo stub do cartão "Instalação no site" do painel do track. */
 export const TRCK_STUB = "window.trck=window.trck||function(){(trck.q=trck.q||[]).push(arguments)};";

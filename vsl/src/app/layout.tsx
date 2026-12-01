@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { pageConfig } from "@/config/page-config";
-import { TRACK_URL, TRCK_STUB } from "@/config/track";
+import { TRACK_URL, TRCK_COOKIES, TRCK_STUB } from "@/config/track";
 import "./globals.css";
 
 // Fontes servidas pelo próprio domínio (subconjunto latin do Google Fonts, licença OFL em ./fonts).
@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 			{TRACK_URL && (
 				<head>
 					<script id="trck-stub">{TRCK_STUB}</script>
-					<script async src={`${TRACK_URL}/t.js`} />
+					<script async src={`${TRACK_URL}/t.js`} data-cookies={TRCK_COOKIES} />
 				</head>
 			)}
 			<body>{children}</body>

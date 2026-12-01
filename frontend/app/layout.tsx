@@ -1,7 +1,7 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { TRACK_URL, TRCK_SKIP, TRCK_STUB } from "@/lib/track";
+import { TRACK_URL, TRCK_COOKIES, TRCK_SKIP, TRCK_STUB } from "@/lib/track";
 
 // Fontes servidas pelo próprio site (subconjunto latin do Google Fonts, licença OFL em ./fonts).
 // Evita baixar do Google Fonts no build, que falhava às vezes e derrubava a imagem.
@@ -40,7 +40,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 					<script id="trck-stub">{TRCK_STUB}</script>
 					{/* O banner depende da configuração que o t.js busca: a conexão dela já fica aberta. */}
 					<link rel="preconnect" href={TRACK_URL} crossOrigin="anonymous" />
-					<script async src={`${TRACK_URL}/t.js`} data-no-auto="" data-skip={TRCK_SKIP} />
+					<script
+						async
+						src={`${TRACK_URL}/t.js`}
+						data-no-auto=""
+						data-skip={TRCK_SKIP}
+						data-cookies={TRCK_COOKIES}
+					/>
 				</head>
 			)}
 			<body>{children}</body>

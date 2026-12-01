@@ -13,6 +13,9 @@ export const TRACK_URL =
 /** Mesmo stub do cartão "Instalação no site" do painel do track. */
 export const TRCK_STUB = "window.trck=window.trck||function(){(trck.q=trck.q||[]).push(arguments)};";
 
+/** Rota deste site que reemite os cookies do t.js com o prazo inteiro (Safari). Ver lib/persist-cookies.ts. */
+export const TRCK_COOKIES = "/rw/cookies";
+
 /**
  * Páginas que o t.js não rastreia (data-skip): a confirmação do pedido de privacidade, que leva um token
  * na URL (ele iria junto ao Pixel, ao GA4 e ao track), o painel interno e a área do cliente (quem já
