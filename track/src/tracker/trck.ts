@@ -19,7 +19,7 @@
  * não guarda UTMs, não carrega Pixel nem gtag e não chama o servidor (só /api/consent, com a escolha).
  * Comandos trck(...) feitos antes do aceite são descartados.
  *   trck('consent', 'open')  → reabre as preferências (link "Preferências de cookies" no rodapé)
- * ÚNICA exceção: o cookie NECESSÁRIO _trck_aff (afiliado). Se a URL traz ?aff=CODE (ou ?ref=CODE), o t.js
+ * ÚNICA exceção: o cookie NECESSÁRIO _trck_aff (afiliado). Se a URL traz ?aff=CODE, o t.js
  * grava, mesmo sem aceite, só o código em .dominio-raiz por 30 dias (último clique, Secure, SameSite=Lax),
  * sem id de visitante, UTM ou dado pessoal: serve ao contrato de afiliação (a comissão devida) e sobrevive
  * à recusa e à revogação. O código só vai ao track (identify/event) depois do aceite.
@@ -173,7 +173,8 @@ type TrckWindow = Window & {
 	// ---------------------------------------------------------------- afiliado (cookie necessário)
 	// Roda ANTES de qualquer consentimento e não depende dele (ver o comentário do topo): só o código.
 	// Último clique vence: um novo ?aff= válido troca o cookie e reinicia os 30 dias.
-	const affFromUrl = (params.get("aff") ?? params.get("ref") ?? "").trim();
+	// Só ?aff=: ?ref= é comum em links de outros sites e trocava o código de quem ganha a comissão.
+	const affFromUrl = (params.get("aff") ?? "").trim();
 	if (AFF_RE.test(affFromUrl)) setCookie(AFF_KEY, affFromUrl, AFF_DAYS);
 	const affiliate = (): string | null => {
 		const v = getCookie(AFF_KEY);

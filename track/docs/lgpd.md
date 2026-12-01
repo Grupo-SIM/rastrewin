@@ -37,7 +37,7 @@ Este guia é a **base** de conformidade com a LGPD (Lei 13.709/2018) do rastream
 
 ### Exceção: cookie necessário `_trck_aff` (afiliado)
 
-- **O que é:** se a URL traz `?aff=CODIGO` (ou `?ref=CODIGO`), o `t.js` grava o cookie `_trck_aff` **mesmo sem aceite**:
+- **O que é:** se a URL traz `?aff=CODIGO`, o `t.js` grava o cookie `_trck_aff` **mesmo sem aceite**:
     - só o código do afiliado, no formato `^[A-Za-z0-9_-]{3,40}$`, sem id de visitante, UTM ou dado pessoal;
     - domínio raiz (`.rastrewin.com`), 30 dias, último clique vence, `Secure`, `SameSite=Lax`.
 - **Por que é necessário:** serve ao contrato de afiliação, ou seja, pagar a comissão devida a quem indicou a venda. Entra na categoria "Necessários" e não pode ser desligado.
