@@ -14,6 +14,9 @@
  *   data-skip="/a /b" → caminhos (e o que houver abaixo deles) que NÃO são rastreados: sem banner, Pixel,
  *                    gtag nem envio. Para páginas com segredo na URL e áreas internas.
  *
+ *   data-banner="bar" → no celular em pé, o banner começa como uma barra fina embaixo (resumo, Recusar, Aceitar
+ *                    e "Ler mais", que abre o cartão completo). Para páginas com algo que não pode ser coberto.
+ *
  *   data-cookies="/rota" → rota do PRÓPRIO site que reemite os cookies do t.js com o prazo inteiro (o Safari
  *                    limita a 7 dias os criados por script). Sem ela, ou se ela falhar, valem os do script.
  *
@@ -852,6 +855,7 @@ type TrckWindow = Window & {
 		if (!cfg || !document.body) return;
 		closeBanner?.();
 		closeBanner = showConsentBanner({
+			bar: script?.getAttribute("data-banner") === "bar",
 			marketing: marketingOn(),
 			onChoice: ({ action, marketing }) => {
 				closeBanner = null;

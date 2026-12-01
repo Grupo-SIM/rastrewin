@@ -23,8 +23,10 @@ export const consentTextsSchema = z.object({
 	necessaryTitle: text(80),
 	policyLink: text(60),
 	preferences: text(40),
+	readMore: text(40),
 	reject: text(40),
 	save: text(40),
+	summary: text(120),
 	title: text(80),
 });
 export type ConsentTexts = z.infer<typeof consentTextsSchema>;
@@ -40,8 +42,11 @@ export const DEFAULT_CONSENT_TEXTS: ConsentTexts = {
 	necessaryTitle: "Necessários",
 	policyLink: "Política de privacidade",
 	preferences: "Preferências",
+	readMore: "Ler mais",
 	reject: "Recusar",
 	save: "Salvar escolha",
+	// Resumo da barra fina (data-banner="bar"). O texto completo (body) fica em "Ler mais": mudou um, confira o outro.
+	summary: "Cookies nossos, da Meta e do Google, para medir e anunciar, só se você aceitar.",
 	title: "Sua privacidade",
 };
 

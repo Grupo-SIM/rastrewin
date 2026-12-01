@@ -18,7 +18,11 @@ export interface BannerTexts {
 	accept: string;
 	reject: string;
 	preferences: string;
+	/** Barra fina: abre o cartão completo. Ausente (configuração antiga em cache) = cartão completo. */
+	readMore?: string;
 	save: string;
+	/** Barra fina: resumo do texto principal. */
+	summary?: string;
 	policyLink: string;
 	necessaryTitle: string;
 	necessaryDescription: string;
@@ -35,8 +39,12 @@ export interface BannerOptions {
 	marketing: boolean;
 	/** Abrir direto nas preferências (link "Preferências de cookies" do site). */
 	preferences: boolean;
+	/** Começar como barra fina no celular em pé (data-banner="bar"). */
+	bar: boolean;
 	onChoice: (choice: { marketing: boolean; action: BannerAction }) => void;
 }
+
+const PHONE = "(max-width: 639px) and (orientation: portrait)";
 
 const CSS = `
 :host { all: initial; }
@@ -80,6 +88,19 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--fg); outlin
 	.solid { flex: 1 1 0; min-width: 0; }
 	.ghost { flex: 1 1 100%; }
 }
+/* Barra fina: uma faixa encostada embaixo, com Recusar e Aceitar iguais. Depois das regras de celular acima. */
+.box.bar { left: 0; right: 0; bottom: 0; max-width: none; display: flex; align-items: center; gap: 8px;
+	padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+	border-width: 1px 0 0; border-radius: 12px 12px 0 0; box-shadow: 0 -4px 16px rgba(0,0,0,.14); }
+.bar h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.bar p { flex: 1 1 0; min-width: 0; margin: 0; font-size: 12px; line-height: 1.25; color: var(--fg); }
+.bar .row { flex: none; flex-wrap: nowrap; gap: 6px; margin: 0; }
+.bar .solid { flex: none; width: 76px; padding: 0 4px; font-size: 13px; line-height: 1.15; overflow-wrap: anywhere; }
+.bar .more { display: inline; min-height: 0; min-width: 0; padding: 8px 4px; margin: -8px -4px; border: 0; border-radius: 4px;
+	background: none; color: inherit; font-size: inherit; line-height: inherit; text-decoration: underline; }
+.bar .more:focus-visible { outline-offset: -7px; }
+.box:focus { outline: none; }
+@media (max-width: 340px) { .bar p { font-size: 11.5px; } .bar .solid { width: 64px; font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .switch input, .switch span { transition: none; } }
 `;
 
@@ -135,6 +156,25 @@ export function showConsentBanner(o: BannerOptions): () => void {
 		const b = el("button", { class: cls, type: "button" }, label);
 		b.addEventListener("click", onClick);
 		return b;
+	};
+
+	const bar = (summary: string, readMore: string) => {
+		box.classList.add("bar");
+		const p = el("p", {}, `${summary} `);
+		p.append(
+			button(readMore, "more", () => {
+				box.classList.remove("bar");
+				intro();
+				box.tabIndex = -1;
+				box.focus({ preventScroll: true });
+			}),
+		);
+		const row = el("div", { class: "row" });
+		row.append(
+			button(o.texts.reject, "solid", () => choose(false, "reject_all")),
+			button(o.texts.accept, "solid", () => choose(true, "accept_all")),
+		);
+		box.append(el("h2", { id: "trck-title" }, o.texts.title), p, row);
 	};
 
 	const intro = () => {
@@ -195,7 +235,9 @@ export function showConsentBanner(o: BannerOptions): () => void {
 		marketing.focus({ preventScroll: true });
 	}
 
+	const { readMore, summary } = o.texts;
 	if (o.preferences) prefs();
+	else if (o.bar && summary && readMore && matchMedia(PHONE).matches) bar(summary, readMore);
 	else intro();
 
 	// Sites em React/Next: um nó extra no INÍCIO do <body> antes da hidratação causa erro e o React recria o
