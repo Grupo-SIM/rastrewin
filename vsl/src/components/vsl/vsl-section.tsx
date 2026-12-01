@@ -67,7 +67,7 @@ export function VslSection({ videoId, unlockAtSeconds, title, ctaLabel, destinat
 		// na altura da tela, e o botão fica à esquerda, abaixo do texto.
 		<section
 			aria-label="Vídeo"
-			className="landscape-short:contents @container mt-6 flex w-full max-w-[22.5rem] flex-col max-[359px]:mt-5 sm:mt-8 sm:max-w-[min(25rem,calc((100svh-15rem)*0.5625))] sm:min-w-[18rem]"
+			className="landscape-short:contents @container mt-[calc(1.5rem-var(--squeeze))] flex w-full max-w-(--video-max) flex-col max-[359px]:mt-[calc(1.25rem-var(--squeeze))] sm:mt-8 sm:max-w-[min(25rem,calc((100svh-15rem)*0.5625))] sm:min-w-[18rem]"
 		>
 			<div className="landscape-short:col-start-2 landscape-short:row-span-4 landscape-short:row-start-1 landscape-short:w-[calc((100svh-2rem)*0.5625)] w-full">
 				<VslPlayer
