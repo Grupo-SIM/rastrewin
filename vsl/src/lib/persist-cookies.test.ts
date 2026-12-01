@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cookieDomain, persistentCookies } from "./persist-cookies";
 
@@ -59,9 +59,11 @@ describe("persistentCookies", () => {
 		expect(names("x_trck_aff=UTW0r9sz")).toEqual([]);
 	});
 
-	it("a cópia do rastrewin.com é idêntica", () => {
-		const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-		expect(read("../../../frontend/lib/persist-cookies.ts")).toBe(read("./persist-cookies.ts"));
-		expect(read("../../../frontend/app/rw/cookies/route.ts")).toBe(read("../app/rw/cookies/route.ts"));
+	// A imagem da VSL roda os testes só com a pasta vsl: sem o frontend ao lado, não há o que comparar.
+	const site = (path: string) => new URL(`../../../frontend/${path}`, import.meta.url);
+	it.skipIf(!existsSync(site("lib")))("a cópia do rastrewin.com é idêntica", () => {
+		const read = (path: string | URL) => readFileSync(new URL(path, import.meta.url), "utf8");
+		expect(read(site("lib/persist-cookies.ts"))).toBe(read("./persist-cookies.ts"));
+		expect(read(site("app/rw/cookies/route.ts"))).toBe(read("../app/rw/cookies/route.ts"));
 	});
 });
