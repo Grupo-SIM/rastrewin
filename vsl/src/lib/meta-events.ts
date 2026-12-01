@@ -6,7 +6,17 @@
  * ou o botão: o envio é protegido e ignora qualquer erro.
  */
 
-export type VslEventName = "VSLStart" | "VSLProgress" | "VSLCTAUnlock" | "CTAClick";
+export type VslEventName = "VSLStart" | "VSLProgress" | "VSLCTAUnlock" | "VSLError" | "CTAClick";
+
+/** watched = assistiu o tempo de liberação; ended = o vídeo terminou antes disso; error = o player falhou ou não carregou. */
+export type UnlockReason = "watched" | "ended" | "error";
+
+/**
+ * Evento da liberação do botão. Vídeo que falhou tem nome próprio: a Meta descarta o `reason`, e o público
+ * "VSL até o botão" (VSLCTAUnlock) juntaria quem nem assistiu.
+ */
+export const unlockEvent = (reason: UnlockReason): VslEventName =>
+	reason === "error" ? "VSLError" : "VSLCTAUnlock";
 
 /** Marcos do VSLProgress, em % da duração do vídeo. */
 export const PROGRESS_MARKS = [25, 50, 75, 95] as const;

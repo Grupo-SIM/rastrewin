@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { ctaHref } from "@/lib/forward-origin";
-import { vslEvent } from "@/lib/meta-events";
+import { unlockEvent, type UnlockReason, vslEvent } from "@/lib/meta-events";
 import { readUnlocked, saveUnlocked } from "@/lib/unlock-storage";
 import { UnlockCta } from "./unlock-cta";
-import { type UnlockReason, VslPlayer } from "./vsl-player";
+import { VslPlayer } from "./vsl-player";
 
 interface VslSectionProps {
 	videoId: string;
@@ -53,9 +53,10 @@ export function VslSection({ videoId, unlockAtSeconds, title, ctaLabel, destinat
 		};
 	}, [destinationUrl]);
 
+	// Pode vir duas vezes: "error" (vídeo lento) e depois "watched"/"ended", se ele carregou e foi assistido.
 	const handleUnlock = (reason: UnlockReason) => {
 		setUnlocked(true);
-		vslEvent("VSLCTAUnlock", { reason, video_id: `vimeo:${videoId}` });
+		vslEvent(unlockEvent(reason), { reason, video_id: `vimeo:${videoId}` });
 		// Falha do vídeo libera só nesta visita; quem assistiu (o tempo ou até o fim) fica lembrado.
 		if (reason !== "error") saveUnlocked(videoId);
 	};

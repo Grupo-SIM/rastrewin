@@ -2,7 +2,7 @@
 
 import type Player from "@vimeo/player";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { progressMarksReached, vslEvent } from "@/lib/meta-events";
+import { progressMarksReached, type UnlockReason, vslEvent } from "@/lib/meta-events";
 import { dueForReport, reportVideo } from "@/lib/video-tracking";
 import { loadVimeoPlayer, vimeoEmbedUrl } from "@/lib/vimeo-player";
 import { advanceWatchProgress, initialWatchProgress } from "@/lib/watch-progress";
@@ -26,9 +26,6 @@ const PLAYER_EVENTS = [
 	"error",
 	"texttrackchange",
 ] as const;
-
-/** watched = assistiu o tempo de liberação; ended = o vídeo terminou antes disso; error = o player falhou ou não carregou. */
-export type UnlockReason = "watched" | "ended" | "error";
 
 /** "ok": o player do Vimeo na tela (carregando ou pronto); "error": o vídeo não carregou. */
 type Status = "ok" | "error";
@@ -60,11 +57,15 @@ export function VslPlayer({ videoId, unlockAtSeconds, title, unlocked, onUnlock 
 	/** Marcos do VSLProgress (Meta) já enviados neste carregamento da página. */
 	const progressMarksRef = useRef(new Set<number>());
 	const unlockedRef = useRef(unlocked);
+	/** Liberado por ter assistido (agora ou em visita anterior), e não só porque o vídeo demorou ou falhou. */
+	const earnedRef = useRef(unlocked);
+	const failedUnlockRef = useRef(false);
 	const onUnlockRef = useRef(onUnlock);
 	const [status, setStatus] = useState<Status>("ok");
 
 	useEffect(() => {
 		unlockedRef.current = unlocked;
+		if (unlocked && !failedUnlockRef.current) earnedRef.current = true;
 		onUnlockRef.current = onUnlock;
 	});
 
@@ -75,7 +76,9 @@ export function VslPlayer({ videoId, unlockAtSeconds, title, unlocked, onUnlock 
 	}, []);
 
 	const unlock = useCallback((reason: UnlockReason) => {
-		if (unlockedRef.current) return;
+		if (earnedRef.current || (reason === "error" && unlockedRef.current)) return;
+		if (reason === "error") failedUnlockRef.current = true;
+		else earnedRef.current = true;
 		unlockedRef.current = true;
 		onUnlockRef.current(reason);
 	}, []);
@@ -137,8 +140,7 @@ export function VslPlayer({ videoId, unlockAtSeconds, title, unlocked, onUnlock 
 			const elapsedSeconds = (now - lastTickAtRef.current) / 1000;
 			lastTickAtRef.current = now;
 			progressRef.current = advanceWatchProgress(progressRef.current, position, elapsedSeconds);
-			if (!unlockedRef.current && progressRef.current.watchedSeconds >= unlockAtSeconds)
-				unlock("watched");
+			if (progressRef.current.watchedSeconds >= unlockAtSeconds) unlock("watched");
 			sendProgressMarks();
 			if (dueForReport(Date.now(), lastReportAtRef.current)) report();
 		}, TICK_MS);

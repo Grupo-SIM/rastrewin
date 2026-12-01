@@ -21,7 +21,7 @@
     O player do Vimeo mostra só o play (`progress_bar=0`, `skipping_forward=0`, sem volume, tela cheia,
     qualidade, legendas, logo), na cor `--ink`. Pausar e continuar é tocar no vídeo, pelo próprio Vimeo.
 
-    Se o player não ficar pronto em 15 s (rede travada, bloqueador), o botão é liberado (`VSLCTAUnlock` com
+    Se o player não ficar pronto em 15 s (rede travada, bloqueador), o botão é liberado (`VSLError` com
     `reason: error`) e o player continua carregando: se ficar pronto depois, funciona normalmente. Erro do
     próprio Vimeo mostra "Não foi possível carregar o vídeo" e também libera o botão.
 

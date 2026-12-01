@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { progressMarksReached, vslEvent } from "./meta-events";
+import { progressMarksReached, unlockEvent, vslEvent } from "./meta-events";
 
 describe("vslEvent", () => {
 	afterEach(() => {
@@ -34,6 +34,14 @@ describe("vslEvent", () => {
 			},
 		});
 		expect(() => vslEvent("VSLStart")).not.toThrow();
+	});
+});
+
+describe("unlockEvent", () => {
+	it("quem assistiu vira VSLCTAUnlock; vídeo que falhou, VSLError", () => {
+		expect(unlockEvent("watched")).toBe("VSLCTAUnlock");
+		expect(unlockEvent("ended")).toBe("VSLCTAUnlock");
+		expect(unlockEvent("error")).toBe("VSLError");
 	});
 });
 
