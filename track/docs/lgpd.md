@@ -49,6 +49,12 @@ Este guia é a **base** de conformidade com a LGPD (Lei 13.709/2018) do rastream
 - **Retenção:** o código do afiliado não é dado pessoal. Fica na venda, no evento e no visitante e segue a retenção de cada tabela; permanece nas vendas anonimizadas, como UTMs e valor.
 - **Base legal e política:** é uma decisão jurídica, não técnica. **PERSONALIZAR:** valide com o jurídico antes de publicar; a política de privacidade (rastrewin.com/privacidade) precisa listar o cookie na tabela de cookies e a base legal.
 
+### Prazo dos cookies no Safari (iPhone)
+
+- O Safari limita a 7 dias (24 h em alguns cliques de anúncio) os cookies criados por script. Para o prazo da política valer lá, o rastrewin.com e a VSL têm a rota `/rw/cookies` (atributo `data-cookies` na tag do `t.js`), que **reemite os cookies que o navegador já tem**, com o mesmo valor.
+- Nada novo é coletado nem guardado: o pedido vai só ao servidor do próprio site, sem corpo, e não grava em banco. O código do afiliado, sem aceite, continua **sem ir ao track**.
+- Escolha do banner: 1 ano, contado da escolha. Visitante: 400 dias, só com aceite; a recusa o apaga. Afiliado: 30 dias do último clique, só na chegada.
+
 #### Versão do texto do banner (pendente, não suba por conta do código)
 
 - A versão **não é constante de código**: é o valor `settings.consent_version` (padrão `"1"`), editado em **Painel do track › Configurações › Privacidade**.

@@ -1,6 +1,6 @@
 # Pendências
 
-Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 30/11/2026.
+Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 01/12/2026.
 Itens de servidor e infraestrutura ficam fora desta lista (são tratados à parte pela equipe).
 Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 
@@ -21,6 +21,14 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 5. **Público "VSL até o botão sem cadastro 30d"** (antes "VSL 75%"): passou a usar `VSLCTAUnlock`,
    porque a Meta descarta o parâmetro `percent`. Conferir em alguns dias se está enchendo, junto com
    "Visitantes VSL 30d".
+
+- **Visitas por clique depois do banner mais rápido** (no ar desde 01/12, 08:31): por volta de 03 ou
+  04/12, comparar visitas na Meta ÷ cliques no link com 29% (28/11), 33% (29/11) e 27% (30/11).
+- **Pixel em URL longa na landing** (no ar desde 01/12): por volta de 03 ou 04/12, conferir na Meta, com
+  visitas reais, se os eventos da landing pelo navegador batem com os do servidor. Na simulação bateram.
+- **Cookies no iPhone** (rota `/rw/cookies`): depois de no ar, em um iPhone real, aceitar o banner e voltar
+  depois de mais de 7 dias sem visitar. O banner não pode aparecer de novo, e o visitante e o código do
+  afiliado têm de ser os mesmos.
 
 ## Decisões aprovadas e adiadas
 
