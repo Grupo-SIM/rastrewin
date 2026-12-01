@@ -18,14 +18,20 @@ export const ORIGIN_KEYS = [
 
 /** Mesmo limite que o t.js aplica às UTMs guardadas. */
 const MAX_VALUE = 300;
+/**
+ * O fbclid vai inteiro ou não vai: cortado, a landing trocaria o `_fbc` certo por um que a Meta não reconhece.
+ * Limite do que o track aceita (fbc de até 500, com o prefixo `fb.1.<hora>.`).
+ */
+const MAX_FBCLID = 480;
 
-/** Parâmetros de origem presentes na query da VSL (só os de ORIGIN_KEYS, não vazios, até 300 caracteres). */
+/** Parâmetros de origem presentes na query da VSL (só os de ORIGIN_KEYS, não vazios; UTMs cortadas em 300 caracteres). */
 export function originParams(search: string): [string, string][] {
 	const query = new URLSearchParams(search);
 	const out: [string, string][] = [];
 	for (const key of ORIGIN_KEYS) {
 		const value = query.get(key)?.trim();
-		if (value) out.push([key, value.slice(0, MAX_VALUE)]);
+		if (!value || (key === "fbclid" && value.length > MAX_FBCLID)) continue;
+		out.push([key, key === "fbclid" ? value : value.slice(0, MAX_VALUE)]);
 	}
 	return out;
 }

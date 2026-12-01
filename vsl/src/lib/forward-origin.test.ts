@@ -25,6 +25,11 @@ describe("originParams", () => {
 		]);
 	});
 
+	it("fbclid vai inteiro ou não vai (cortado, a Meta não o reconhece)", () => {
+		expect(originParams(`?fbclid=${"x".repeat(336)}`)).toEqual([["fbclid", "x".repeat(336)]]);
+		expect(originParams(`?fbclid=${"x".repeat(481)}`)).toEqual([]);
+	});
+
 	it("sem query não há origem", () => {
 		expect(originParams("")).toEqual([]);
 	});
