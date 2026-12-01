@@ -24,10 +24,12 @@ const trackOrigin =
 /*
  * CSP do site. O t.js (track) carrega o Pixel da Meta e o GA4 no navegador, depois do aceite do banner, e
  * conversa com o track: por isso esses hosts estão na lista. 'unsafe-inline' em script-src é o que o Next e o
- * gtag exigem sem nonce; o ganho está no resto: nada de outros hosts, sem iframe, sem <base> nem formulário
- * para fora, e a página não pode ser embutida em outro site (clickjacking no /admin).
+ * gtag exigem sem nonce; o ganho está no resto: nada de outros hosts, iframe e formulário só
+ * para o Pixel, sem <base> para fora, e a página não pode ser embutida em outro site (clickjacking no /admin).
  * O gtag manda as coletas do GA4 para analytics.google.com (o domínio raiz, que *.analytics.google.com não
  * cobre) e www.google.com: sem os dois, nenhum evento do GA4 sai da landing.
+ * O Pixel manda evento grande (URL de anúncio longa) por um formulário num iframe oculto de www.facebook.com:
+ * sem form-action e frame-src para lá, ele se perde. Só esse host; ninguém pode embutir o site (frame-ancestors).
  */
 const isDev = process.env.NODE_ENV === "development";
 const contentSecurityPolicy = [
@@ -39,7 +41,8 @@ const contentSecurityPolicy = [
 	`connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ""}${trackOrigin ? ` ${trackOrigin}` : ""} https://www.facebook.com https://connect.facebook.net https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.google.com https://*.googletagmanager.com https://stats.g.doubleclick.net`,
 	"object-src 'none'",
 	"base-uri 'self'",
-	"form-action 'self'",
+	"form-action 'self' https://www.facebook.com",
+	"frame-src 'self' https://www.facebook.com",
 	"frame-ancestors 'none'",
 ].join("; ");
 
