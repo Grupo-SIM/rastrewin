@@ -38,6 +38,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 			{TRACK_URL && (
 				<head>
 					<script id="trck-stub">{TRCK_STUB}</script>
+					{/* O banner depende da configuração que o t.js busca: a conexão dela já fica aberta. */}
+					<link rel="preconnect" href={TRACK_URL} crossOrigin="anonymous" />
 					<script async src={`${TRACK_URL}/t.js`} data-no-auto="" data-skip={TRCK_SKIP} />
 				</head>
 			)}
