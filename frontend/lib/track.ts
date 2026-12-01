@@ -15,9 +15,10 @@ export const TRCK_STUB = "window.trck=window.trck||function(){(trck.q=trck.q||[]
 
 /**
  * Páginas que o t.js não rastreia (data-skip): a confirmação do pedido de privacidade, que leva um token
- * na URL (ele iria junto ao Pixel, ao GA4 e ao track), e o painel interno.
+ * na URL (ele iria junto ao Pixel, ao GA4 e ao track), o painel interno e a área do cliente (quem já
+ * comprou não é visita de anúncio).
  */
-export const TRCK_SKIP = "/privacidade/solicitacao/confirmar /admin";
+export const TRCK_SKIP = "/privacidade/solicitacao/confirmar /admin /dashboard /login /esqueci-senha";
 
 type Trck = ((...args: unknown[]) => void) & { id?: string };
 

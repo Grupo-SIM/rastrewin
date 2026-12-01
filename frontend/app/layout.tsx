@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 			    Direto no <head>, igual ao snippet do painel, para o t.js baixar junto com a página.
 			    data-no-auto: o InitiateCheckout sai só pelo código da landing (checkout aberto de fato);
 			    clicar em "Renovar assinatura" na área do cliente não conta como checkout de aquisição.
-			    data-skip: páginas fora do rastreamento (token na URL e painel interno). */}
+			    data-skip: páginas fora do rastreamento (token na URL, painel interno e área do cliente). */}
 			{TRACK_URL && (
 				<head>
 					<script id="trck-stub">{TRCK_STUB}</script>
