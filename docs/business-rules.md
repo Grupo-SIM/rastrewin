@@ -29,6 +29,9 @@ Source of truth for product and domain rules. Keep engineering workflow and agen
 - Refund and chargeback revoke the plan of the order that was refunded. The track marks the sale refunded and sends a GA4 `refund`; Meta receives nothing for refunds.
 - Once a sale is approved, its value, product, UTMs and visitor link are fixed. Later events for the same order (refund requested, refund, chargeback) change only the status and the refund date, so the amount they carry never rewrites revenue and the tracking the backend attaches to them never moves the sale to another campaign. Only a new approval of the same order can update those fields. Each raw event stays in `webhook_events`.
 - Every track event carries the same UTMs as `identify`, so an event that reaches the server before `identify` (the first PageView) still records its origin.
+- **Ad origin across the two sites:** the saved UTMs live in each site, while `_fbc` is shared. A page opened without UTMs whose `_fbc` is newer than the UTMs saved there drops them (they belong to an older campaign); the server keeps the visitor's newer ones.
+- **Pages outside tracking (`data-skip` on the `t.js` tag):** `/admin` and `/privacidade/solicitacao/confirmar` (its link carries a token) show no banner and send nothing to Meta, GA4 or the track.
+- **Pixel automatic events are off** (`autoConfig` false, no automatic PageView on client-side navigation): only the events of the maps above go out, each with its Conversions API pair.
 
 ## Privacy (LGPD)
 

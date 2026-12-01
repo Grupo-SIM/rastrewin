@@ -51,7 +51,9 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 
 12. **"Eventos por tipo":** o gráfico mostra no máximo 12 tipos.
 13. **Alerta "fbclid modificado no parâmetro fbc" na Meta:** parado (5% dos cadastros em 29/11, baixo
-    impacto). Se crescer (mais de 20% dos cadastros ou muitas compras), rodar
+    impacto). Em 30/11 foi corrigido um corte do `fbclid` acima de 300
+    caracteres na VSL, que pode explicar parte (não provado): rever o percentual depois do deploy.
+    Se crescer (mais de 20% dos cadastros ou muitas compras), rodar
     [`track/scripts/fbc-check.sql`](../track/scripts/fbc-check.sql).
 
 ## Para mais tarde

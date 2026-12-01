@@ -70,6 +70,7 @@ Este guia é a **base** de conformidade com a LGPD (Lei 13.709/2018) do rastream
 ### Limites honestos
 
 - Visitantes de **antes do banner** contam como "sem consentimento" até aceitarem: compras deles não vão à Meta/GA4. Os dados antigos continuam no banco e seguem a retenção (Parte 4).
+- Páginas que nunca são rastreadas ficam em `data-skip` na tag do `t.js` (no rastrewin.com, `TRCK_SKIP` em `frontend/lib/track.ts`): a confirmação do pedido de privacidade, cujo link leva um token, e o `/admin`.
 - Se o site carregar o Pixel ou a gtag por conta própria (`data-no-pixel`/`data-no-ga`), **o site** é quem precisa esperar o aceite para carregar. O `t.js` só avisa a Meta e o Google da escolha (`fbq('consent', …)`, Consent Mode do Google).
 - Quem recusa deixa de ser medido. Os números do painel e das plataformas passam a contar só quem aceitou: é o efeito esperado do consentimento.
 
