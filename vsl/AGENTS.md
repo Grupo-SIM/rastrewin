@@ -1,13 +1,18 @@
 # VSL Rastrewin
 
 Página de VSL (título, subtítulo, vídeo vertical do Vimeo, botão com delay e rodapé) que antecede
-https://rastrewin.com. Fica em **vsl.rastrewin.com**. Conteúdo **estático**: sem backend e sem banco. A única coleta é
+https://rastrewin.com. Fica em **vsl.rastrewin.com**. Conteúdo **estático**: sem backend e sem banco (a única rota é `/rw/cookies`, abaixo). A única coleta é
 o script do track (`t.js`, ver `src/config/track.ts`), que mostra o banner de consentimento (LGPD) e, **só depois do aceite**, registra o visitante, a origem do anúncio e o PageView (única exceção: o cookie necessário `_trck_aff`, que o `t.js` grava em `.rastrewin.com` mesmo sem aceite ao abrir a VSL com `?aff=CODIGO`, com só o código do afiliado, 30 dias, para pagar a comissão; o botão continua com link limpo para `rastrewin.com`, onde o frontend lê o cookie), e o
 progresso do vídeo que o player manda ao track pelo comando `trck('video')` (`src/lib/video-tracking.ts`: no play, a cada
 15 s tocando, na pausa, no fim e ao sair da página). Esse progresso detalhado vai só para a aba Vídeos do painel, nunca à
 Meta ou ao GA4; à Meta vão só os marcos do `VSLProgress` (abaixo). A medição nunca pode afetar o player nem o botão: o envio fica em `try/catch`, e a regra de liberar o botão é separada.
 Sem aceite, o `t.js` descarta o `trck('video')`. O rodapé tem o link da política (rastrewin.com/privacidade) e o botão
 "Preferências de cookies" (`src/components/vsl/cookie-preferences.tsx`, chama `trck('consent', 'open')`).
+
+Rota `/rw/cookies` (`src/app/rw/cookies/route.ts` + `src/lib/persist-cookies.ts`): o Safari limita a 7 dias os cookies
+criados por script, então o `t.js` (atributo `data-cookies`) pede a este site que reemita, com o prazo da política, os que o
+navegador já tem (escolha do banner, visitante com aceite e afiliado). Não recebe valores, não grava nada e só atende o
+próprio site. Os dois arquivos são **idênticos** aos do `frontend` (o teste confere): mude os dois juntos.
 
 Eventos da Meta (`src/lib/meta-events.ts`, pelo `trck('track')`, só depois do aceite e só para a Meta): `VSLStart` (1º
 play, ou o aceite do banner com o vídeo já tocando), `VSLProgress` (`percent` 25, 50, 75 e 95 da duração, pelo tempo REALMENTE assistido: pulos e repetições não contam;
