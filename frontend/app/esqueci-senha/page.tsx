@@ -7,6 +7,10 @@ import { api } from "@/lib/api";
 type Step = "email" | "code" | "password" | "done";
 const RESEND_SECONDS = 60;
 
+/** 429 = muitos pedidos em pouco tempo (limite do backend): o e-mail ou o código podem estar certos. */
+const tooMany = (e: unknown) => e instanceof Error && e.message.startsWith("429");
+const TOO_MANY = "Muitos pedidos. Aguarde alguns minutos e tente de novo.";
+
 export default function ForgotPassword() {
 	const router = useRouter();
 	const [step, setStep] = useState<Step>("email");
@@ -48,8 +52,10 @@ export default function ForgotPassword() {
 			await post("/auth/forgot-password", { email: email.trim() });
 			setWait(RESEND_SECONDS);
 			setStep("code");
-		} catch {
-			setErr("Não foi possível enviar o código. Confira o e-mail e tente de novo.");
+		} catch (e) {
+			setErr(
+				tooMany(e) ? TOO_MANY : "Não foi possível enviar o código. Confira o e-mail e tente de novo.",
+			);
 		}
 		setBusy(false);
 	}
@@ -66,8 +72,8 @@ export default function ForgotPassword() {
 		try {
 			await post("/auth/verify-reset-code", { code, email: email.trim() });
 			setStep("password");
-		} catch {
-			setErr("Código inválido ou expirado.");
+		} catch (e) {
+			setErr(tooMany(e) ? TOO_MANY : "Código inválido ou expirado.");
 		}
 		setBusy(false);
 	}
@@ -83,9 +89,11 @@ export default function ForgotPassword() {
 			setStep("done");
 		} catch (e) {
 			setErr(
-				e instanceof Error && e.message.includes("menos comum")
-					? "Essa senha é muito comum. Escolha outra."
-					: "Código inválido ou expirado. Volte e peça um novo código.",
+				tooMany(e)
+					? TOO_MANY
+					: e instanceof Error && e.message.includes("menos comum")
+						? "Essa senha é muito comum. Escolha outra."
+						: "Código inválido ou expirado. Volte e peça um novo código.",
 			);
 		}
 		setBusy(false);
