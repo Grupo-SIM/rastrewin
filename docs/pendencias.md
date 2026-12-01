@@ -30,6 +30,10 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
   depois de mais de 7 dias sem visitar. O banner não pode aparecer de novo, e o visitante e o código do
   afiliado têm de ser os mesmos.
 
+- **Barra fina de cookies na VSL** (aprovada em 01/12): depois de no ar, abrir um anúncio real no Instagram do
+  iPhone e do Android e conferir que título, subtítulo e play ficam livres; em alguns dias, comparar a taxa de
+  aceite e os plays por clique.
+
 ## Decisões aprovadas e adiadas
 
 6. **Texto novo dos anúncios**, deixando claro que participar das promoções é grátis: aprovado, ainda
