@@ -210,6 +210,15 @@ type TrckWindow = Window & {
 		setCookie(ID_KEY, trckId, 400);
 		store.set(ID_KEY, trckId);
 
+		// Meta: _fbc (clique no anúncio) e _fbp (navegador) — formato fb.1.<timestamp>.<valor>
+		const fbclid = params.get("fbclid");
+		fbc = getCookie("_fbc");
+		if (fbclid && !fbc?.endsWith(`.${fbclid}`)) {
+			fbc = `fb.1.${Date.now()}.${fbclid}`;
+			setCookie("_fbc", fbc, 90);
+		}
+		if (!getCookie("_fbp")) setCookie("_fbp", `fb.1.${Date.now()}.${rand(10, "0123456789")}`, 90);
+
 		// UTMs: última origem com UTM (guardada por 90 dias)
 		const fromUrl: Record<string, string> = {};
 		UTM_FIELDS.forEach(k => {
@@ -223,7 +232,11 @@ type TrckWindow = Window & {
 			try {
 				const saved = JSON.parse(store.get(UTM_KEY) || "null") as
 					(Record<string, string> & { _t?: number }) | null;
-				if (saved?._t && Date.now() - saved._t < 90 * DAY) {
+				// As UTMs ficam em cada site e o _fbc vale nos dois: clique mais novo que elas veio pelo outro
+				// site, então estas são de uma campanha anterior. Sem UTM no envio, o servidor mantém as do clique.
+				const clickAt = Number(fbc?.split(".")[2]) || 0;
+				if (saved?._t && clickAt > saved._t + 60_000) localStorage.removeItem(UTM_KEY);
+				else if (saved?._t && Date.now() - saved._t < 90 * DAY) {
 					delete saved._t;
 					utms = saved;
 				}
@@ -231,15 +244,6 @@ type TrckWindow = Window & {
 				/* ignora */
 			}
 		}
-
-		// Meta: _fbc (clique no anúncio) e _fbp (navegador) — formato fb.1.<timestamp>.<valor>
-		const fbclid = params.get("fbclid");
-		fbc = getCookie("_fbc");
-		if (fbclid && !fbc?.endsWith(`.${fbclid}`)) {
-			fbc = `fb.1.${Date.now()}.${fbclid}`;
-			setCookie("_fbc", fbc, 90);
-		}
-		if (!getCookie("_fbp")) setCookie("_fbp", `fb.1.${Date.now()}.${rand(10, "0123456789")}`, 90);
 	}
 	const fbIds = () => ({ fbc: getCookie("_fbc") ?? fbc, fbp: getCookie("_fbp") });
 
