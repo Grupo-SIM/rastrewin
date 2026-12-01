@@ -277,6 +277,14 @@ type TrckWindow = Window & {
 				resolve(value === undefined || value === null ? null : String(value));
 			});
 		});
+	/** Os ids que os cookies já têm (visita seguinte), sem esperar a gtag. */
+	const gaIdsFromCookies = () => {
+		const mid = cfg?.ga4[0];
+		return {
+			ga_client_id: gaClientFromCookie(),
+			ga_session_id: mid ? gaSessionFromCookie(mid) : null,
+		};
+	};
 	const readGaIds = async () => {
 		const mid = cfg?.ga4[0];
 		if (!mid) return { ga_client_id: gaClientFromCookie(), ga_session_id: null };
@@ -286,13 +294,14 @@ type TrckWindow = Window & {
 			ga_session_id: session && /^\d+$/.test(session) ? session : gaSessionFromCookie(mid),
 		};
 	};
+	// O PageView não espera a gtag: a 1ª leitura dela vem logo depois (troca o id da sessão se ela é nova).
 	// Na 1ª visita a gtag pode não ter carregado a tempo (e o cookie _ga ainda não existe).
 	// Sem client_id, a compra iria ao GA4 como usuário novo e sem origem: tenta de novo em
 	// segundo plano e, quando conseguir, atualiza o visitante (os eventos seguintes já levam).
 	async function refreshGaIds() {
-		for (const wait of [2000, 5000, 15_000]) {
-			if (ga.ga_client_id && ga.ga_session_id) return;
-			await new Promise(resolve => setTimeout(resolve, wait));
+		for (const wait of [0, 2000, 5000, 15_000]) {
+			if (wait && ga.ga_client_id && ga.ga_session_id) return;
+			if (wait) await new Promise(resolve => setTimeout(resolve, wait));
 			const next = await readGaIds();
 			const changed =
 				(next.ga_client_id && next.ga_client_id !== ga.ga_client_id) ||
@@ -795,7 +804,7 @@ type TrckWindow = Window & {
 			else w.gtag?.("consent", "update", GOOGLE_GRANTED);
 		}
 		document.querySelectorAll<HTMLAnchorElement>("a[href]").forEach(decorate);
-		ga = await readGaIds();
+		ga = gaIdsFromCookies();
 		identify();
 		track("PageView");
 		if (!testMode && cfg.ga4.length) void refreshGaIds();
