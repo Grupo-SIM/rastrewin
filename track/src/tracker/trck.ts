@@ -14,6 +14,9 @@
  *   data-skip="/a /b" → caminhos (e o que houver abaixo deles) que NÃO são rastreados: sem banner, Pixel,
  *                    gtag nem envio. Para páginas com segredo na URL e áreas internas.
  *
+ *   data-cookies="/rota" → rota do PRÓPRIO site que reemite os cookies do t.js com o prazo inteiro (o Safari
+ *                    limita a 7 dias os criados por script). Sem ela, ou se ela falhar, valem os do script.
+ *
  * Consentimento (LGPD): NADA de marketing roda antes do aceite. Sem a escolha guardada (cookie
  * _trck_consent) para a versão atual do texto, o t.js mostra o banner e não grava _trck/_fbp/_fbc,
  * não guarda UTMs, não carrega Pixel nem gtag e não chama o servidor (só /api/consent, com a escolha).
@@ -172,12 +175,33 @@ type TrckWindow = Window & {
 	};
 	const params = new URLSearchParams(location.search);
 
+	// Pede ao servidor do próprio site que reemita cookies já gravados aqui (data-cookies). Não manda valores:
+	// a rota lê os cookies do pedido. Nunca vai ao track.
+	const COOKIES_PATH = script.getAttribute("data-cookies");
+	function persist(what: "consent" | "id" | "aff") {
+		if (!COOKIES_PATH?.startsWith("/")) return;
+		try {
+			fetch(`${location.origin}${COOKIES_PATH}?keep=${what}`, {
+				credentials: "same-origin",
+				keepalive: true,
+				method: "POST",
+			}).catch(() => {
+				/* fica o cookie do script */
+			});
+		} catch {
+			/* fica o cookie do script */
+		}
+	}
+
 	// ---------------------------------------------------------------- afiliado (cookie necessário)
 	// Roda ANTES de qualquer consentimento e não depende dele (ver o comentário do topo): só o código.
 	// Último clique vence: um novo ?aff= válido troca o cookie e reinicia os 30 dias.
 	// Só ?aff=: ?ref= é comum em links de outros sites e trocava o código de quem ganha a comissão.
 	const affFromUrl = (params.get("aff") ?? "").trim();
-	if (AFF_RE.test(affFromUrl)) setCookie(AFF_KEY, affFromUrl, AFF_DAYS);
+	if (AFF_RE.test(affFromUrl)) {
+		setCookie(AFF_KEY, affFromUrl, AFF_DAYS);
+		persist("aff");
+	}
 	const affiliate = (): string | null => {
 		const v = getCookie(AFF_KEY);
 		return v && AFF_RE.test(v) ? v : null;
@@ -793,6 +817,7 @@ type TrckWindow = Window & {
 		const id = consent?.id ?? rand(16, "abcdefghijklmnopqrstuvwxyz0123456789");
 		consent = { id, m: marketing, v: consentVersion() };
 		setCookie(CONSENT_KEY, JSON.stringify(consent), CONSENT_DAYS);
+		persist("consent");
 		const record = { consent_id: id, page_url: pageUrl(), version: consentVersion() };
 
 		if (marketing) {
@@ -843,6 +868,7 @@ type TrckWindow = Window & {
 		if (started || !cfg || skipped()) return;
 		started = true;
 		startIdentity();
+		persist("id");
 		// Modo teste: nada da Meta nem do Google neste navegador (o servidor também não envia).
 		if (!testMode) {
 			if (!opt("no-pixel") && cfg.pixels.length) loadPixel(cfg.pixels);
