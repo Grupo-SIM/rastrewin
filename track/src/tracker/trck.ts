@@ -61,6 +61,7 @@ type Fbq = ((...args: unknown[]) => void) & {
 	push?: unknown;
 	loaded?: boolean;
 	version?: string;
+	disablePushState?: boolean;
 };
 type TrckWindow = Window & {
 	__trckLoaded?: boolean;
@@ -314,12 +315,18 @@ type TrckWindow = Window & {
 			n.loaded = true;
 			n.version = "2.0";
 			n.queue = [];
+			// Sem PageView automático ao trocar de página sem recarregar: só vão os eventos do nosso mapa.
+			n.disablePushState = true;
 			const s = document.createElement("script");
 			s.async = true;
 			s.src = "https://connect.facebook.net/en_US/fbevents.js";
 			document.head.appendChild(s);
 		}
-		ids.forEach(pid => w.fbq!("init", pid, { external_id: trckId }));
+		ids.forEach(pid => {
+			// Sem eventos automáticos (SubscribedButtonClick em cada clique): não têm par no servidor.
+			w.fbq!("set", "autoConfig", false, pid);
+			w.fbq!("init", pid, { external_id: trckId });
+		});
 	}
 
 	function loadGtag(mids: string[]) {
