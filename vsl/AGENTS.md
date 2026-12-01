@@ -10,9 +10,9 @@ Sem aceite, o `t.js` descarta o `trck('video')`. O rodapé tem o link da políti
 "Preferências de cookies" (`src/components/vsl/cookie-preferences.tsx`, chama `trck('consent', 'open')`).
 
 Eventos da Meta (`src/lib/meta-events.ts`, pelo `trck('track')`, só depois do aceite e só para a Meta): `VSLStart` (1º
-play), `VSLProgress` (`percent` 25, 50, 75 e 95 da duração, pelo tempo REALMENTE assistido: pulos e repetições não contam;
-um de cada por carregamento da página; nada sem a duração conhecida), `VSLCTAUnlock` (liberação do botão, com `reason` `watched`, `ended` ou `error`; botão lembrado de visita anterior
-não conta) e `CTAClick` (`page_type: "vsl"`). O botão leva as UTMs e o `fbclid` da visita para a landing só na URL, sem
+play, ou o aceite do banner com o vídeo já tocando), `VSLProgress` (`percent` 25, 50, 75 e 95 da duração, pelo tempo REALMENTE assistido: pulos e repetições não contam;
+um de cada por carregamento da página; nada sem a duração conhecida), `VSLCTAUnlock` (botão liberado por ter assistido, com `reason` `watched` ou `ended`; botão lembrado de visita anterior
+não conta), `VSLError` (botão liberado porque o vídeo falhou ou não carregou em 15 s: nome próprio porque a Meta descarta o `reason`) e `CTAClick` (`page_type: "vsl"`). O botão leva as UTMs e o `fbclid` da visita (inteiro ou nada: cortado, a Meta não o reconhece) para a landing só na URL, sem
 gravar nada, e não leva com recusa no banner (`src/lib/forward-origin.ts`). Não remova a query do link: é ela que
 preserva a origem do anúncio de quem só aceita o banner na landing. Regras completas em `docs/business-rules.md`.
 
