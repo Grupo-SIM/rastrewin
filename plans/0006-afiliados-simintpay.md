@@ -137,7 +137,7 @@ Código implementado e integrado nas `main` locais (sem push). Pendências de va
 - [x] Track: migração 0013, venda com afiliado, filtro, coluna, card "Por afiliado", jornada
 - [x] VSL: só documentação
 - [x] Docs
-- [ ] Privacidade: política escrita; **falta revisão jurídica e subir `settings.consent_version` no painel do track junto da política**
+- [x] Privacidade: política escrita e aprovada pelo jurídico (confirmado pelo dono em 01/12/2026), sem subir a versão do texto
 - [x] Teste ponta a ponta local (Chromium real, infra descartável): `?aff=X` com banner recusado → `_trck_aff` → cadastro → checkout com `aff` → relay → track → filtro do painel. Não provado: flag `Secure` (só https), domínio real `.rastrewin.com`, checkout real da SimIntPay aceitando `aff`, retenção do cookie após revogar o consentimento, Meta/GA4
 - [ ] Telas reais da SimIntPay (PlatformManager, formulário e lista de ofertas, relatório) vistas no navegador com o backend integrado
 - [x] `affiliate_code` entra na exportação LGPD (`eced44b`); a comissão fica de fora

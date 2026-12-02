@@ -26,25 +26,16 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 6. **Pixel em URL longa na landing** (no ar desde 01/12): por volta de 03 ou 04/12, conferir na Meta, com
    visitas reais, se os eventos da landing pelo navegador batem com os do servidor. Na simulação bateram.
 
-## Em esclarecimento
-
-7. **Afiliados, revisão jurídica:** o trecho do cookie `_trck_aff` entrou na política em 20/11 às 23:24, depois da
-   aprovação do jurídico (20/11, 12:45). Enviar o trecho ao advogado e perguntar se a versão do texto precisa
-   subir (hoje `1` na política e no painel; subir pergunta de novo a todos).
-   [Plano 0006](../plans/0006-afiliados-simintpay.md).
-8. **"Eventos por tipo":** o gráfico mostra os 12 tipos mais frequentes e esconde os raros (de 21 a 26/11, o
-   `Purchase`). "Ver tabela" mostra todos.
-
 ## Só se crescer
 
-9. **Alerta "fbclid modificado no parâmetro fbc" na Meta:** parado (5% dos cadastros em 29/11, baixo
+7. **Alerta "fbclid modificado no parâmetro fbc" na Meta:** parado (5% dos cadastros em 29/11, baixo
    impacto). Em 30/11 foi corrigido um corte do `fbclid` acima de 300
    caracteres na VSL, que pode explicar parte (não provado): rever o percentual depois do deploy.
    Se crescer (mais de 20% dos cadastros ou muitas compras), rodar
    [`track/scripts/fbc-check.sql`](../track/scripts/fbc-check.sql).
-10. **Visitas com `{{campaign.name}}` literal:** link do anúncio aberto fora da entrega da Meta (o `fbclid` vem
-    sem `adid`). De 21/11 a 01/12: 4 visitantes, 51 eventos; só 1 perdeu uma origem paga e nenhuma venda foi
-    afetada. Decidido em 01/12: não corrigir agora. Rever se uma venda cair em "Sem campanha identificada" com
-    `{{`, ou se a busca por `{{` na aba Eventos passar de umas 3 pessoas por semana. Ideia de correção, só no
-    servidor do track: esse conjunto de UTMs (inteiro, não campo a campo) não troca uma origem já guardada, e a
-    venda usa a do visitante. Segurar o `_fbc` no `t.js` não funciona: o Pixel da Meta o regrava.
+8. **Visitas com `{{campaign.name}}` literal:** link do anúncio aberto fora da entrega da Meta (o `fbclid` vem
+   sem `adid`). De 21/11 a 01/12: 4 visitantes, 51 eventos; só 1 perdeu uma origem paga e nenhuma venda foi
+   afetada. Decidido em 01/12: não corrigir agora. Rever se uma venda cair em "Sem campanha identificada" com
+   `{{`, ou se a busca por `{{` na aba Eventos passar de umas 3 pessoas por semana. Ideia de correção, só no
+   servidor do track: esse conjunto de UTMs (inteiro, não campo a campo) não troca uma origem já guardada, e a
+   venda usa a do visitante. Segurar o `_fbc` no `t.js` não funciona: o Pixel da Meta o regrava.
