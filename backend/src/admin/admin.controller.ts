@@ -20,6 +20,7 @@ import { planLimit } from "../plans";
 import { PrismaService } from "../prisma/prisma.service";
 import { RECENT_WINNERS, reservedNames } from "../raffles/raffles.controller";
 import { toAdminUser } from "../users/user.view";
+import { recentFirst } from "./recent-first";
 
 class UpdateRaffleDto {
 	@IsOptional() @IsString() @MinLength(1) @MaxLength(200) title?: string;
@@ -203,8 +204,21 @@ export class AdminController {
 		// Quem vê (e leva) o CPF e o Pix de todos os clientes fica registrado.
 		if (exportAll) this.logger.warn(`Exportação de clientes pelo admin ${req.auth.sub}: até ${l} linhas`);
 		const clientWhere = { role: { not: "ADMIN" }, ...cityWhere };
+		// O Prisma não ordena por "pago em, senão cadastrado em": ordena só as datas e busca a página pelos ids.
+		const pageUsers = async () => {
+			const keys = await this.prisma.user.findMany({
+				select: { createdAt: true, id: true, paidAt: true },
+				where,
+			});
+			const ids = recentFirst(keys)
+				.slice(o, o + l)
+				.map(k => k.id);
+			const rows = await this.prisma.user.findMany({ where: { id: { in: ids } } });
+			const byId = new Map(rows.map(r => [r.id, r]));
+			return ids.flatMap(id => byId.get(id) ?? []);
+		};
 		const [users, total, byPlanStatus, pastDue, byCity, winnerClients] = await Promise.all([
-			this.prisma.user.findMany({ orderBy: { paidAt: "desc" }, skip: o, take: l, where }),
+			pageUsers(),
 			this.prisma.user.count({ where }),
 			this.prisma.user.groupBy({ _count: { _all: true }, by: ["plan", "status"], where: clientWhere }),
 			// ativos com o plano já vencido contam como expirados
