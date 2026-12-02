@@ -53,7 +53,7 @@ async function EventsContent({ searchParams }: { searchParams: Promise<SearchPar
 							value: f.key,
 						}))}
 					/>
-					<SearchFilter placeholder="Visitante, campanha ou origem" />
+					<SearchFilter placeholder="Visitante, campanha, origem ou venda" />
 					<ShowTestsFilter />
 				</FiltersBar>
 				<PendingArea>

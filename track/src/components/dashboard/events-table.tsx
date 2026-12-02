@@ -3,14 +3,16 @@
 import { ChevronRightIcon, InfoIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 import { loadEventDetail } from "@/app/painel/eventos/actions";
+import { loadPurchaseDetail } from "@/app/painel/faturamento/actions";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { EventDetail } from "@/lib/dashboard/details";
+import type { EventDetail, PurchaseDetail } from "@/lib/dashboard/details";
 import type { EventRow } from "@/lib/dashboard/events";
 import { formatMoney } from "@/lib/dashboard/format";
 import { formatDateTime } from "@/lib/time";
 import { JourneyLink } from "./back-button";
 import { EventDetailDialog } from "./event-detail-dialog";
 import { OriginText } from "./origin-text";
+import { PurchaseDetailDialog } from "./purchase-detail-dialog";
 import { DeliveryStatus, TestChip } from "./status-badge";
 
 export function EventsTable({ rows, timeZone }: { rows: EventRow[]; timeZone: string }) {
@@ -18,8 +20,17 @@ export function EventsTable({ rows, timeZone }: { rows: EventRow[]; timeZone: st
 	const [detail, setDetail] = useState<EventDetail | null>(null);
 	const [selected, setSelected] = useState<EventRow | null>(null);
 	const [loading, startLoading] = useTransition();
+	// Linha Purchase (venda): abre o mesmo detalhe do Faturamento.
+	const [saleOpen, setSaleOpen] = useState(false);
+	const [sale, setSale] = useState<PurchaseDetail | null>(null);
 
 	function show(row: EventRow) {
+		if (row.kind === "purchase") {
+			setSale(null);
+			setSaleOpen(true);
+			startLoading(async () => setSale(await loadPurchaseDetail(row.id)));
+			return;
+		}
 		setDetail(null);
 		setSelected(row);
 		setOpen(true);
@@ -82,7 +93,7 @@ export function EventsTable({ rows, timeZone }: { rows: EventRow[]; timeZone: st
 					<tbody>
 						{rows.map(r => (
 							<tr
-								key={r.id}
+								key={`${r.kind}-${r.id}`}
 								className="hover:bg-accent/50 cursor-pointer border-b last:border-0"
 								onClick={() => show(r)}
 							>
@@ -126,7 +137,7 @@ export function EventsTable({ rows, timeZone }: { rows: EventRow[]; timeZone: st
 			{/* Celular */}
 			<ul className="flex flex-col gap-2 md:hidden">
 				{rows.map(r => (
-					<li key={r.id} className="bg-card/40 rounded-lg border">
+					<li key={`${r.kind}-${r.id}`} className="bg-card/40 rounded-lg border">
 						<button
 							onClick={() => show(r)}
 							className="flex w-full items-start justify-between gap-3 p-3 pb-2 text-left"
@@ -154,6 +165,16 @@ export function EventsTable({ rows, timeZone }: { rows: EventRow[]; timeZone: st
 				))}
 			</ul>
 
+			<PurchaseDetailDialog
+				open={saleOpen}
+				onOpenChange={setSaleOpen}
+				detail={sale}
+				loading={loading}
+				timeZone={timeZone}
+				onReload={() => {
+					if (sale) startLoading(async () => setSale(await loadPurchaseDetail(sale.id)));
+				}}
+			/>
 			<EventDetailDialog
 				open={open}
 				onOpenChange={setOpen}
@@ -166,8 +187,9 @@ export function EventsTable({ rows, timeZone }: { rows: EventRow[]; timeZone: st
 	);
 }
 
-/** ID do visitante que abre a jornada dele (sem abrir o detalhe do evento). */
-function VisitorLink({ id }: { id: string }) {
+/** ID do visitante que abre a jornada dele (sem abrir o detalhe do evento). Venda sem visitante: "—". */
+function VisitorLink({ id }: { id: string | null }) {
+	if (!id) return <span className="text-muted-foreground text-xs">— sem visitante</span>;
 	return (
 		<JourneyLink
 			href={`/painel/visitante/${encodeURIComponent(id)}`}

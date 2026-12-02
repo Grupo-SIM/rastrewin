@@ -41,6 +41,9 @@ const STATUS_SQL: Record<string, ReturnType<typeof sql>> = {
 	reembolsadas: sql`p.status in ${REFUNDED}`,
 };
 
+/** Status do envio da venda (alias `p`) à Meta: o mesmo no Faturamento e nas linhas Purchase de Eventos. */
+export const PURCHASE_META_STATUS = sql`case when p.is_renewal then 'renovacao' when p.meta_sent_at is not null then 'ok' when not ${notTest("p.trck_user_id")} then 'teste' when p.marketing_consent is not true or ${revokedSale("p.trck_user_id")} then 'sem_consentimento' when p.meta_attempts > 0 then 'erro' else 'pendente' end`;
+
 export interface PurchaseRow {
 	id: number;
 	transactionId: string;
@@ -218,7 +221,7 @@ export async function getRevenue(sp: SearchParams): Promise<Revenue> {
              p.affiliate_code, ${affiliateNameSql("p.affiliate_code", "p.affiliate_name")} as affiliate_name, p.affiliate_commission,
              (p.match->>'consent' = 'rejected' or p.match->>'reason' = ${BANNER_REJECTED_REASON}) is true as banner_rejected,
              not ${notTest("p.trck_user_id")} as is_test,
-             case when p.is_renewal then 'renovacao' when p.meta_sent_at is not null then 'ok' when not ${notTest("p.trck_user_id")} then 'teste' when p.marketing_consent is not true or ${revokedSale("p.trck_user_id")} then 'sem_consentimento' when p.meta_attempts > 0 then 'erro' else 'pendente' end as meta_status,
+             ${PURCHASE_META_STATUS} as meta_status,
              case when p.is_renewal then 'renovacao' when p.ga4_sent_at is not null then 'ok' when not ${notTest("p.trck_user_id")} then 'teste' when p.marketing_consent is not true or ${revokedSale("p.trck_user_id")} then 'sem_consentimento' when p.ga4_attempts > 0 then 'erro' else 'pendente' end as ga4_status
       from purchases p where ${where}
       order by coalesce(p.occurred_at, p.created_at) desc, p.id desc
