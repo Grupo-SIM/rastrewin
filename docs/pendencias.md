@@ -1,6 +1,6 @@
 # Pendências
 
-Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 01/12/2026.
+Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 02/12/2026.
 Itens de servidor e infraestrutura ficam fora desta lista (são tratados à parte pela equipe).
 Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 
@@ -16,7 +16,9 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
    (eventos `PixGerado` e `CartaoRecusado`, menos compradores), mas a tela de edição mostra "Selecione o
    evento" até o primeiro evento real chegar. Não salvar esses dois pela tela antes disso. Depois do
    primeiro Pix gerado e do primeiro cartão recusado de verdade: conferir que chegaram à Meta e que a
-   tela mostra o evento.
+   tela mostra o evento. Em 02/12 ainda não tinha chegado nenhum dos dois de verdade: os `PixGerado` do
+   painel são todos de visitantes de teste (somem da Visão geral, que deixa os testes de fora), e não há
+   nenhum `CartaoRecusado`.
 4. **Público "VSL até o botão sem cadastro 30d"** (antes "VSL 75%"): passou a usar `VSLCTAUnlock`,
    porque a Meta descarta o parâmetro `percent`. Conferir se está enchendo, junto com "Visitantes VSL 30d"
    (em 01/12, os 7 públicos ainda mostravam 20, o mínimo da Meta).
