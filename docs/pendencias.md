@@ -12,13 +12,11 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 2. **Análise completa da campanha** (resultados x vendas reais, funil, criativos, evento de otimização,
    públicos): depois de 7 dias completos da CA #002, por volta de 05/12. Incluir V01 x V03 por anúncio e a
    concentração no Acre.
-3. **Públicos "Pix gerado sem compra 7d" e "Cartão recusado sem compra 7d":** a regra está certa na Meta
-   (eventos `PixGerado` e `CartaoRecusado`, menos compradores), mas a tela de edição mostra "Selecione o
-   evento" até o primeiro evento real chegar. Não salvar esses dois pela tela antes disso. Depois do
-   primeiro Pix gerado e do primeiro cartão recusado de verdade: conferir que chegaram à Meta e que a
-   tela mostra o evento. Em 02/12 ainda não tinha chegado nenhum dos dois de verdade: os `PixGerado` do
-   painel são todos de visitantes de teste (somem da Visão geral, que deixa os testes de fora), e não há
-   nenhum `CartaoRecusado`.
+3. **Público "Cartão recusado sem compra 7d":** a regra está certa na Meta (evento `CartaoRecusado`,
+   menos compradores), mas a tela de edição mostra "Selecione o evento" até o primeiro evento real
+   chegar. Não salvar esse público pela tela antes disso. Depois do primeiro cartão recusado de verdade:
+   conferir que chegou à Meta e que a tela mostra o evento. O "Pix gerado sem compra 7d" já está
+   conferido: o primeiro Pix gerado real (02/12, 12:41) chegou à Meta e a tela passou a mostrar `PixGerado`.
 4. **Público "VSL até o botão sem cadastro 30d"** (antes "VSL 75%"): passou a usar `VSLCTAUnlock`,
    porque a Meta descarta o parâmetro `percent`. Conferir se está enchendo, junto com "Visitantes VSL 30d"
    (em 01/12, os 7 públicos ainda mostravam 20, o mínimo da Meta).
