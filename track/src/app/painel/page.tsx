@@ -208,7 +208,8 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
 								rows: d.eventsByType.map(e => ({ evento: e.label, qtd: formatInt(e.value) })),
 							}}
 						>
-							<RankedBars items={d.eventsByType} color="var(--viz-1)" />
+							{/* Até 20 tipos: com 12, os raros (Purchase, PixGerado...) ficavam de fora. */}
+							<RankedBars items={d.eventsByType} color="var(--viz-1)" max={20} />
 						</ChartCard>
 					</div>
 
