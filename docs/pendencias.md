@@ -21,10 +21,12 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 4. **Público "VSL até o botão sem cadastro 30d"** (antes "VSL 75%"): passou a usar `VSLCTAUnlock`,
    porque a Meta descarta o parâmetro `percent`. Conferir se está enchendo, junto com "Visitantes VSL 30d"
    (em 01/12, os 7 públicos ainda mostravam 20, o mínimo da Meta).
-5. **Barra fina do banner x contagem de visitas:** desde 01/12, os visitantes no painel ÷ cliques no link
-   caíram cerca de ⅓ (de 37%, 28% e 29% em 28 a 30/11 para 18%, 22% e 20% em 01 a 03/12), e as visitas na Meta
-   ÷ cliques caíram de ~30% para ~16%. O aceite entre quem escolhe ficou igual (77% x 78%), então o mais
-   provável é que mais gente ignore a barra (quem ignora não é contado). Prévia de alternativas em andamento.
+5. **Cartão completo de volta na VSL x contagem de visitas:** com a barra fina (01 a 04/12), os visitantes no
+   painel ÷ cliques no link caíram cerca de ⅓ (de 37%, 28% e 29% em 28 a 30/11 para 18%, 22% e 20% em 01 a
+   03/12), e as visitas na Meta ÷ cliques caíram de ~30% para ~16%, com o aceite de quem escolhe igual (77% x
+   78%). Decidido em 04/12: voltar ao cartão completo, que aparece junto com a página. Uns 3 dias depois de
+   entrar no ar, conferir se as visitas por clique voltaram perto de ~31% e se a taxa de play (~47–50%) se
+   manteve.
 6. **Custo por venda para empatar:** cada venda do Básico deixa R$ 135 líquidos, menos R$ 67,50 de comissão
    do afiliado, ou seja, R$ 67,50 (cerca de R$ 59 com o imposto da Meta). Em 04/12 o custo por venda era
    R$ 141 na campanha de 02/12 e R$ 185 na CA #002 desde 28/11.
