@@ -1,17 +1,18 @@
 # Pendências
 
-Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 02/12/2026.
+Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 04/12/2026.
 Itens de servidor e infraestrutura ficam fora desta lista (são tratados à parte pela equipe).
 Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 
 ## Acompanhar nos próximos dias
 
-1. **Campanha da CA #002:** passou dos R$ 210 em 01/12, sem cadastro atribuído na Meta e com 1 venda real no
-   painel (28/11, que a Meta não atribuiu até o fim do prazo). Decidido em 01/12: manter como está, sem pausar o
-   V03 e sem excluir o Acre. O saldo deve acabar por volta de 04 ou 05/12.
-2. **Análise completa da campanha** (resultados x vendas reais, funil, criativos, evento de otimização,
-   públicos): depois de 7 dias completos da CA #002, por volta de 05/12. Incluir V01 x V03 por anúncio e a
-   concentração no Acre.
+1. **Campanha da CA #002:** a de 28/11 foi pausada em 01/12 (R$ 228,94, 1 venda, do V01). A de 02/12 tem
+   público Advantage+ desligado e só celular (Facebook e Instagram). Até 04/12: R$ 141,42 e 1 venda real
+   (02/12, Pix, V01, atribuída pela Meta); gasta menos que os R$ 70/dia; a Meta pôs 93% da verba no V01. As duas
+   vendas da CA #002 vieram do Acre. Decidido: não mexer na campanha até a análise completa.
+2. **Análise completa da campanha de 02/12** (resultados x vendas reais, funil, criativos, evento de
+   otimização, públicos): depois de 7 dias completos, por volta de 08/12. Uma análise parcial foi feita em
+   04/12.
 3. **Público "Cartão recusado sem compra 7d":** a regra está certa na Meta (evento `CartaoRecusado`,
    menos compradores), mas a tela de edição mostra "Selecione o evento" até o primeiro evento real
    chegar. Não salvar esse público pela tela antes disso. Depois do primeiro cartão recusado de verdade:
@@ -20,11 +21,13 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 4. **Público "VSL até o botão sem cadastro 30d"** (antes "VSL 75%"): passou a usar `VSLCTAUnlock`,
    porque a Meta descarta o parâmetro `percent`. Conferir se está enchendo, junto com "Visitantes VSL 30d"
    (em 01/12, os 7 públicos ainda mostravam 20, o mínimo da Meta).
-5. **Visitas por clique, taxa de aceite e plays por clique** depois das mudanças de 01/12 (banner mais rápido às
-   08:31, barra fina à tarde): por volta de 03 ou 04/12, comparar visitas na Meta ÷ cliques no link com 29%
-   (28/11), 33% (29/11) e 27% (30/11), e o aceite com 78% das escolhas.
-6. **Pixel em URL longa na landing** (no ar desde 01/12): por volta de 03 ou 04/12, conferir na Meta, com
-   visitas reais, se os eventos da landing pelo navegador batem com os do servidor. Na simulação bateram.
+5. **Barra fina do banner x contagem de visitas:** desde 01/12, os visitantes no painel ÷ cliques no link
+   caíram cerca de ⅓ (de 37%, 28% e 29% em 28 a 30/11 para 18%, 22% e 20% em 01 a 03/12), e as visitas na Meta
+   ÷ cliques caíram de ~30% para ~16%. O aceite entre quem escolhe ficou igual (77% x 78%), então o mais
+   provável é que mais gente ignore a barra (quem ignora não é contado). Prévia de alternativas em andamento.
+6. **Custo por venda para empatar:** cada venda do Básico deixa R$ 135 líquidos, menos R$ 67,50 de comissão
+   do afiliado, ou seja, R$ 67,50 (cerca de R$ 59 com o imposto da Meta). Em 04/12 o custo por venda era
+   R$ 141 na campanha de 02/12 e R$ 185 na CA #002 desde 28/11.
 
 ## Só se crescer
 
