@@ -50,3 +50,12 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
    são do token sem acesso ao pixel em 28/11 (erro 100/33, até 12:41), já resolvido. Eventos do site não
    têm reenvio. Se as falhas de rede passarem de algumas por semana, ou atingirem `CompleteRegistration` ou
    `InitiateCheckout`: guardar o motivo técnico da falha e tentar de novo uma vez depois de 1 ou 2 s.
+10. **Melhoria opcional: o Pixel perde o evento disparado logo antes de trocar de página.** Provado em
+    laboratório em 04/12 (envios interceptados): o `CTAClick` do botão da VSL não sai pelo Pixel, porque a
+    landing abre antes; `CompleteRegistration` e `InitiateCheckout` também não saem quando o navegador bloqueia
+    a aba nova e o checkout abre na mesma aba (em outra aba, saem). Na Meta, os cadastros dos dois compradores
+    (28/11 e 02/12) chegaram só pelo servidor. O servidor entrega todos (qualidade 9,3 no `CompleteRegistration`),
+    então hoje só falta a cópia de reserva do navegador. Decidido em 04/12: não fazer agora (o ganho é pequeno
+    e atrasa o clique). Fazer se as falhas do item 9 atingirem esses eventos: segurar a troca de página por uns
+    300 a 500 ms no botão da VSL (`vsl/src/components/vsl/vsl-section.tsx`) e no checkout da mesma aba
+    (`submitAndCheckout` em `frontend/app/page.tsx`).
