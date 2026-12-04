@@ -15,10 +15,6 @@
 	--dark: #2c2c2c;
 	--rainbow: linear-gradient(90deg, #26c0ff, #e600c2 20%, #ff4940 40%, #ffa130 60%, #ffc837 80%, #00cc3d);
 
-	/* Celular em pé e baixo: ver o @media logo abaixo. Nas outras telas, sem efeito. */
-	--squeeze: 0rem;
-	--video-max: 22.5rem;
-
 	/* Tokens usados pelos componentes shadcn/ui, apontando para a marca. */
 	--radius: 1.75rem;
 	--background: var(--paper);
@@ -33,20 +29,6 @@
 	--border: var(--line);
 	--input: #dedede;
 	--ring: var(--ink-2);
-}
-
-/* Celular em pé e baixo (ex.: iPhone SE): aperta os espaços e, se preciso, estreita o vídeo, para o play
-   caber na tela acima da barra de cookies. Em svh: não muda quando a barra do navegador recolhe. */
-@media (orientation: portrait) and (width < 40rem) {
-	:root {
-		/* 21.125rem = texto acima do vídeo + meio botão de play + barra + folga; 0.889 = meia altura do vídeo (9:16). */
-		--squeeze: clamp(
-			0rem,
-			calc((21.125rem + min(100vw - 2rem, 22.5rem) * 0.889 - 100svh) * 0.3),
-			0.625rem
-		);
-		--video-max: clamp(12rem, calc((100svh - 19.25rem) * 1.125), 22.5rem);
-	}
 }
 
 @theme inline {

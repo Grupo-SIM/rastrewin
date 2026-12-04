@@ -12,8 +12,5 @@ export const TRACK_URL =
 /** Rota deste site que reemite os cookies do t.js com o prazo inteiro (Safari). Ver lib/persist-cookies.ts. */
 export const TRCK_COOKIES = "/rw/cookies";
 
-/** No celular, o banner de cookies começa como barra fina embaixo, para não cobrir o play do vídeo. */
-export const TRCK_BANNER = "bar";
-
 /** Mesmo stub do cartão "Instalação no site" do painel do track. */
 export const TRCK_STUB = "window.trck=window.trck||function(){(trck.q=trck.q||[]).push(arguments)};";

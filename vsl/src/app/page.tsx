@@ -26,7 +26,7 @@ export default function Home() {
 		<div className="flex min-h-svh flex-col">
 			<div aria-hidden="true" className="h-1 w-full [background:var(--rainbow)]" />
 
-			<main className="landscape-short:grid landscape-short:max-w-4xl landscape-short:grid-cols-[minmax(0,1fr)_auto] landscape-short:grid-rows-[auto_auto_auto_1fr] landscape-short:items-start landscape-short:gap-x-8 landscape-short:pt-4 landscape-short:text-left mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-4 pt-[calc(1.5rem-var(--squeeze))] pb-10 text-center max-[359px]:pt-[calc(1.25rem-var(--squeeze))] sm:pt-10">
+			<main className="landscape-short:grid landscape-short:max-w-4xl landscape-short:grid-cols-[minmax(0,1fr)_auto] landscape-short:grid-rows-[auto_auto_auto_1fr] landscape-short:items-start landscape-short:gap-x-8 landscape-short:pt-4 landscape-short:text-left mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-4 pt-6 pb-10 text-center max-[359px]:pt-5 sm:pt-10">
 				<Image
 					src="/logo-rastrewin.svg"
 					alt="Rastrewin"
@@ -36,10 +36,10 @@ export default function Home() {
 					className="landscape-short:justify-self-start h-8 w-auto sm:h-9"
 				/>
 
-				<h1 className="font-display landscape-short:mt-5 mt-[calc(1.5rem-var(--squeeze))] text-[1.75rem] leading-[1.15] font-extrabold tracking-tight text-balance max-[359px]:mt-[calc(1rem-var(--squeeze)*0.4)] max-[359px]:text-2xl sm:mt-8 sm:text-4xl">
+				<h1 className="font-display landscape-short:mt-5 mt-6 text-[1.75rem] leading-[1.15] font-extrabold tracking-tight text-balance max-[359px]:mt-4 max-[359px]:text-2xl sm:mt-8 sm:text-4xl">
 					{copy.title}
 				</h1>
-				<p className="text-ink-soft mt-[calc(0.75rem-var(--squeeze)*0.4)] text-base text-pretty max-[359px]:text-[0.9375rem] sm:text-lg">
+				<p className="text-ink-soft mt-3 text-base text-pretty max-[359px]:text-[0.9375rem] sm:text-lg">
 					{copy.subtitle}
 				</p>
 
