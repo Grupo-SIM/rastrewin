@@ -5,6 +5,9 @@ import {
 	adAccounts,
 	type AdAccountsView,
 	adAccountsView,
+	affiliateFilter,
+	type AffiliateOption,
+	affiliateOptions,
 	notTest,
 	num,
 	rows,
@@ -27,6 +30,7 @@ export interface UfStat {
 }
 export interface Geo {
 	adAccounts: AdAccountsView;
+	affiliates: AffiliateOption[];
 	period: Period;
 	currency: string;
 	byUf: UfStat[];
@@ -45,10 +49,10 @@ export function getGeo(sp: SearchParams): Promise<Geo> {
 	return withDashboard(sp, async ({ tx, period, currency }) => {
 		const { start: s, end: e } = period;
 		// Modo teste: visitantes de teste ficam fora dos números.
-		// Filtro de conta: pelas UTMs do evento e da venda.
+		// Filtro de conta: pelas UTMs do evento e da venda. Filtro de afiliado: pelo código do evento e da venda.
 		const acc = await adAccounts(tx, sp);
-		const evF = sql`${notTest("events_log.trck_user_id")} and ${acc.filter("events_log")}`;
-		const puF = sql`${notTest("purchases.trck_user_id")} and ${acc.filter("purchases")}`;
+		const evF = sql`${notTest("events_log.trck_user_id")} and ${acc.filter("events_log")} and ${affiliateFilter(sp, "events_log.affiliate_code")}`;
+		const puF = sql`${notTest("purchases.trck_user_id")} and ${acc.filter("purchases")} and ${affiliateFilter(sp, "purchases.affiliate_code")}`;
 		const visitors = await rows<{ uf: string; v: unknown }>(
 			tx,
 			sql`
@@ -119,6 +123,7 @@ export function getGeo(sp: SearchParams): Promise<Geo> {
 
 		return {
 			adAccounts: adAccountsView(acc),
+			affiliates: await affiliateOptions(tx, sp),
 			allCountries,
 			byUf: [...ufs.values()],
 			cities: cities.map(c => ({

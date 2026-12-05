@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { EventsTable } from "@/components/dashboard/events-table";
 import {
 	AdAccountFilter,
+	AffiliateFilter,
 	EventTypesFilter,
 	FiltersBar,
 	FiltersProvider,
@@ -43,6 +44,7 @@ async function EventsContent({ searchParams }: { searchParams: Promise<SearchPar
 			<div className="flex flex-col gap-4">
 				<FiltersBar>
 					<AdAccountFilter options={d.adAccounts.options} />
+					<AffiliateFilter options={d.affiliates} />
 					<EventTypesFilter options={d.eventNames} />
 					<SelectFilter
 						name="envio"

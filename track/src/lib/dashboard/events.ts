@@ -6,6 +6,9 @@ import {
 	adAccounts,
 	type AdAccountsView,
 	adAccountsView,
+	affiliateFilter,
+	type AffiliateOption,
+	affiliateOptions,
 	notTest,
 	num,
 	ownHosts,
@@ -63,6 +66,7 @@ export interface EventRow {
 
 export interface EventsPage {
 	adAccounts: AdAccountsView;
+	affiliates: AffiliateOption[];
 	period: Period;
 	timeZone: string;
 	rows: EventRow[];
@@ -96,6 +100,7 @@ export function getEvents(sp: SearchParams): Promise<EventsPage> {
 		const where = sql.join(
 			[
 				acc.filter("l"),
+				affiliateFilter(sp, "l.affiliate_code"),
 				sql`l.created_at >= ${s} and l.created_at < ${e}`,
 				...(testes ? [] : [notTest("l.trck_user_id")]),
 				...(tipos.length
@@ -122,6 +127,7 @@ export function getEvents(sp: SearchParams): Promise<EventsPage> {
 			[
 				sql`p.status in ${ACTIVE_SALE} and not p.is_renewal`,
 				acc.filter("p"),
+				affiliateFilter(sp, "p.affiliate_code"),
 				sql`coalesce(p.occurred_at, p.created_at) >= ${s} and coalesce(p.occurred_at, p.created_at) < ${e}`,
 				...(testes ? [] : [notTest("p.trck_user_id")]),
 				...(showPurchases ? [] : [sql`false`]),
@@ -193,6 +199,7 @@ export function getEvents(sp: SearchParams): Promise<EventsPage> {
 
 		return {
 			adAccounts: adAccountsView(acc),
+			affiliates: await affiliateOptions(tx, sp),
 			eventNames: names.map(n => n.event_name),
 			filters: { envio, q, testes, tipos },
 			page,
