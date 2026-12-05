@@ -31,7 +31,6 @@ export const FIELD_EVENT_NAMES: Record<FormField, string> = {
 	pix: "chave_pix",
 };
 
-// hasOwnProperty, não Object.hasOwn: Safari antigo do iPhone não tem o segundo.
 const isFormField = (key: string): key is FormField => Object.hasOwn(FIELD_LABELS, key);
 
 export const CHECKOUT_NOT_OPENED =
