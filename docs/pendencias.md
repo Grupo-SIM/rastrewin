@@ -67,7 +67,8 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
 "URL contém `aff=`" encontra esses eventos.
 
 11. **Dados do afiliado B (com o usuário):** falta o link oficial (o código `aff`) e qual é a conta de anúncios B
-    (e C, se houver). Os itens 12 a 14 dependem disso.
+    (e C, se houver). Os itens 12 a 14 dependem disso. A CA #003 (1469253481343384) enxerga o pixel e é
+    candidata, sem confirmação.
 12. **Público por afiliado:** público de site "URL contém `aff=<código>`", de 30 dias, um por afiliado. Criar na
     conta que vai usar a exclusão, sem ligar a nenhum conjunto e só com aprovação.
     - Antes, conferir se essa conta tem acesso ao pixel 2115421989106027.
@@ -85,3 +86,30 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
 15. **Conversão personalizada de teste** `teste aff UTW0r9sz` (1684190266723573, CA #002), criada em 04/12 para
     provar a regra. Nenhuma campanha a usa. Pode ficar como termômetro das visitas do afiliado A ou ser apagada.
     O evento `AffiliateLanding` foi adiado: com a regra por URL funcionando, não é necessário.
+16. **Vínculo do primeiro afiliado para a exclusão entre contas (adiado em 05/12, decisão do usuário).**
+    - Regra pedida: quem chegou primeiro pelo afiliado A fica elegível só na conta A e é excluído da conta B, e o
+      inverso para B.
+    - O público por URL (item 12) põe nos dois públicos quem clicou nos links de A e de B. Com o volume atual,
+      quase ninguém faz isso, então ele basta para começar.
+    - Hoje o TrackSIM só guarda o último clique: um novo `?aff=` troca o cookie `_trck_aff` e o `affiliate_code`
+      do visitante.
+    - Desenho proposto:
+        - vínculo com aceite e código válido, gravado uma vez numa operação única (abas simultâneas: o primeiro
+          vence), em campos novos (migration), separado da comissão e do `_trck_aff`;
+        - validade de 30 dias;
+        - evento `AffiliateAssigned_<apelido>` uma vez por vínculo, pelo Pixel e pela CAPI com o mesmo `event_id`,
+          sem GA4. Os apelidos vêm de uma lista de afiliados com conta própria em Configurações;
+        - públicos de 30 dias, cada conta com o seu, a partir do pixel;
+        - o vínculo aparece na jornada do visitante.
+    - Decisões em aberto:
+        - fonte do código no aceite (recomendado: URL, e o cookie quando a URL não tiver código);
+        - a lista de apelidos.
+    - Riscos:
+        - a mudança no `t.js` pode parar todo o rastreio se quebrar: isolar o código novo e deixar uma chave para
+          desligar;
+        - quem chega por A num aparelho e por B em outro pode ser excluído das duas contas;
+        - a Meta não tira a pessoa do público na revogação; ela sai em até 30 dias.
+    - Implementar quando acontecer qualquer um destes:
+        1. as contas de A e de B rodando juntas com volume relevante;
+        2. visitantes com os dois afiliados aparecendo no painel (filtro de afiliado em Eventos);
+        3. um afiliado reclamando de lead "roubado".
