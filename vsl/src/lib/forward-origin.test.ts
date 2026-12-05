@@ -33,6 +33,25 @@ describe("originParams", () => {
 	it("sem query não há origem", () => {
 		expect(originParams("")).toEqual([]);
 	});
+
+	it("afiliado: código válido vai inteiro, depois das UTMs e do fbclid", () => {
+		expect(originParams("?aff=UTW0r9sz&utm_source=ig&fbclid=F")).toEqual([
+			["utm_source", "ig"],
+			["fbclid", "F"],
+			["aff", "UTW0r9sz"],
+		]);
+		expect(originParams(`?aff=${"a".repeat(40)}`)).toEqual([["aff", "a".repeat(40)]]);
+		expect(originParams("?aff=%20ab_c-1%20")).toEqual([["aff", "ab_c-1"]]);
+	});
+
+	it("afiliado: código fora do formato do track não vai (nem cortado)", () => {
+		for (const bad of ["x", "ab", "a".repeat(41), "a%20b", "ab%2Fc", "ab.c", ""])
+			expect(originParams(`?aff=${bad}`)).toEqual([]);
+	});
+
+	it("só o parâmetro aff conta (ref não é afiliado)", () => {
+		expect(originParams("?ref=UTW0r9sz")).toEqual([]);
+	});
 });
 
 describe("refusedConsent", () => {
@@ -71,6 +90,40 @@ describe("ctaHref", () => {
 		expect(
 			ctaHref("https://rastrewin.com/?utm_source=site", "?utm_source=teste&utm_campaign=c", ""),
 		).toBe("https://rastrewin.com/?utm_source=site&utm_campaign=c");
+	});
+
+	it("leva o afiliado da URL da VSL junto com a origem, com o banner sem resposta ou aceito", () => {
+		const vsl = "?aff=UTW0r9sz&utm_source=ig&fbclid=F";
+		expect(ctaHref("https://rastrewin.com", vsl, "")).toBe(
+			"https://rastrewin.com/?utm_source=ig&fbclid=F&aff=UTW0r9sz",
+		);
+		expect(ctaHref("https://rastrewin.com", vsl, consentCookie(true))).toBe(
+			"https://rastrewin.com/?utm_source=ig&fbclid=F&aff=UTW0r9sz",
+		);
+		expect(ctaHref("https://rastrewin.com", "?aff=UTW0r9sz", "")).toBe(
+			"https://rastrewin.com/?aff=UTW0r9sz",
+		);
+	});
+
+	it("afiliado: recusa no banner manda o destino puro", () => {
+		expect(ctaHref("https://rastrewin.com", "?aff=UTW0r9sz&utm_source=ig", consentCookie(false))).toBe(
+			"https://rastrewin.com",
+		);
+	});
+
+	it("afiliado: não troca um aff que o destino já tem, e código inválido não vai", () => {
+		expect(ctaHref("https://rastrewin.com/?aff=OUTRO1", "?aff=UTW0r9sz", "")).toBe(
+			"https://rastrewin.com/?aff=OUTRO1",
+		);
+		expect(ctaHref("https://rastrewin.com", "?aff=a%20b&utm_source=ig", "")).toBe(
+			"https://rastrewin.com/?utm_source=ig",
+		);
+	});
+
+	it("afiliado: o cookie _trck_aff não é lido (só a URL da VSL conta)", () => {
+		expect(ctaHref("https://rastrewin.com", "?utm_source=ig", "_trck_aff=UTW0r9sz")).toBe(
+			"https://rastrewin.com/?utm_source=ig",
+		);
 	});
 
 	it("sem origem na VSL ou destino inválido: destino como está", () => {

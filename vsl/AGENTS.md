@@ -2,7 +2,7 @@
 
 Página de VSL (título, subtítulo, vídeo vertical do Vimeo, botão com delay e rodapé) que antecede
 https://rastrewin.com. Fica em **vsl.rastrewin.com**. Conteúdo **estático**: sem backend e sem banco (a única rota é `/rw/cookies`, abaixo). A única coleta é
-o script do track (`t.js`, ver `src/config/track.ts`), que mostra o banner de consentimento (LGPD) e, **só depois do aceite**, registra o visitante, a origem do anúncio e o PageView (única exceção: o cookie necessário `_trck_aff`, que o `t.js` grava em `.rastrewin.com` mesmo sem aceite ao abrir a VSL com `?aff=CODIGO`, com só o código do afiliado, 30 dias, para pagar a comissão; o botão continua com link limpo para `rastrewin.com`, onde o frontend lê o cookie), e o
+o script do track (`t.js`, ver `src/config/track.ts`), que mostra o banner de consentimento (LGPD) e, **só depois do aceite**, registra o visitante, a origem do anúncio e o PageView (única exceção: o cookie necessário `_trck_aff`, que o `t.js` grava em `.rastrewin.com` mesmo sem aceite ao abrir a VSL com `?aff=CODIGO`, com só o código do afiliado, 30 dias, para pagar a comissão; o botão também leva `aff` na URL para `rastrewin.com`, abaixo), e o
 progresso do vídeo que o player manda ao track pelo comando `trck('video')` (`src/lib/video-tracking.ts`: no play, a cada
 15 s tocando, na pausa, no fim e ao sair da página). Esse progresso detalhado vai só para a aba Vídeos do painel, nunca à
 Meta ou ao GA4; à Meta vão só os marcos do `VSLProgress` (abaixo). A medição nunca pode afetar o player nem o botão: o envio fica em `try/catch`, e a regra de liberar o botão é separada.
@@ -17,8 +17,8 @@ próprio site. Os dois arquivos são **idênticos** aos do `frontend` (o teste c
 Eventos da Meta (`src/lib/meta-events.ts`, pelo `trck('track')`, só depois do aceite e só para a Meta): `VSLStart` (1º
 play, ou o aceite do banner com o vídeo já tocando), `VSLProgress` (`percent` 25, 50, 75 e 95 da duração, pelo tempo REALMENTE assistido: pulos e repetições não contam;
 um de cada por carregamento da página; nada sem a duração conhecida), `VSLCTAUnlock` (botão liberado por ter assistido, com `reason` `watched` ou `ended`; botão lembrado de visita anterior
-não conta), `VSLError` (botão liberado porque o vídeo falhou ou não carregou em 15 s: nome próprio porque a Meta descarta o `reason`) e `CTAClick` (`page_type: "vsl"`). O botão leva as UTMs e o `fbclid` da visita (inteiro ou nada: cortado, a Meta não o reconhece) para a landing só na URL, sem
-gravar nada, e não leva com recusa no banner (`src/lib/forward-origin.ts`). Não remova a query do link: é ela que
+não conta), `VSLError` (botão liberado porque o vídeo falhou ou não carregou em 15 s: nome próprio porque a Meta descarta o `reason`) e `CTAClick` (`page_type: "vsl"`). O botão leva as UTMs, o `fbclid` da visita (inteiro ou nada: cortado, a Meta não o reconhece) e o `aff` (só da URL da VSL, nunca do cookie, e só no formato `^[A-Za-z0-9_-]{3,40}$`) para a landing só na URL, sem
+gravar nada, e não leva com recusa no banner (`src/lib/forward-origin.ts`). Com o `aff` na URL, os eventos da landing de quem só aceita o banner lá também vão à Meta com o afiliado na URL (público "URL contém `aff=CODIGO`"). Não remova a query do link: é ela que
 preserva a origem do anúncio de quem só aceita o banner na landing. Regras completas em `docs/business-rules.md`.
 
 ## Stack

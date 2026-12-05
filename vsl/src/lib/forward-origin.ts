@@ -1,12 +1,16 @@
 /*
  * Origem do anúncio no link do botão (VSL → rastrewin.com).
- * A VSL não grava nada: só repassa, na URL do botão, as UTMs e o fbclid com que a pessoa chegou.
+ * A VSL não grava nada: só repassa, na URL do botão, as UTMs, o fbclid e o código do afiliado (`aff`)
+ * com que a pessoa chegou.
  * O t.js da landing lê a URL só DEPOIS do aceite no banner (antes, não grava nem envia nada),
  * então quem não respondeu o banner na VSL e aceita na landing não perde a origem.
+ * O `aff` na URL da landing faz os eventos dela (Pixel e CAPI) levarem o afiliado na URL, que é o que
+ * os públicos por afiliado na Meta usam ("URL contém aff=CODIGO"). Vem só da URL da VSL, nunca do
+ * cookie `_trck_aff`, para não passar o código de um clique antigo como se fosse deste.
  * LGPD: quem recusou o banner (cookie necessário _trck_consent com m: false) não leva a origem adiante.
  */
 
-/** UTMs e o clique da Meta. Nenhum outro parâmetro da URL é repassado. */
+/** UTMs, o clique da Meta e o afiliado. Nenhum outro parâmetro da URL é repassado. */
 export const ORIGIN_KEYS = [
 	"utm_source",
 	"utm_medium",
@@ -14,7 +18,11 @@ export const ORIGIN_KEYS = [
 	"utm_term",
 	"utm_content",
 	"fbclid",
+	"aff",
 ] as const;
+
+/** Mesmo formato que o t.js e o track aceitam para o código do afiliado; outro valor não vai. */
+const AFF_RE = /^[A-Za-z0-9_-]{3,40}$/;
 
 /** Mesmo limite que o t.js aplica às UTMs guardadas. */
 const MAX_VALUE = 300;
@@ -24,14 +32,18 @@ const MAX_VALUE = 300;
  */
 const MAX_FBCLID = 480;
 
-/** Parâmetros de origem presentes na query da VSL (só os de ORIGIN_KEYS, não vazios; UTMs cortadas em 300 caracteres). */
+/**
+ * Parâmetros de origem presentes na query da VSL (só os de ORIGIN_KEYS, não vazios; UTMs cortadas em
+ * 300 caracteres; `aff` só no formato válido, nunca cortado).
+ */
 export function originParams(search: string): [string, string][] {
 	const query = new URLSearchParams(search);
 	const out: [string, string][] = [];
 	for (const key of ORIGIN_KEYS) {
 		const value = query.get(key)?.trim();
 		if (!value || (key === "fbclid" && value.length > MAX_FBCLID)) continue;
-		out.push([key, key === "fbclid" ? value : value.slice(0, MAX_VALUE)]);
+		if (key === "aff" && !AFF_RE.test(value)) continue;
+		out.push([key, key === "fbclid" || key === "aff" ? value : value.slice(0, MAX_VALUE)]);
 	}
 	return out;
 }

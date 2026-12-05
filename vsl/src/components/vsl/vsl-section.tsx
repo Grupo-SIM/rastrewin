@@ -24,7 +24,7 @@ export function VslSection({ videoId, unlockAtSeconds, title, ctaLabel, destinat
 		if (readUnlocked(videoId)) setUnlocked(true);
 	}, [videoId]);
 
-	// Botão: na interação, o link ganha a origem do anúncio (UTMs e fbclid, nunca com recusa no banner)
+	// Botão: na interação, o link ganha a origem do anúncio (UTMs, fbclid e aff, nunca com recusa no banner)
 	// e o clique vira CTAClick para a Meta. Ouvinte delegado: o link continua um <a> comum.
 	useEffect(() => {
 		let lastClickAt = 0;
