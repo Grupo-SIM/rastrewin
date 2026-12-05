@@ -71,7 +71,6 @@ async function RevenueContent({ searchParams }: { searchParams: Promise<SearchPa
 							label: f.label,
 							value: f.key,
 						}))}
-						width="w-[14rem]"
 					/>
 					<AffiliateFilter options={d.affiliates} />
 					<SearchFilter

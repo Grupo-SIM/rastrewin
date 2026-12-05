@@ -42,7 +42,7 @@ async function EventsContent({ searchParams }: { searchParams: Promise<SearchPar
 	return (
 		<FiltersProvider>
 			<div className="flex flex-col gap-4">
-				<FiltersBar>
+				<FiltersBar end={<ShowTestsFilter />}>
 					<AdAccountFilter options={d.adAccounts.options} />
 					<AffiliateFilter options={d.affiliates} />
 					<EventTypesFilter options={d.eventNames} />
@@ -56,7 +56,6 @@ async function EventsContent({ searchParams }: { searchParams: Promise<SearchPar
 						}))}
 					/>
 					<SearchFilter placeholder="Visitante, campanha, origem ou venda" />
-					<ShowTestsFilter />
 				</FiltersBar>
 				<PendingArea>
 					<GlassCard>

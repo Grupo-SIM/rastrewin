@@ -69,7 +69,6 @@ async function VideosContent({ searchParams }: { searchParams: Promise<SearchPar
 							name="video"
 							label="Vídeo"
 							allLabel={`${label(d.videos[0])} (mais plays)`}
-							width="w-[16rem]"
 							options={d.videos.slice(1).map(x => ({ label: label(x), value: x.videoId }))}
 						/>
 					)}

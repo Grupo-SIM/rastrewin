@@ -41,7 +41,10 @@ import { DEFAULT_PRESET, MAX_CUSTOM_DAYS, PRESETS, resolvePeriod } from "@/lib/d
 import { cn } from "@/lib/utils";
 
 /*
- * Filtros do painel: UMA linha acima de tudo o que eles afetam; estado na URL (link compartilhável).
+ * Filtros do painel: acima de tudo o que eles afetam; estado na URL (link compartilhável).
+ * Layout pela largura da própria barra (container query): larga = tudo numa linha, as caixas dividem a
+ * largura; estreita (celular, tablet) = grade de 2 colunas iguais, e a última caixa de um número ímpar
+ * ocupa a linha inteira. Toda caixa da barra usa `box` e tem 40 px de altura.
  * Ao trocar, o conteúdo antigo fica na tela com opacidade reduzida até o novo chegar (sem piscar).
  */
 
@@ -90,12 +93,23 @@ export function PendingArea({ children, className }: { children: ReactNode; clas
 	);
 }
 
-export function FiltersBar({ children }: { children?: ReactNode }) {
+/**
+ * Barra de filtros. `end` (ex.: a chave "Mostrar testes") não é caixa: fica no fim da linha só quando
+ * sobra largura (6xl); antes disso, numa linha própria abaixo das caixas, para não apertá-las.
+ */
+export function FiltersBar({ children, end }: { children?: ReactNode; end?: ReactNode }) {
 	return (
-		<div className="flex flex-col gap-2">
-			<div role="search" aria-label="Filtros" className="flex flex-wrap items-center gap-2">
-				<PeriodFilter />
-				{children}
+		<div className="@container flex flex-col gap-2">
+			<div
+				role="search"
+				aria-label="Filtros"
+				className="flex flex-col gap-2 @6xl:flex-row @6xl:items-center"
+			>
+				<div className="grid grid-cols-2 gap-2 @4xl:flex @4xl:min-w-0 @4xl:flex-1 @4xl:items-center [&>*:last-child:nth-child(odd)]:col-span-2">
+					<PeriodFilter />
+					{children}
+				</div>
+				{end}
 			</div>
 			<ClippedPeriodNote />
 		</div>
@@ -121,7 +135,17 @@ function ClippedPeriodNote() {
 	);
 }
 
-const trigger = "h-10 min-w-0 bg-card/60";
+// data-[size=default]:h-10 vence o h-8 padrão do SelectTrigger (o seletor de atributo ganha do h-10 sozinho):
+// todas as caixas da barra ficam com 40 px, como a busca, as datas e "Aplicar". Texto comprido: reticências.
+/**
+ * Caixa da barra: célula da grade na tela estreita. Na larga, parte da largura do próprio texto, divide a
+ * sobra com as outras e para em 14rem (com poucas caixas, elas não esticam pela tela toda).
+ */
+const box = "w-full min-w-0 @4xl:w-auto @4xl:min-w-24 @4xl:flex-auto @4xl:max-w-56";
+const trigger = cn(
+	box,
+	"bg-card/60 h-10 data-[size=default]:h-10 *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate",
+);
 
 export function PeriodFilter() {
 	const params = useSearchParams();
@@ -168,7 +192,7 @@ function PeriodSelect({
 					setParams({ ate: null, de: null, periodo: v });
 				}}
 			>
-				<SelectTrigger aria-label="Período" className={cn(trigger, "w-[11.5rem]")}>
+				<SelectTrigger aria-label="Período" className={trigger}>
 					<CalendarIcon className="text-muted-foreground size-4" />
 					<SelectValue />
 				</SelectTrigger>
@@ -182,8 +206,9 @@ function PeriodSelect({
 				</SelectContent>
 			</Select>
 			{custom && (
+				// `contents`: as datas e "Aplicar" viram caixas da própria barra (grade ou linha).
 				<form
-					className="flex flex-wrap items-center gap-2"
+					className="contents"
 					onSubmit={e => {
 						e.preventDefault();
 						if (de && ate && de <= ate) setParams({ ate, de, periodo: "custom" });
@@ -195,21 +220,22 @@ function PeriodSelect({
 						value={de}
 						max={ate || undefined}
 						onChange={e => setDe(e.target.value)}
-						className="h-10 w-[9.5rem]"
+						className={cn(box, "h-10")}
 					/>
-					<span className="text-muted-foreground text-sm">até</span>
+					{/* Na grade do celular as datas ficam lado a lado, sem o "até". */}
+					<span className="text-muted-foreground hidden text-sm @4xl:inline">até</span>
 					<Input
 						type="date"
 						aria-label="Até"
 						value={ate}
 						min={de || undefined}
 						onChange={e => setAte(e.target.value)}
-						className="h-10 w-[9.5rem]"
+						className={cn(box, "h-10")}
 					/>
 					<Button
 						type="submit"
 						variant="outline"
-						className="h-10"
+						className="h-10 w-full @4xl:w-auto"
 						disabled={!de || !ate || de > ate}
 					>
 						Aplicar
@@ -225,13 +251,11 @@ export function SelectFilter({
 	label,
 	options,
 	allLabel,
-	width = "w-[11rem]",
 }: {
 	name: string;
 	label: string;
 	options: { value: string; label: string }[];
 	allLabel?: string;
-	width?: string;
 }) {
 	const { setParams } = useFilters();
 	const params = useSearchParams();
@@ -241,7 +265,7 @@ export function SelectFilter({
 			value={params.get(name) || ALL}
 			onValueChange={v => setParams({ [name]: v === ALL ? null : v })}
 		>
-			<SelectTrigger aria-label={label} className={cn(trigger, width)}>
+			<SelectTrigger aria-label={label} className={trigger}>
 				<SelectValue />
 			</SelectTrigger>
 			<SelectContent>
@@ -270,7 +294,7 @@ export function AffiliateFilter({ options }: { options: { code: string; name: st
 			value={params.get("afiliado") || ALL}
 			onValueChange={v => setParams({ afiliado: v === ALL ? null : v })}
 		>
-			<SelectTrigger aria-label="Afiliado" className={cn(trigger, "w-[13rem] max-w-full")}>
+			<SelectTrigger aria-label="Afiliado" className={trigger}>
 				<SelectValue />
 			</SelectTrigger>
 			<SelectContent>
@@ -300,7 +324,6 @@ export function AffiliateFilter({ options }: { options: { code: string; name: st
  * situação ao lado quando há (desligada no painel, desativada na Meta), e "Sem conta identificada"
  * (`withNone`; Campanhas não a tem). Com menos de 2 contas não aparece. Valor que o menu não tem
  * (ex.: conta desligada, ao chegar em Campanhas) mostra "Todas as contas", que é o que a página usa.
- * No celular divide a linha com o período.
  */
 export function AdAccountFilter({
 	options,
@@ -319,14 +342,7 @@ export function AdAccountFilter({
 			value={known && current ? current : ALL}
 			onValueChange={v => setParams({ conta: v === ALL ? null : v })}
 		>
-			<SelectTrigger
-				aria-label="Conta de anúncios"
-				className={cn(
-					trigger,
-					// Nome comprido (ou a coluna estreita do celular) termina em reticências.
-					"min-w-[8.25rem] flex-1 *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate sm:w-[13rem] sm:flex-none",
-				)}
-			>
+			<SelectTrigger aria-label="Conta de anúncios" className={trigger}>
 				<SelectValue />
 			</SelectTrigger>
 			<SelectContent>
@@ -391,7 +407,7 @@ export function EventTypesFilter({ options }: { options: string[] }) {
 				aria-label={`Tipo de evento: ${applied.length ? applied.join(", ") : "todos"}`}
 				className={cn(
 					trigger,
-					"border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 flex w-[13rem] items-center justify-between gap-1.5 rounded-lg border py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-3",
+					"border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 flex items-center justify-between gap-1.5 rounded-lg border py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-3",
 				)}
 			>
 				<span className="truncate">{label}</span>
@@ -440,8 +456,8 @@ export function ShowTestsFilter() {
 	const { setParams } = useFilters();
 	const show = useSearchParams().get("testes") !== "ocultar";
 	return (
-		// No celular fica numa linha própria (não aperta a busca); em tela larga, no fim da linha.
-		<div className="flex h-10 basis-full items-center gap-2 px-1 sm:ml-auto sm:basis-auto">
+		// Vai no `end` da FiltersBar: no fim da linha quando sobra largura; senão, numa linha própria.
+		<div className="flex h-10 shrink-0 items-center gap-2 px-1 @6xl:ml-auto">
 			<Switch
 				id="mostrar-testes"
 				checked={show}
@@ -472,7 +488,7 @@ function SearchInput({ initial, placeholder }: { initial: string; placeholder: s
 		setParams({ q: value.trim() || null });
 	}
 	return (
-		<form onSubmit={submit} className="relative min-w-[12rem] flex-1 sm:max-w-xs">
+		<form onSubmit={submit} className={cn(box, "relative @4xl:max-w-xs @4xl:flex-[2_1_auto]")}>
 			<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
 			<Input
 				type="search"
