@@ -5,7 +5,13 @@ import { SiteIcon } from "@/components/SiteIcon";
 import { api, fmtRemaining } from "@/lib/api";
 import { funnelEvent, useFunnelTracking } from "@/lib/funnel";
 import { isValidCpf, maskCpf, maskPhone } from "@/lib/mask";
-import { CHECKOUT_NOT_OPENED, signupErrorMessage } from "@/lib/signup-error";
+import {
+	CHECKOUT_NOT_OPENED,
+	FIELD_EVENT_NAMES,
+	type FormField,
+	signupErrorMessage,
+	signupErrorReason,
+} from "@/lib/signup-error";
 import { SITES as ALL_SITES } from "@/lib/sites";
 import { readTracking, trck, withTracking } from "@/lib/track";
 
@@ -104,6 +110,10 @@ export default function Landing() {
 	useFunnelTracking(PLAN_IDS);
 	// RegistrationStart: uma vez por tentativa de cadastro (volta a valer depois de um envio com erro).
 	const registrationStarted = useRef(false);
+	// FormFieldFocus: uma vez por campo nesta visita à página.
+	const focusedFields = useRef(new Set<FormField>());
+	// Último aviso de campo inválido do navegador (um FormError por clique em enviar).
+	const lastInvalidAt = useRef(0);
 
 	useEffect(() => {
 		setDemoEnd(Date.now() + DEMO_MS);
@@ -125,12 +135,43 @@ export default function Landing() {
 		const raw = e.target.value;
 		const v = k === "cpf" ? maskCpf(raw) : k === "phone" ? maskPhone(raw) : raw;
 		if (k === "cpf") setCpfErr("");
+		setF({ ...f, [k]: v });
+	};
+	// Toque da pessoa num campo. É o que abre a tentativa (RegistrationStart): mudança de valor não
+	// serve, porque o preenchimento automático do navegador muda os campos sem a pessoa tocar neles.
+	const focusField = (k: FormField) => () => {
+		// Foco que o próprio navegador dá ao primeiro campo inválido depois do clique em enviar: não é toque.
+		if (performance.now() - lastInvalidAt.current < 500) return;
 		if (!registrationStarted.current) {
 			registrationStarted.current = true;
 			funnelEvent("RegistrationStart");
 		}
-		setF({ ...f, [k]: v });
+		if (focusedFields.current.has(k)) return;
+		focusedFields.current.add(k);
+		funnelEvent("FormFieldFocus", { field: FIELD_EVENT_NAMES[k] });
 	};
+	// Envio barrado pelo navegador (campo obrigatório vazio, curto ou fora do formato). O aviso chega
+	// campo a campo, na ordem da tela, no mesmo instante: só o primeiro vira FormError.
+	const invalidField = (k: FormField) => (e: React.FormEvent<HTMLInputElement>) => {
+		const now = performance.now();
+		const first = now - lastInvalidAt.current > 500;
+		lastInvalidAt.current = now;
+		if (!first) return;
+		const v = e.currentTarget.validity;
+		const reason = v.valueMissing
+			? "vazio"
+			: v.tooShort
+				? "curto"
+				: v.typeMismatch
+					? "formato"
+					: "invalido";
+		funnelEvent("FormError", { field: FIELD_EVENT_NAMES[k], reason });
+	};
+	const fieldEvents = (k: FormField) => ({
+		onChange: set(k),
+		onFocus: focusField(k),
+		onInvalid: invalidField(k),
+	});
 	function start(e: React.FormEvent) {
 		e.preventDefault();
 		if (heroEmail) {
@@ -146,6 +187,7 @@ export default function Landing() {
 		e.preventDefault();
 		if (!isValidCpf(f.cpf)) {
 			registrationStarted.current = false;
+			funnelEvent("FormError", { field: FIELD_EVENT_NAMES.cpf, reason: "cpf_invalido" });
 			return void setCpfErr("CPF inválido.");
 		}
 		setBusy(true);
@@ -190,6 +232,12 @@ export default function Landing() {
 				// E-mail de quem já é cliente: dados e plano só mudam com login. Sem cadastro novo, sem checkout.
 				checkoutTab?.close();
 				registrationStarted.current = false;
+				funnelEvent(
+					"FormError",
+					user.loginRequired
+						? { field: FIELD_EVENT_NAMES.email, reason: "email_cadastrado" }
+						: { reason: "checkout_nao_abriu" },
+				);
 				setErr(
 					"Este e-mail já tem cadastro. Entre na sua conta para renovar a assinatura ou trocar de plano.",
 				);
@@ -212,6 +260,7 @@ export default function Landing() {
 				// Link de checkout inválido: o checkout não abre e não há InitiateCheckout.
 				checkoutTab?.close();
 				registrationStarted.current = false;
+				funnelEvent("FormError", { reason: "checkout_nao_abriu" });
 				setErr(CHECKOUT_NOT_OPENED);
 				return;
 			}
@@ -224,6 +273,7 @@ export default function Landing() {
 			registrationStarted.current = false;
 			// O cliente vê uma mensagem simples; o detalhe técnico fica só no console (suporte).
 			console.error("[cadastro]", e);
+			funnelEvent("FormError", signupErrorReason(e));
 			setErr(signupErrorMessage(e));
 		} finally {
 			setBusy(false);
@@ -682,7 +732,7 @@ export default function Landing() {
 								required
 								minLength={2}
 								value={f.name}
-								onChange={set("name")}
+								{...fieldEvents("name")}
 								autoComplete="name"
 							/>
 						</div>
@@ -692,7 +742,7 @@ export default function Landing() {
 								required
 								type="email"
 								value={f.email}
-								onChange={set("email")}
+								{...fieldEvents("email")}
 								autoComplete="email"
 							/>
 						</div>
@@ -704,7 +754,7 @@ export default function Landing() {
 									minLength={14}
 									inputMode="numeric"
 									value={f.cpf}
-									onChange={set("cpf")}
+									{...fieldEvents("cpf")}
 									placeholder="000.000.000-00"
 								/>
 								{cpfErr && (
@@ -720,7 +770,7 @@ export default function Landing() {
 									minLength={14}
 									type="tel"
 									value={f.phone}
-									onChange={set("phone")}
+									{...fieldEvents("phone")}
 									placeholder="(11) 99999-9999"
 									autoComplete="tel-national"
 								/>
@@ -737,7 +787,7 @@ export default function Landing() {
 								required
 								minLength={3}
 								value={f.pix}
-								onChange={set("pix")}
+								{...fieldEvents("pix")}
 								placeholder="CPF, e-mail, telefone ou chave aleatória"
 							/>
 						</div>
@@ -746,7 +796,7 @@ export default function Landing() {
 							<input
 								required
 								value={f.city}
-								onChange={set("city")}
+								{...fieldEvents("city")}
 								autoComplete="address-level2"
 							/>
 						</div>
