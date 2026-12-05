@@ -1,6 +1,6 @@
 # Pendências
 
-Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 04/12/2026.
+Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 05/12/2026.
 Itens de servidor e infraestrutura ficam fora desta lista (são tratados à parte pela equipe).
 Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 
@@ -59,3 +59,29 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
     e atrasa o clique). Fazer se as falhas do item 9 atingirem esses eventos: segurar a troca de página por uns
     300 a 500 ms no botão da VSL (`vsl/src/components/vsl/vsl-section.tsx`) e no checkout da mesma aba
     (`submitAndCheckout` em `frontend/app/page.tsx`).
+
+## Afiliados em contas separadas (plano 0010)
+
+Contexto e provas em [`plans/0010-afiliado-na-url-da-landing.md`](../plans/0010-afiliado-na-url-da-landing.md).
+O repasse do `aff` no botão da VSL está publicado e conferido com visitantes reais (05/12). Na Meta, a regra
+"URL contém `aff=`" encontra esses eventos.
+
+11. **Dados do afiliado B (com o usuário):** falta o link oficial (o código `aff`) e qual é a conta de anúncios B
+    (e C, se houver). Os itens 12 a 14 dependem disso.
+12. **Público por afiliado:** público de site "URL contém `aff=<código>`", de 30 dias, um por afiliado. Criar na
+    conta que vai usar a exclusão, sem ligar a nenhum conjunto e só com aprovação.
+    - Antes, conferir se essa conta tem acesso ao pixel 2115421989106027.
+    - Conferir também se nenhum código é o começo de outro: a regra "contém" ignora maiúsculas.
+13. **Exclusão na conta B:** excluir o público do afiliado A nos conjuntos da conta B. Só com aprovação.
+14. **Proposta de divisão das contas por região:**
+    - Grupos de estados sem repetição, um por conta. O Acre fica inteiro numa conta só: de 27/11 a 04/12
+      teve 38 de 98 visitantes, as 2 vendas e o CPM mais barato.
+    - Exclusão de quem viu os vídeos ou interagiu com os anúncios das outras contas, se cada conta usar
+      vídeos próprios.
+    - Teste A/B contra uma conta só com a mesma verba, porque contas do mesmo anunciante se sobrepõem no
+      leilão.
+    - Os dados de região da CA #002 e da aba Geo já foram levantados. A montagem pode ser pelo usuário, ou
+      por nós, pausada e só com aprovação.
+15. **Conversão personalizada de teste** `teste aff UTW0r9sz` (1684190266723573, CA #002), criada em 04/12 para
+    provar a regra. Nenhuma campanha a usa. Pode ficar como termômetro das visitas do afiliado A ou ser apagada.
+    O evento `AffiliateLanding` foi adiado: com a regra por URL funcionando, não é necessário.
