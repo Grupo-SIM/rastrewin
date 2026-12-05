@@ -554,6 +554,11 @@ function ItemRow({ item, newOrigin, j }: { item: JourneyItem; newOrigin: boolean
 				<summary className="hover:bg-muted/40 -mx-2 flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5">
 					{time}
 					<span className="font-medium">{item.name}</span>
+					{item.detail && (
+						<span className="bg-muted/60 max-w-full truncate rounded px-1.5 py-0.5 font-mono text-xs">
+							{item.detail}
+						</span>
+					)}
 					{item.url && (
 						<span className="text-muted-foreground min-w-0 truncate text-xs">
 							{pageKey(item.url)}

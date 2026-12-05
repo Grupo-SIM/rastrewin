@@ -52,6 +52,41 @@ export function fbcInfo(fbc: string | null | undefined): { clickedAt: string; fb
 	return { clickedAt: new Date(ms).toISOString(), fbclid: m[2] };
 }
 
+/** Campos de comércio do custom_data: valor e produto já aparecem na linha (ou não ajudam a lê-la). */
+const DETAIL_SKIP = new Set([
+	"content_ids",
+	"content_name",
+	"content_type",
+	"contents",
+	"currency",
+	"num_items",
+	"order_id",
+	"value",
+]);
+/** Ordem dos parâmetros no resumo: campo e motivo do formulário primeiro, depois os do funil. */
+const DETAIL_ORDER = ["field", "reason", "button", "section", "plan", "percent"];
+const detailRank = (key: string) => {
+	const i = DETAIL_ORDER.indexOf(key);
+	return i === -1 ? DETAIL_ORDER.length : i;
+};
+
+/**
+ * Parâmetros do evento (custom_data enviado à Meta) → resumo curto ao lado do nome na linha do
+ * tempo: "cpf", "chave_pix · vazio", "comecar_hero · hero", "50%". null sem parâmetro para mostrar.
+ */
+export function eventDetail(customData: unknown): string | null {
+	if (!customData || typeof customData !== "object" || Array.isArray(customData)) return null;
+	const parts = Object.entries(customData as Record<string, unknown>)
+		.filter(
+			([k, v]) =>
+				!DETAIL_SKIP.has(k) &&
+				((typeof v === "string" && v.trim() !== "") || (typeof v === "number" && Number.isFinite(v))),
+		)
+		.sort(([a], [b]) => detailRank(a) - detailRank(b) || (a < b ? -1 : a > b ? 1 : 0))
+		.map(([k, v]) => (k === "percent" ? `${v}%` : String(v).trim()));
+	return parts.length ? parts.join(" · ").slice(0, 120) : null;
+}
+
 /** Eventos de venda do SimIntPay → texto da linha do tempo. */
 const SALE_EVENT_LABEL: Record<string, string> = {
 	card_declined: "Cartão recusado",

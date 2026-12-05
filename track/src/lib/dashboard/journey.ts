@@ -6,7 +6,7 @@ import { type ReferrerSource, referrerSource } from "@/lib/tracking/referrer";
 import { TRCK_ID } from "@/lib/tracking/schemas";
 import { affiliateNameSql, num, ownHosts, rows, withDashboard } from "./context";
 import { META_STATUS } from "./events";
-import { latestChronological, type Utm } from "./journey-format";
+import { eventDetail, latestChronological, type Utm } from "./journey-format";
 
 /*
  * Jornada do visitante: tudo o que existe sobre um trck_user_id, SEM filtro de período.
@@ -47,6 +47,8 @@ export type JourneyItem =
 			userAgent: string | null;
 			place: string | null;
 			metaStatus: string;
+			/** Parâmetros do evento em poucas palavras ("cpf", "chave_pix · vazio"); some com o envio à Meta (14 dias). */
+			detail: string | null;
 	  }
 	| {
 			kind: "video";
@@ -202,7 +204,7 @@ function loadJourney(id: string, ver: string | null): Promise<Journey> {
       select l.id, l.created_at, l.event_id, l.event_name, l.event_source_url, l.value, l.currency,
              l.utm_source, l.utm_medium, l.utm_campaign, l.utm_term, l.utm_content,
              host(l.ip) as ip, l.user_agent, l.geo_city, l.geo_region, l.geo_country,
-             ${META_STATUS} as meta_status
+             ${META_STATUS} as meta_status, l.payload_meta->'data'->0->'custom_data' as custom_data
       from events_log l where l.trck_user_id = ${id}
       order by l.created_at desc, l.id desc limit ${limit}`,
 		);
@@ -263,6 +265,7 @@ function loadJourney(id: string, ver: string | null): Promise<Journey> {
 				events.map(r => ({
 					at: iso(r.created_at)!,
 					currency: str(r.currency),
+					detail: eventDetail(r.custom_data),
 					eventId: String(r.event_id),
 					ip: str(r.ip),
 					key: `e${r.id}`,

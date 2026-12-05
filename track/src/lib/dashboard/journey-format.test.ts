@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
 	deviceSummary,
+	eventDetail,
 	fbcInfo,
 	formatDayLong,
 	formatTimeSec,
@@ -101,4 +102,32 @@ test("deviceSummary resume navegador, sistema e tipo de aparelho", () => {
 		"Chrome · macOS · computador",
 	);
 	assert.equal(deviceSummary(null), null);
+});
+
+test("eventDetail resume os parâmetros do evento, campo e motivo primeiro", () => {
+	assert.equal(eventDetail({ field: "cpf" }), "cpf");
+	assert.equal(eventDetail({ field: "chave_pix", reason: "vazio" }), "chave_pix · vazio");
+	assert.equal(eventDetail({ reason: "sem_conexao" }), "sem_conexao");
+	assert.equal(eventDetail({ button: "comecar_hero", section: "hero" }), "comecar_hero · hero");
+	assert.equal(eventDetail({ percent: 50 }), "50%");
+	assert.equal(eventDetail({ plan: "pro" }), "pro");
+});
+
+test("eventDetail ignora comércio, vazios e o que não é objeto", () => {
+	assert.equal(
+		eventDetail({
+			content_ids: ["pro"],
+			currency: "BRL",
+			order_id: "x",
+			payment_method: "pix",
+			value: 150,
+		}),
+		"pix",
+	);
+	assert.equal(eventDetail({ content_name: "Planos", value: 150 }), null);
+	assert.equal(eventDetail({ field: " ", reason: Number.NaN }), null);
+	assert.equal(eventDetail(null), null);
+	assert.equal(eventDetail("cpf"), null);
+	assert.equal(eventDetail([{ field: "cpf" }]), null);
+	assert.equal(eventDetail({ a: "x", b: "y" }), "x · y");
 });
