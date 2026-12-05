@@ -158,5 +158,9 @@ Nada é criado nem alterado nas contas. As campanhas atuais ficam como estão: a
       O TEST45969 só funcionou com a aba aberta no canal "Site".
     - Limite: a aba de teste e a estatística por URL do pixel mostram só domínio e caminho, para todos os eventos, inclusive os reais.
       Portanto não provam se a regra de público enxerga o `?aff=`. A prova fica para a etapa 3.
-- [ ] Público por código (etapa 3), com aprovação. Prova pendente: a regra "URL contém `aff=`" encontra os eventos.
+- [x] Prova de que a regra "URL contém `aff=`" encontra os eventos (04/12)
+    - O usuário criou na CA #002 a conversão personalizada 1684190266723573 (`PageView` e URL contém `aff=UTW0r9sz`). Nenhuma campanha a usa.
+    - Primeiro evento às 22:49:52 de Brasília, 7 minutos depois de criada, com tráfego real (o ambiente de teste já estava desligado).
+    - Conclusão: a Meta guarda a query string, e a regra por URL enxerga o código. As telas é que mostram só domínio e caminho.
+- [ ] Público por código (etapa 3), com aprovação, quando a conta que vai usar a exclusão existir
 - [ ] Parte 2: proposta de divisão das contas por região
