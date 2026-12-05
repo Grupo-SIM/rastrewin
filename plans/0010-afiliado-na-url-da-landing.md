@@ -140,6 +140,23 @@ Nada é criado nem alterado nas contas. As campanhas atuais ficam como estão: a
 - [x] Repasse do `aff` no botão da VSL + testes (`vsl/src/lib/forward-origin.ts`)
 - [x] Docs (`vsl/AGENTS.md`, `docs/business-rules.md`)
 - [x] Imagem Docker da VSL construída e rodada localmente (botão conferido nos cenários 1–7 com Playwright, sem tráfego externo)
-- [ ] Homologação local, etapas 1 e 2 (com A; B quando houver o link)
-- [ ] Público por código (etapa 3), com aprovação
+- [x] Homologação local, etapas 1 e 2 com A (04/12). B fica para quando houver o link.
+    - Ambiente: track local descartável, com banco próprio e chaves geradas na hora. O pixel foi cadastrado pelo usuário.
+      VSL e landing rodaram das imagens Docker do commit 735bb6b. O Playwright apontou os domínios reais para essas cópias locais.
+      O Pixel do navegador foi capturado e bloqueado. Tudo foi apagado no fim, inclusive o token.
+    - Etapa 1, os 7 cenários:
+        - Aceite só na landing: o PageView da landing leva `aff=UTW0r9sz` na URL.
+        - Aceite na VSL: VSL e landing levam `aff`.
+        - Recusa: nada é enviado e o link vai puro.
+        - Link sem `aff` ou com `aff` inválido: nada passa adiante.
+        - Recarga: mantém o mesmo código.
+        - `rw_teste=1`: nada vai à Meta.
+        - O `affiliate_code` e o `event_source_url` saíram certos no `events_log`.
+        - A CAPI e o Pixel usaram o mesmo `event_id` e a mesma URL.
+    - Etapa 2: 4 eventos chegaram à aba "Eventos de teste" pelo servidor, com `events_received: 1` e IDs iguais aos do banco.
+      São estes: PageView da landing `b9ac8705…` (aceite só na landing), PageView `fb728d3c…`, CTAClick `7564edab…` e PageView `cb33657c…`.
+      O TEST45969 só funcionou com a aba aberta no canal "Site".
+    - Limite: a aba de teste e a estatística por URL do pixel mostram só domínio e caminho, para todos os eventos, inclusive os reais.
+      Portanto não provam se a regra de público enxerga o `?aff=`. A prova fica para a etapa 3.
+- [ ] Público por código (etapa 3), com aprovação. Prova pendente: a regra "URL contém `aff=`" encontra os eventos.
 - [ ] Parte 2: proposta de divisão das contas por região
