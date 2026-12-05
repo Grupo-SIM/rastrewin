@@ -79,7 +79,7 @@ export function GeneralForm({ general }: { general: GeneralView }) {
 						error={errors.currency}
 					>
 						<Select value={currency} onValueChange={setCurrency}>
-							<SelectTrigger id="currency" className="h-11 w-full">
+							<SelectTrigger id="currency" className="h-11 w-full data-[size=default]:h-11">
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -98,7 +98,7 @@ export function GeneralForm({ general }: { general: GeneralView }) {
 						error={errors.timezone}
 					>
 						<Select value={timezone} onValueChange={setTimezone}>
-							<SelectTrigger id="timezone" className="h-11 w-full">
+							<SelectTrigger id="timezone" className="h-11 w-full data-[size=default]:h-11">
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
