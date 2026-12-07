@@ -110,10 +110,8 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
 
 ## Rastreio sem aviso (plano 0011)
 
-16. **Ligar o modo sem aviso (legítimo interesse):** o código está pronto e o modo está desligado (Configurações ›
-    Privacidade › "Modo de privacidade"). Antes de ligar:
-    - o advogado revisa o [rascunho da política](politica-legitimo-interesse-rascunho.md): base legal, teste de
-      balanceamento, recusa só pelo rodapé (D1) e envio de vendas sem visitante (D2);
-    - os trechos aprovados entram em `frontend/app/privacidade/page.tsx`, com a versão nova;
-    - no mesmo dia, no painel: o modo, a versão do texto igual à da política e os textos do cartão.
-      Depois de ligar: os números do painel antes e depois não são comparáveis (visitas e plays sobem).
+16. **Ligar o modo sem aviso (legítimo interesse):** o advogado aprovou o rascunho da política em 07/12, e a página
+    já está na versão 2 no código (`frontend/app/privacidade/page.tsx`). Falta, no mesmo dia em que a página
+    entrar no ar, no painel (Configurações › Privacidade): o modo, a versão do texto 2 e os textos do cartão do
+    [rascunho](politica-legitimo-interesse-rascunho.md).
+    Depois de ligar, os números do painel antes e depois não são comparáveis (visitas e plays sobem).

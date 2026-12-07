@@ -39,9 +39,10 @@ Este guia é a **base** de conformidade com a LGPD (Lei 13.709/2018) do rastream
 
 - **Onde:** Painel do track › Configurações › Privacidade › "Modo de privacidade". O padrão é "Pedir consentimento
   (aviso)", que é tudo o que está descrito acima. A outra opção é "Sem aviso (legítimo interesse)".
-- **Status:** o código existe, mas o modo está **desligado**. Só ligue depois que o advogado validar a base legal e a
-  política nova. O rascunho está em [docs/politica-legitimo-interesse-rascunho.md](../../docs/politica-legitimo-interesse-rascunho.md).
-  A página da política muda na mesma publicação em que o modo for ligado.
+- **Status:** o advogado aprovou a base legal e a política nova em 07/12/2026
+  ([docs/politica-legitimo-interesse-rascunho.md](../../docs/politica-legitimo-interesse-rascunho.md)), que está na
+  página como versão 2. O modo fica **desligado** até a página entrar no ar; no mesmo dia, ligue-o no painel com a
+  versão do texto 2 e os textos do cartão do rascunho.
 - **O que muda com ele ligado:**
     - não há aviso; o `t.js` rastreia ao carregar a página quem não recusou;
     - a recusa é pelo link "Preferências de cookies" do rodapé, que abre o cartão com "Marketing e medição" ligado;
