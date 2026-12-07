@@ -8,7 +8,7 @@ Progresso:
 - [x] Etapa 1 · histórico de trocas (migration 0019)
 - [x] Etapa 2 · textos do cartão por modo
 - [x] Etapa 3 · troca pelo botão
-- [ ] Etapa 4 · estado público da política
+- [x] Etapa 4 · estado público da política
 - [ ] Etapa 5 · página da política com os dois textos
 - [ ] Etapa 6 · documentação
 - [ ] Etapa 7 · validação local
