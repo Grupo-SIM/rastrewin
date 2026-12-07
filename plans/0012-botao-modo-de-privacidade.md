@@ -9,7 +9,7 @@ Progresso:
 - [x] Etapa 2 · textos do cartão por modo
 - [x] Etapa 3 · troca pelo botão
 - [x] Etapa 4 · estado público da política
-- [ ] Etapa 5 · página da política com os dois textos
+- [x] Etapa 5 · página da política com os dois textos
 - [ ] Etapa 6 · documentação
 - [ ] Etapa 7 · validação local
 
