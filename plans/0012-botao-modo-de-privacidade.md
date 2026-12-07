@@ -1,6 +1,17 @@
 # 0012 · Botão do modo de privacidade (troca automática)
 
-Status: **plano, aguardando aprovação do usuário** (07/12/2026).
+Status: **em andamento**. Aprovado pelo usuário em 07/12/2026 com D1 a D4 recomendados.
+
+Progresso:
+
+- [x] Etapa 0 · mockup aprovado em 07/12
+- [x] Etapa 1 · histórico de trocas (migration 0019)
+- [ ] Etapa 2 · textos do cartão por modo
+- [ ] Etapa 3 · troca pelo botão
+- [ ] Etapa 4 · estado público da política
+- [ ] Etapa 5 · página da política com os dois textos
+- [ ] Etapa 6 · documentação
+- [ ] Etapa 7 · validação local
 
 ## Objetivo
 
@@ -78,7 +89,12 @@ política com "Versões anteriores". Só sigo com a aprovação do usuário.
 - Migration `0019`: tabela `privacy_mode_changes` (id, modo, versão, data, usuário que trocou), com
   `app_private.secure_table`, como as demais. Só o painel grava. A leitura pública só vê modo, versão e data, nunca
   o usuário.
-- Já nasce com as duas versões reais: versão 1, modo com aviso, 20/11/2026; versão 2, modo sem aviso, 07/12/2026.
+- Já nasce com o histórico tirado do próprio banco, sem datas fixas no código:
+    - a versão atual, com o modo atual, datada pela última gravação das configurações (em produção, a troca
+      para o modo sem aviso, versão 2, em 07/12/2026);
+    - as versões anteriores encontradas nas escolhas de cookies, como modo com aviso (antes deste plano o modo
+      sem aviso só existiu na versão atual), datadas pela primeira escolha registrada com cada uma;
+    - quem trocou fica em branco nessas linhas (o painel mostra "—").
 - `scripts/test-rls.ts` passa a cobrir a tabela nova.
 
 ### Etapa 2 · Textos do cartão por modo (track)

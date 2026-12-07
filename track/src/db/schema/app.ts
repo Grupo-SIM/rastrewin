@@ -72,6 +72,29 @@ export const settings = pgTable(
 	],
 );
 
+/**
+ * Histórico das trocas do modo de privacidade (plano 0012). Cada linha é uma versão do texto: o modo que
+ * passou a valer, a versão e desde quando. Prova qual política valia em cada período; não expira.
+ * Sem chave estrangeira para o usuário: o histórico fica mesmo se o login for apagado (o nome fica guardado).
+ */
+export const privacyModeChanges = pgTable(
+	"privacy_mode_changes",
+	{
+		changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+		/** Nome de quem trocou, como estava na hora. Nulo nas versões anteriores ao histórico. */
+		changedByName: text("changed_by_name"),
+		changedByUserId: text("changed_by_user_id"),
+		id: bigserial("id", { mode: "number" }).primaryKey(),
+		/** consent | legitimate_interest */
+		mode: text("mode").notNull(),
+		version: text("version").notNull(),
+	},
+	t => [
+		index("privacy_mode_changes_changed_at_idx").on(t.changedAt),
+		check("privacy_mode_changes_mode_check", sql`${t.mode} in ('consent', 'legitimate_interest')`),
+	],
+);
+
 export const ga4Accounts = pgTable(
 	"ga4_accounts",
 	{

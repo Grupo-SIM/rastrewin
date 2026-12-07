@@ -348,6 +348,44 @@ async function main() {
 		);
 		record("settings tem exatamente 1 linha", settingsRows === 1);
 
+		// ---------------------------------------------------------------- histórico do modo de privacidade (0019)
+		const changesQ = "select count(*) as n from privacy_mode_changes";
+		const changesTotal = Number((await owner.query(changesQ)).rows[0].n);
+		record(
+			"histórico do modo: a migration deixa ao menos a versão atual",
+			changesTotal > 0,
+			`${changesTotal} linha(s)`,
+		);
+		record(
+			"histórico do modo: app_reader SEM sessão vê 0 linhas",
+			(await countAs(app, "app_reader", null, changesQ)) === 0,
+		);
+		record(
+			"histórico do modo: app_reader com sessão válida vê todas",
+			(await countAs(app, "app_reader", validUser, changesQ)) === changesTotal,
+		);
+		// asRole desfaz tudo no fim (ROLLBACK): nenhuma linha de teste fica no histórico.
+		await expectDenied(
+			app,
+			"histórico do modo: app_reader NÃO grava",
+			"app_reader",
+			validUser,
+			"insert into privacy_mode_changes (mode, version) values ('consent', 'teste')",
+		);
+		try {
+			await asRole(app, "app_service", null, () =>
+				app.query("insert into privacy_mode_changes (mode, version) values ('sem_aviso', 'teste')"),
+			);
+			record("histórico do modo: o banco recusa modo desconhecido (CHECK)", false, "o insert passou");
+		} catch (error) {
+			const code = (error as { code?: string }).code;
+			record(
+				"histórico do modo: o banco recusa modo desconhecido (CHECK)",
+				code === "23514",
+				`código ${code}`,
+			);
+		}
+
 		// ---------------------------------------------------------------- níveis de acesso (0014)
 		const defaultRole = await asRole(
 			app,

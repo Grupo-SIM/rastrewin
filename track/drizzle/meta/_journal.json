@@ -133,6 +133,13 @@
 			"tag": "0018_privacy_mode",
 			"version": "7",
 			"when": 1796670221219
+		},
+		{
+			"breakpoints": true,
+			"idx": 19,
+			"tag": "0019_privacy_mode_changes",
+			"version": "7",
+			"when": 1796686016843
 		}
 	],
 	"version": "7"
