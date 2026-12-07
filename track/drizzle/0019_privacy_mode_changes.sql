@@ -26,4 +26,11 @@ GROUP BY r.version;
 INSERT INTO "privacy_mode_changes" ("mode", "version", "changed_at")
 SELECT s.privacy_mode, s.consent_version, s.updated_at FROM "settings" s WHERE s.id = 1;
 --> statement-breakpoint
+-- Textos do cartão por modo (plano 0012): o que estava salvo era do modo ligado, e passa a ficar guardado nele.
+UPDATE "settings"
+SET "consent_texts" = jsonb_build_object("privacy_mode", "consent_texts")
+WHERE jsonb_typeof("consent_texts") = 'object' AND "consent_texts" <> '{}'::jsonb;
+--> statement-breakpoint
+UPDATE "settings" SET "consent_texts" = NULL WHERE "consent_texts" = '{}'::jsonb OR jsonb_typeof("consent_texts") <> 'object';
+--> statement-breakpoint
 SELECT app_private.secure_table('public.privacy_mode_changes', true);

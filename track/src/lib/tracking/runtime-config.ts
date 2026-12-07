@@ -66,13 +66,14 @@ async function load(): Promise<RuntimeConfig> {
 		})
 		.from(ga4Accounts)
 		.where(eq(ga4Accounts.active, true));
+	const mode = toPrivacyMode(row?.privacyMode);
 	return {
 		allowedOrigins: row?.allowedOrigins ?? [],
 		checkoutDomains: row?.checkoutDomains ?? [],
 		consent: {
-			mode: toPrivacyMode(row?.privacyMode),
+			mode,
 			policyUrl: row?.privacyPolicyUrl ?? null,
-			texts: resolveConsentTexts(row?.consentTexts),
+			texts: resolveConsentTexts(row?.consentTexts, mode),
 			version: row?.consentVersion ?? "1",
 		},
 		currency: row?.currency ?? "BRL",

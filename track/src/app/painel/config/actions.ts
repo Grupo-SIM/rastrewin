@@ -20,6 +20,8 @@ import {
 } from "@/lib/config/validation";
 import { denyUnlessAdmin } from "@/lib/dal";
 import { requestRelayRetry } from "@/lib/health/relay";
+import { withModeTexts } from "@/lib/privacy/consent-texts";
+import { toPrivacyMode } from "@/lib/privacy/mode";
 import { decryptSecret, encryptSecret, secretHint } from "@/lib/secrets";
 import { invalidateRuntimeConfig } from "@/lib/tracking/runtime-config";
 
@@ -236,12 +238,14 @@ export async function savePrivacy(input: unknown): Promise<ActionResult> {
 		return { error: "Confira os campos destacados.", fieldErrors: fieldErrors(parsed.error), ok: false };
 	}
 	const { mode, policyUrl, texts, version } = parsed.data;
-	// Só guarda o que foi trocado: campo vazio volta ao texto padrão do código.
-	const custom = Object.fromEntries(Object.entries(texts).filter(([, v]) => v));
 	try {
 		const db = serviceDb();
 		const [current] = await db
-			.select({ mode: settings.privacyMode, version: settings.consentVersion })
+			.select({
+				mode: settings.privacyMode,
+				texts: settings.consentTexts,
+				version: settings.consentVersion,
+			})
 			.from(settings)
 			.where(eq(settings.id, 1));
 		// Trocar o modo troca a base legal, e a política publicada precisa dizer qual vale: a versão sobe junto
@@ -256,7 +260,9 @@ export async function savePrivacy(input: unknown): Promise<ActionResult> {
 		await db
 			.update(settings)
 			.set({
-				consentTexts: Object.keys(custom).length ? custom : null,
+				// Os textos mostrados no formulário são os do modo salvo: ficam guardados nele, sem mexer nos do
+				// outro modo. Campo vazio ou igual ao padrão volta ao texto padrão do código.
+				consentTexts: withModeTexts(current?.texts, toPrivacyMode(current?.mode), texts),
 				consentVersion: version,
 				privacyMode: mode,
 				privacyPolicyUrl: policyUrl || null,

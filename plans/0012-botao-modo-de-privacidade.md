@@ -6,7 +6,7 @@ Progresso:
 
 - [x] Etapa 0 · mockup aprovado em 07/12
 - [x] Etapa 1 · histórico de trocas (migration 0019)
-- [ ] Etapa 2 · textos do cartão por modo
+- [x] Etapa 2 · textos do cartão por modo
 - [ ] Etapa 3 · troca pelo botão
 - [ ] Etapa 4 · estado público da política
 - [ ] Etapa 5 · página da política com os dois textos

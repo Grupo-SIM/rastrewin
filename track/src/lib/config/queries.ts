@@ -12,7 +12,7 @@ import {
 } from "@/db/schema";
 import { readAsAdmin } from "@/lib/dal";
 import { env } from "@/lib/env";
-import { consentTextsSchema, DEFAULT_CONSENT_TEXTS } from "@/lib/privacy/consent-texts";
+import { defaultConsentTexts, savedConsentTexts } from "@/lib/privacy/consent-texts";
 import { toPrivacyMode } from "@/lib/privacy/mode";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { getMaintenanceView } from "./maintenance";
@@ -174,7 +174,7 @@ export async function getConfigView(): Promise<ConfigView> {
 		},
 		maintenance: data.maintenance,
 		privacy: {
-			defaults: DEFAULT_CONSENT_TEXTS,
+			defaults: defaultConsentTexts(toPrivacyMode(data.general?.privacyMode)),
 			erasures: data.erasures.map(e => ({
 				counts: (e.counts ?? {}) as Record<string, number>,
 				createdAt: e.createdAt.toISOString(),
@@ -185,7 +185,7 @@ export async function getConfigView(): Promise<ConfigView> {
 			mode: toPrivacyMode(data.general?.privacyMode),
 			policyUrl: data.general?.privacyPolicyUrl ?? "",
 			stats: data.consentStats ?? { accepted: 0, rejected: 0, revoked: 0 },
-			texts: consentTextsSchema.partial().safeParse(data.general?.consentTexts ?? {}).data ?? {},
+			texts: savedConsentTexts(data.general?.consentTexts, toPrivacyMode(data.general?.privacyMode)),
 			version: data.general?.consentVersion ?? "1",
 		},
 	};
