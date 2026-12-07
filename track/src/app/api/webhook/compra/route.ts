@@ -7,6 +7,7 @@ import { readJsonBody } from "@/lib/http/body";
 import { rateLimitKey } from "@/lib/http/client-ip";
 import { json } from "@/lib/http/cors";
 import { createRateLimiter } from "@/lib/http/rate-limit";
+import type { PrivacyMode } from "@/lib/privacy/mode";
 import { isErased, subjectHashes } from "@/lib/privacy/subject";
 import { deliverAddPaymentInfo, deliverPaymentStep } from "@/lib/sales/add-payment-info";
 import { deliverPurchase } from "@/lib/sales/deliver";
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
 		);
 	}
 	try {
-		return await processSale(parsed.data, config.currency);
+		return await processSale(parsed.data, config.currency, config.consent.mode);
 	} catch (error) {
 		// Falha antes de registrar o evento (banco fora do ar). O erro do Drizzle traz nome, e-mail e telefone.
 		console.error("[webhook] falha ao registrar", parsed.data.eventId, safeErrorMessage(error));
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
 }
 
 /** Grava o evento e a venda; os envios à Meta/GA4 ficam para depois da resposta. */
-async function processSale(data: SalesEvent, currency: string): Promise<Response> {
+async function processSale(data: SalesEvent, currency: string, mode: PrivacyMode): Promise<Response> {
 	// LGPD: pessoa que pediu exclusão há pouco — o evento é gravado sem dados pessoais nem tracking.
 	const subject = subjectHashes({ email: data.customerEmail, phone: data.phone });
 	const erased = await isErased(subject.emHash, subject.phHash);
@@ -94,7 +95,7 @@ async function processSale(data: SalesEvent, currency: string): Promise<Response
 	}
 
 	try {
-		const result = await upsertPurchase(event, currency);
+		const result = await upsertPurchase(event, currency, { erased, mode });
 		await db
 			.update(webhookEvents)
 			.set({ error: null, processedAt: new Date() })
@@ -102,7 +103,8 @@ async function processSale(data: SalesEvent, currency: string): Promise<Response
 
 		after(async () => {
 			// Visitante ligado pelo trck_user_id ganha os dados do comprador (melhora as próximas correspondências).
-			// LGPD: só se ele aceitou marketing; sem aceite, o visitante não recebe dados pessoais.
+			// LGPD: só com o marketing permitido (aceite, ou legítimo interesse sem recusa); senão, o visitante
+			// não recebe dados pessoais.
 			if (result.match.by === "trck_user_id" && result.visitor?.consentMarketing === true) {
 				const [firstName, ...rest] = (event.customerName ?? "").trim().split(/\s+/);
 				await upsertVisitor({

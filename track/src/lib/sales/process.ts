@@ -2,8 +2,10 @@ import "server-only";
 import { and, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { serviceDb } from "@/db";
 import { purchases, visitors, webhookEvents } from "@/db/schema";
+import type { PrivacyMode } from "@/lib/privacy/mode";
 import { hashed, normEmail, normName, normPhone, splitFullName } from "@/lib/tracking/normalize";
 import { BANNER_REJECTED_REASON } from "./consent";
+import { saleMarketingAllowed } from "./marketing";
 import {
 	nextRenewalFlag,
 	nextStatus,
@@ -100,7 +102,11 @@ const REJECTED_MATCH: MatchResult = {
  * Grava/atualiza a compra (UPSERT por transaction_id, com precedência de status).
  * Retorna o id da compra e o status final.
  */
-export async function upsertPurchase(event: SalesEvent, currency: string) {
+export async function upsertPurchase(
+	event: SalesEvent,
+	currency: string,
+	options: { mode: PrivacyMode; erased: boolean },
+) {
 	const f = toPurchaseFields(event);
 	const email = normEmail(event.customerEmail);
 	const names = splitFullName(event.customerName);
@@ -137,8 +143,13 @@ export async function upsertPurchase(event: SalesEvent, currency: string) {
 			fnHash: hashed(names.fn ? normName(names.fn) : null),
 			items: f.items,
 			lnHash: hashed(names.ln ? normName(names.ln) : null),
-			// LGPD: só vai à Meta/GA4 se o visitante ligado à venda aceitou marketing no banner.
-			marketingConsent: visitor?.consentMarketing === true,
+			// LGPD: só vai à Meta/GA4 com o marketing permitido (aceite ou, no modo sem aviso, sem recusa).
+			marketingConsent: saleMarketingAllowed({
+				erased: options.erased,
+				mode: options.mode,
+				rejected: f.consentRejected,
+				visitor,
+			}),
 			netValue: f.netValue,
 			paymentMethod: f.paymentMethod,
 			phHash,

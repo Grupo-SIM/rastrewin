@@ -41,8 +41,22 @@ const STATUS_SQL: Record<string, ReturnType<typeof sql>> = {
 	reembolsadas: sql`p.status in ${REFUNDED}`,
 };
 
+/**
+ * Por que a venda (alias `p`) não vai à Meta nem ao GA4 (LGPD): recusou o rastreio (no cadastro ou pelo
+ * aviso/rodapé, inclusive depois da compra), não tem visitante ligado, ou o visitante nunca aceitou
+ * (modo com aviso, visitante de antes do aviso).
+ */
+const NOT_SENT = sql`case when (p.match->>'consent' = 'rejected' or p.match->>'reason' = ${BANNER_REJECTED_REASON}) is true or ${revokedSale("p.trck_user_id")} then 'recusou' when p.trck_user_id is null then 'sem_visitante' else 'sem_consentimento' end`;
+const notAllowed = sql`p.marketing_consent is not true or ${revokedSale("p.trck_user_id")}`;
+
 /** Status do envio da venda (alias `p`) à Meta: o mesmo no Faturamento e nas linhas Purchase de Eventos. */
-export const PURCHASE_META_STATUS = sql`case when p.is_renewal then 'renovacao' when p.meta_sent_at is not null then 'ok' when not ${notTest("p.trck_user_id")} then 'teste' when p.marketing_consent is not true or ${revokedSale("p.trck_user_id")} then 'sem_consentimento' when p.meta_attempts > 0 then 'erro' else 'pendente' end`;
+export const PURCHASE_META_STATUS = sql`case when p.is_renewal then 'renovacao' when p.meta_sent_at is not null then 'ok' when not ${notTest("p.trck_user_id")} then 'teste' when ${notAllowed} then ${NOT_SENT} when p.meta_attempts > 0 then 'erro' else 'pendente' end`;
+const PURCHASE_GA4_STATUS = sql`case when p.is_renewal then 'renovacao' when p.ga4_sent_at is not null then 'ok' when not ${notTest("p.trck_user_id")} then 'teste' when ${notAllowed} then ${NOT_SENT} when p.ga4_attempts > 0 then 'erro' else 'pendente' end`;
+
+/** Venda não enviada por LGPD (ver NOT_SENT). */
+export const NOT_SENT_STATUSES = ["recusou", "sem_visitante", "sem_consentimento"] as const;
+export type DeliveryStatus =
+	"ok" | "erro" | "pendente" | "renovacao" | "teste" | (typeof NOT_SENT_STATUSES)[number];
 
 export interface PurchaseRow {
 	id: number;
@@ -64,11 +78,11 @@ export interface PurchaseRow {
 	bannerRejected: boolean;
 	/**
 	 * ok = enviado; erro = tentou e falhou; pendente = ainda não tentou (ou sem conta ativa);
-	 * renovacao = não vai à Meta/GA4; sem_consentimento = o comprador não aceitou marketing (LGPD), não vai;
-	 * teste = visitante de teste (modo teste), não vai.
+	 * renovacao = não vai à Meta/GA4; recusou / sem_visitante / sem_consentimento = não vai, por LGPD
+	 * (NOT_SENT); teste = visitante de teste (modo teste), não vai.
 	 */
-	metaStatus: "ok" | "erro" | "pendente" | "renovacao" | "sem_consentimento" | "teste";
-	ga4Status: "ok" | "erro" | "pendente" | "renovacao" | "sem_consentimento" | "teste";
+	metaStatus: DeliveryStatus;
+	ga4Status: DeliveryStatus;
 	/** Venda de visitante de teste: aparece na tabela, fora dos totais (plano 0008). */
 	isTest: boolean;
 }
@@ -222,7 +236,7 @@ export async function getRevenue(sp: SearchParams): Promise<Revenue> {
              (p.match->>'consent' = 'rejected' or p.match->>'reason' = ${BANNER_REJECTED_REASON}) is true as banner_rejected,
              not ${notTest("p.trck_user_id")} as is_test,
              ${PURCHASE_META_STATUS} as meta_status,
-             case when p.is_renewal then 'renovacao' when p.ga4_sent_at is not null then 'ok' when not ${notTest("p.trck_user_id")} then 'teste' when p.marketing_consent is not true or ${revokedSale("p.trck_user_id")} then 'sem_consentimento' when p.ga4_attempts > 0 then 'erro' else 'pendente' end as ga4_status
+             ${PURCHASE_GA4_STATUS} as ga4_status
       from purchases p where ${where}
       order by coalesce(p.occurred_at, p.created_at) desc, p.id desc
       limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}`,

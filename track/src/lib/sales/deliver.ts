@@ -12,6 +12,7 @@ import {
 	sendToPixels,
 } from "@/lib/meta/capi";
 import { capiFailureReason } from "@/lib/meta/capi-errors";
+import { saleHasConsent } from "@/lib/sales/marketing";
 import { revokedSale } from "@/lib/tracking/revoked";
 import { getRuntimeConfig } from "@/lib/tracking/runtime-config";
 import { notTest } from "@/lib/tracking/test-mode";
@@ -146,13 +147,16 @@ async function deliverPurchaseUnlocked(purchaseId: number, mode: DeliveryMode): 
 	const [visitor] = p.trckUserId
 		? await db.select().from(visitors).where(eq(visitors.trckUserId, p.trckUserId)).limit(1)
 		: [];
-	// LGPD: sem aceite de marketing do visitante ligado à venda, a compra não vai à Meta nem ao GA4. Vale
+	// LGPD: sem marketing permitido na venda (aceite, ou legítimo interesse sem recusa: process.ts e
+	// sales/marketing.ts), a compra não vai à Meta nem ao GA4. Vale
 	// também a escolha de AGORA: quem revogou depois da compra não tem o envio pendente mandado.
 	// (O refund só sai para compra já enviada ao GA4, então segue a mesma regra.)
 	const consented = p.marketingConsent === true && visitor?.consentMarketing !== false;
 	// Modo teste (decisão A do plano 0008): a compra fica no Faturamento, sem Purchase à Meta nem ao GA4.
 	// O refund continua: só sai para compra já enviada (visitante marcado depois), e desfaz o envio.
 	const sendable = consented && visitor?.isTest !== true;
+	// Venda sem aceite do visitante (modo sem aviso, plano 0011): o GA4 não recebe `consent: GRANTED`.
+	const legitimateInterest = !saleHasConsent(visitor);
 	const report: DeliveryReport = {};
 	if (consented && !sendable) report.meta = report.ga4 = "teste";
 	const value = Number(p.value);
@@ -236,6 +240,7 @@ async function deliverPurchaseUnlocked(purchaseId: number, mode: DeliveryMode): 
 			currency: p.currency,
 			debug: config.ga4Debug,
 			items: mpItems,
+			legitimateInterest,
 			name: "purchase",
 			occurredAt,
 			sessionId: p.gaSessionId,
@@ -268,6 +273,7 @@ async function deliverPurchaseUnlocked(purchaseId: number, mode: DeliveryMode): 
 			debug: config.ga4Debug,
 			// Itens no refund: o GA4 recomenda para as métricas de reembolso por item.
 			items: mpItems,
+			legitimateInterest,
 			name: "refund",
 			occurredAt: p.refundedAt,
 			sessionId: p.gaSessionId,

@@ -117,3 +117,16 @@ test("LGPD: o corpo do Measurement Protocol não leva dados pessoais (só ids do
 	// Com local conhecido, o IP nem vai (user_location tem precedência).
 	assert.equal(json.includes("177.71.207.1"), false);
 });
+
+test("buildMpBody: venda sob legítimo interesse vai sem o campo consent (plano 0011)", () => {
+	const body = buildMpBody({
+		clientId: "123.456",
+		currency: "BRL",
+		legitimateInterest: true,
+		name: "purchase",
+		transactionId: "tx_li",
+		value: 97,
+	});
+	assert.equal("consent" in body, false);
+	assert.equal(body.events[0].params.transaction_id, "tx_li");
+});

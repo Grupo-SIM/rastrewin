@@ -8,6 +8,7 @@ import {
 	RefreshCwIcon,
 	ShieldOffIcon,
 	Undo2Icon,
+	UserXIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -27,11 +28,22 @@ const DELIVERY: Record<string, { label: string; icon: typeof CircleCheckIcon; co
 	expirado: { color: "var(--muted-foreground)", icon: ClockIcon, label: "Expirado" },
 	ok: { color: "var(--status-good)", icon: CircleCheckIcon, label: "Enviado" },
 	pendente: { color: "var(--muted-foreground)", icon: CircleDashedIcon, label: "Sem envio" },
+	// Não enviada por LGPD (NOT_SENT em revenue.ts).
+	recusou: {
+		color: "var(--muted-foreground)",
+		icon: ShieldOffIcon,
+		label: "Recusou o rastreio (não enviada)",
+	},
 	renovacao: { color: "var(--muted-foreground)", icon: RefreshCwIcon, label: "Renovação (não enviada)" },
 	sem_consentimento: {
 		color: "var(--muted-foreground)",
 		icon: ShieldOffIcon,
 		label: "Sem consentimento (não enviada)",
+	},
+	sem_visitante: {
+		color: "var(--muted-foreground)",
+		icon: UserXIcon,
+		label: "Sem visitante (não enviada)",
 	},
 	// Modo teste (plano 0008): visitante da equipe, nada vai à Meta nem ao GA4.
 	teste: { color: "var(--test)", icon: FlaskConicalIcon, label: "Teste (sem envio)" },

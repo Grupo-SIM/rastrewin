@@ -142,6 +142,14 @@ async function JourneyContent({
 
 // ---------------------------------------------------------------- resumo
 
+/** Base legal do rastreio do visitante (LGPD, plano 0011). */
+const BASIS_LABEL: Record<string, string> = {
+	consent: "Consentimento (aceitou o aviso)",
+	legitimate_interest: "Legítimo interesse (sem aviso)",
+	refused: "Recusou o rastreio",
+	unknown: "Não registrada (visitante de antes do aviso)",
+};
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<>
@@ -177,6 +185,7 @@ function VisitorCard({ j }: { j: Journey }) {
 							"—"
 						)}
 					</Row>
+					<Row label="Base legal">{v ? BASIS_LABEL[v.basis ?? "unknown"] : "—"}</Row>
 					<Row label="E-mail">{dash(v?.email)}</Row>
 					<Row label="Nome">{v?.name ? `${v.name} (da compra)` : "—"}</Row>
 					<Row label="Telefone">{v?.phone ? `${v.phone} (da compra)` : "—"}</Row>

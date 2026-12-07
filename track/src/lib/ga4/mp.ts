@@ -17,7 +17,8 @@ export interface MpItem {
 export interface MpBody {
 	client_id: string;
 	timestamp_micros?: number;
-	consent: { ad_user_data: "GRANTED"; ad_personalization: "GRANTED" };
+	/** Só com aceite do visitante; sob legítimo interesse o campo não vai (ver buildMpBody). */
+	consent?: { ad_user_data: "GRANTED"; ad_personalization: "GRANTED" };
 	user_location?: { city?: string; region_id?: string; country_id: string };
 	ip_override?: string;
 	device?: { category: "mobile" | "tablet" | "desktop" };
@@ -85,6 +86,8 @@ export function buildMpBody(input: {
 	visit?: MpVisit | null;
 	debug?: boolean;
 	now?: Date;
+	/** Venda sob legítimo interesse (plano 0011): sem o campo `consent`, porque não houve aceite. */
+	legitimateInterest?: boolean;
 }): MpBody {
 	const now = input.now ?? new Date();
 	const ts =
@@ -104,8 +107,11 @@ export function buildMpBody(input: {
 		client_id: input.clientId ?? syntheticClientId(input.transactionId),
 		...(ts ? { timestamp_micros: ts.getTime() * 1000 } : {}),
 		...visitContext(input.visit),
-		// LGPD: o MP só é chamado para quem aceitou marketing no banner (ver deliver.ts).
-		consent: { ad_personalization: "GRANTED", ad_user_data: "GRANTED" },
+		// LGPD: o MP só é chamado com o marketing permitido (ver deliver.ts). GRANTED só quando houve aceite:
+		// sob legítimo interesse ele declararia um consentimento que não existiu.
+		...(input.legitimateInterest
+			? {}
+			: { consent: { ad_personalization: "GRANTED" as const, ad_user_data: "GRANTED" as const } }),
 		events: [{ name: input.name, params }],
 	};
 }

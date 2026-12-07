@@ -118,6 +118,11 @@ export interface Journey {
 		affiliateCode: string | null;
 		createdAt: string | null;
 		updatedAt: string | null;
+		/**
+		 * Base legal do rastreio (LGPD, plano 0011): aceitou o aviso, legítimo interesse (modo sem aviso),
+		 * recusou depois, ou desconhecida (visitante de antes da migration 0018).
+		 */
+		basis: "consent" | "legitimate_interest" | "refused" | null;
 		/** Visitante de teste (plano 0008) e desde quando. */
 		isTest: boolean;
 		testMarkedAt: string | null;
@@ -182,7 +187,7 @@ function loadJourney(id: string, ver: string | null): Promise<Journey> {
       select email, em_hash, ph_hash, fbc, fbp, ga_client_id, ga_session_id, host(ip) as ip, user_agent,
              geo_city, geo_region, geo_country, landing_url, referrer,
              utm_source, utm_medium, utm_campaign, utm_term, utm_content, affiliate_code, created_at, updated_at,
-             is_test, test_marked_at
+             is_test, test_marked_at, consent_marketing, marketing_basis
       from visitors where trck_user_id = ${id}`,
 		);
 
@@ -390,6 +395,14 @@ function loadJourney(id: string, ver: string | null): Promise<Journey> {
 			visitor: v
 				? {
 						affiliateCode: str(v.affiliate_code),
+						basis:
+							v.consent_marketing === false
+								? "refused"
+								: v.marketing_basis === "legitimate_interest"
+									? "legitimate_interest"
+									: v.marketing_basis === "consent" || v.consent_marketing === true
+										? "consent"
+										: null,
 						createdAt: iso(v.created_at),
 						email: str(v.email),
 						fbc: str(v.fbc),

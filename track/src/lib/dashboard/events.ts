@@ -20,7 +20,7 @@ import {
 } from "./context";
 import { parseEventTypes } from "./event-types";
 import type { Period } from "./period";
-import { PURCHASE_META_STATUS } from "./revenue";
+import { NOT_SENT_STATUSES, PURCHASE_META_STATUS } from "./revenue";
 
 export const DELIVERY_FILTERS = [
 	{ key: "todos", label: "Todos os envios" },
@@ -59,7 +59,7 @@ export interface EventRow {
 	/** UTM do evento; sem UTM, o site de onde a pessoa veio (1ª origem externa); senão, Direto. */
 	origin: Origin;
 	place: string | null;
-	metaStatus: "ok" | "erro" | "pendente" | "expirado" | "teste" | "sem_consentimento";
+	metaStatus: "ok" | "erro" | "pendente" | "expirado" | "teste" | (typeof NOT_SENT_STATUSES)[number];
 	/** Visitante de teste (modo teste ou marcado na jornada): etiqueta TESTE. */
 	isTest: boolean;
 }
@@ -158,14 +158,17 @@ export function getEvents(sp: SearchParams): Promise<EventsPage> {
         from purchases p where ${purchaseWhere}`;
 		// "Visitantes de teste" é pelo visitante: pega também quem foi marcado depois (o evento dele foi à
 		// Meta) e os eventos cujo registro de envio já foi limpo.
-		// Venda sem consentimento não foi enviada: conta como "Meta: sem envio".
+		// Venda não enviada por LGPD (recusou, sem visitante, sem consentimento): conta como "Meta: sem envio".
 		const statusFilter =
 			envio === "todos"
 				? sql`true`
 				: envio === "teste"
 					? sql`(is_test or meta_status = 'teste')`
 					: envio === "pendente"
-						? sql`meta_status in ('pendente', 'sem_consentimento')`
+						? sql`meta_status in ('pendente', ${sql.join(
+								NOT_SENT_STATUSES.map(s => sql`${s}`),
+								sql`, `,
+							)})`
 						: sql`meta_status = ${envio}`;
 
 		const [{ total }] = await rows<{ total: unknown }>(
