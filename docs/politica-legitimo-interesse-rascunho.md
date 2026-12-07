@@ -1,6 +1,6 @@
 # Rascunho: política de privacidade no modo sem aviso (legítimo interesse)
 
-Status: **rascunho para revisão jurídica** (07/12/2026). Plano: [0011](../plans/0011-rastreio-sem-aviso-legitimo-interesse.md).
+Status: **rascunho para revisão jurídica** (07/12/2026). Plano: [0011](../plans/done/0011-rastreio-sem-aviso-legitimo-interesse.md).
 
 **Nada deste texto está no ar.** A política publicada em `rastrewin.com/privacidade`
 (`frontend/app/privacidade/page.tsx`, versão 1) continua descrevendo o modo com aviso, que é o que está ligado.

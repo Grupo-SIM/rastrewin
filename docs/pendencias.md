@@ -1,6 +1,6 @@
 # Pendências
 
-Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 05/12/2026.
+Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 07/12/2026.
 Itens de servidor e infraestrutura ficam fora desta lista (são tratados à parte pela equipe).
 Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 
@@ -113,3 +113,13 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
         1. as contas de A e de B rodando juntas com volume relevante;
         2. visitantes com os dois afiliados aparecendo no painel (filtro de afiliado em Eventos);
         3. um afiliado reclamando de lead "roubado".
+
+## Rastreio sem aviso (plano 0011)
+
+17. **Ligar o modo sem aviso (legítimo interesse):** o código está pronto e o modo está desligado (Configurações ›
+    Privacidade › "Modo de privacidade"). Antes de ligar:
+    - o advogado revisa o [rascunho da política](politica-legitimo-interesse-rascunho.md): base legal, teste de
+      balanceamento, recusa só pelo rodapé (D1) e envio de vendas sem visitante (D2);
+    - os trechos aprovados entram em `frontend/app/privacidade/page.tsx`, com a versão nova;
+    - no mesmo dia, no painel: o modo, a versão do texto igual à da política e os textos do cartão.
+      Depois de ligar: os números do painel antes e depois não são comparáveis (visitas e plays sobem).

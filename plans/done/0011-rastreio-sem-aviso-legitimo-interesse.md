@@ -1,6 +1,7 @@
 # 0011 · Rastreio sem aviso de cookies (legítimo interesse)
 
-Status: **proposto, aguardando aprovação** (07/12/2026).
+Status: **código concluído, modo desligado** (07/12/2026). Aprovado pelo usuário em 07/12 com D1 e D2 recomendados.
+Pendente: validação jurídica e a troca da página da política no dia de ligar (pendências, item 17).
 
 ## Objetivo
 
@@ -153,11 +154,41 @@ Isso inclui a revisão do cookie do afiliado, que já estava pendente.
 
 ## Etapas
 
-1. Chave no painel e migration 0018 (track), ainda sem efeito no `t.js`.
-2. `t.js` no modo "sem aviso" e base nos envios; servidor gravando a base.
-3. Vendas e GA4 pela nova regra (D2 e D3); textos do Faturamento e da jornada.
-4. `persist-cookies` nos dois sites.
-5. Política de privacidade nova (texto para o advogado revisar) e textos do cartão.
-6. Documentação.
+1. ✅ Chave no painel e migration 0018 (track), ainda sem efeito no `t.js`.
+2. ✅ `t.js` no modo "sem aviso" e base nos envios; servidor gravando a base.
+3. ✅ Vendas e GA4 pela nova regra (D2 e D3); textos do Faturamento e da jornada.
+4. ✅ `persist-cookies` nos dois sites (`keep=id-li`).
+5. ✅ Política de privacidade nova e textos do cartão, **como rascunho** em
+   [docs/politica-legitimo-interesse-rascunho.md](../../docs/politica-legitimo-interesse-rascunho.md).
+6. ✅ Documentação.
 
 Cada etapa é um commit. Push só quando o usuário pedir.
+
+## Como ficou (diferenças do desenho acima)
+
+- **Etapa 5 não muda a página da política.** Publicar o texto novo antes de ligar o modo faria a política descrever
+  um modo que não está ligado. O texto ficou como rascunho para o advogado, e a página muda na publicação em que o
+  modo for ligado. Os textos do cartão já são editáveis no painel, então também ficam para esse dia, sem código.
+- **`visitors.consent_marketing`** passou a significar "rastreio permitido" (aceite, ou legítimo interesse sem
+  recusa). A base fica em `visitors.marketing_basis`. Com isso, as regras de envio que já liam essa coluna (eventos,
+  AddPaymentInfo, revogação, enriquecimento pelo webhook) seguem valendo nos dois modos sem mudança.
+- **Servidor confere o modo:** envio com `basis: legitimate_interest` é ignorado quando o painel está no modo com
+  aviso. Envio sem `basis` (t.js antigo em cache) conta como consentimento, porque esse t.js só envia com aceite.
+- **Faturamento:** "Sem consentimento" virou três motivos: "Recusou o rastreio", "Sem visitante" e "Sem
+  consentimento" (visitante ligado que nunca aceitou). No modo com aviso, a venda de quem deixou o aviso sem resposta
+  passa a aparecer como "Sem visitante".
+- **Exclusão do titular** também barra o envio da venda sem visitante (a lápide de 30 dias grava a venda sem dados).
+
+## Validação feita (07/12/2026)
+
+- Testes unitários do track (234) e Vitest da `persist-cookies` (8), com casos novos.
+- Migration 0018 e `test:rls` (35/35) num Postgres 15 descartável; `app_reader` lê as colunas novas.
+- Navegador, Android (Pixel 7) e iPhone 13 simulados, track e página locais:
+    - modo sem aviso: primeira visita sem aviso e com visitante (`legitimate_interest`) e PageView; rodapé abre com
+      a chave ligada; recusa apaga o cookie, registra a revogação e para os envios; recusa antiga (versão 1) é
+      respeitada; aceite pelo rodapé muda a base para consentimento;
+    - modo com aviso: aviso aparece, nada antes do aceite, aceite rastreia com consentimento;
+    - servidor: `legitimate_interest` no modo com aviso é ignorado; base inválida dá 400.
+- Webhook assinado local, nos dois modos: sem visitante, visitante que aceitou, visitante sob legítimo interesse,
+  visitante que recusou, recusa no cadastro, revogação depois da compra e visitante de antes do aviso.
+- Pendente: imagens Docker do track, do frontend e da vsl montadas localmente antes de qualquer push.

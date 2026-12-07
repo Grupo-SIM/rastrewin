@@ -20,10 +20,10 @@ Este guia é a **base** de conformidade com a LGPD (Lei 13.709/2018) do rastream
     - o track não recebe evento nenhum.
     - Comandos `trck(...)` do site feitos antes do aceite são descartados (não ficam em fila).
     - **Origem do anúncio entre a VSL e o rastrewin.com:** o botão da VSL leva as UTMs e o `fbclid` da visita **só na URL** (nada é gravado). No rastrewin.com, o `t.js` lê a URL só depois do aceite. Por isso quem deixou o banner sem resposta na VSL e aceita no rastrewin.com não perde a origem, e quem recusou não leva a origem adiante: com o cookie da escolha marcando recusa, o botão abre o rastrewin.com sem esses parâmetros.
-- **Recusou:** continua assim. A compra dessa pessoa entra no Faturamento, mas **não** vai à Meta nem ao GA4. O painel mostra "Sem consentimento".
+- **Recusou:** continua assim. A compra dessa pessoa entra no Faturamento, mas **não** vai à Meta nem ao GA4. A coluna Envio mostra "Recusou o rastreio".
     - A recusa **da visita do cadastro** vale mais que um aceite antigo: o site informa a escolha no cadastro, o backend a repassa com a venda, e o track não liga a compra a nenhum visitante (nem pelo e-mail, nem por um telefone compartilhado, nem por outro aparelho que tenha aceitado).
-    - **Banner sem resposta:** nenhum evento sai do navegador (nem Pixel, nem API de Conversões). A compra segue a regra do aceite já existente: se aquele e-mail se cadastrou antes **aceitando** o banner (em outra visita ou aparelho), o backend mantém o rastreamento daquele cadastro e a compra vai à Meta com aquele aceite. Sem aceite anterior, a compra fica "Sem consentimento". A recusa explícita, ao contrário, sempre vale mais que o aceite antigo.
-    - No Faturamento, essa venda mostra **"Banner recusado"** ao lado do status. Quem deixou o banner sem resposta não ganha esse rótulo: só a coluna Envio mostra "Sem consentimento".
+    - **Banner sem resposta:** nenhum evento sai do navegador (nem Pixel, nem API de Conversões). A compra segue a regra do aceite já existente: se aquele e-mail se cadastrou antes **aceitando** o banner (em outra visita ou aparelho), o backend mantém o rastreamento daquele cadastro e a compra vai à Meta com aquele aceite. Sem aceite anterior, a compra fica sem envio ("Sem visitante", porque antes do aceite não existe visitante). A recusa explícita, ao contrário, sempre vale mais que o aceite antigo.
+    - No Faturamento, essa venda mostra **"Banner recusado"** ao lado do status. Quem deixou o banner sem resposta não ganha esse rótulo: só a coluna Envio mostra "Sem visitante".
 - **Mudou de ideia:** o link "Preferências de cookies" no rodapé reabre o banner.
     - Quem tinha aceitado e agora recusa tem a escolha registrada como **revogação**.
     - Os cookies de marketing do navegador são apagados, e os identificadores da Meta e do Google daquele visitante são apagados no track.
@@ -34,6 +34,28 @@ Este guia é a **base** de conformidade com a LGPD (Lei 13.709/2018) do rastream
     - a **versão do texto**, o site e a página (sem parâmetros).
     - Não guarda IP nem navegador.
     - O painel mostra os totais dos últimos 30 dias em Configurações › Privacidade.
+
+### Modo sem aviso (legítimo interesse, plano 0011)
+
+- **Onde:** Painel do track › Configurações › Privacidade › "Modo de privacidade". O padrão é "Pedir consentimento
+  (aviso)", que é tudo o que está descrito acima. A outra opção é "Sem aviso (legítimo interesse)".
+- **Status:** o código existe, mas o modo está **desligado**. Só ligue depois que o advogado validar a base legal e a
+  política nova. O rascunho está em [docs/politica-legitimo-interesse-rascunho.md](../../docs/politica-legitimo-interesse-rascunho.md).
+  A página da política muda na mesma publicação em que o modo for ligado.
+- **O que muda com ele ligado:**
+    - não há aviso; o `t.js` rastreia ao carregar a página quem não recusou;
+    - a recusa é pelo link "Preferências de cookies" do rodapé, que abre o cartão com "Marketing e medição" ligado;
+    - a recusa e a revogação funcionam como no outro modo (na hora, em todas as abas, apagando os cookies);
+    - quem já tinha recusado continua recusado até a escolha vencer (1 ano), em qualquer versão do texto;
+    - cada envio leva a base legal, e o visitante guarda a última (`visitors.marketing_basis`; a jornada mostra
+      "Base legal"). Aceitar pelo rodapé muda a base para consentimento;
+    - a venda vai à Meta e ao GA4 com visitante que não recusou e também sem visitante (decisão D2), com os dados do
+      checkout em hash. Recusa no cadastro, revogação, exclusão do titular e modo teste continuam barrando;
+    - o GA4 só recebe `consent: GRANTED` quando a pessoa aceitou o aviso;
+    - vendas antigas que não foram enviadas continuam sem envio (decisão D3).
+- **Trocar o modo** pede uma versão nova do texto (o painel não salva sem isso), igual à da política publicada.
+- **Voltar ao aviso:** basta trocar o modo no painel. Em cerca de um minuto os sites voltam a mostrar o aviso para
+  quem não escolheu, e o track passa a ignorar envios de legítimo interesse. Não precisa publicar código.
 
 ### Exceção: cookie necessário `_trck_aff` (afiliado)
 
