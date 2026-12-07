@@ -7,7 +7,8 @@ export const metadata: Metadata = { title: "Política de Privacidade | Rastrewin
 
 /*
  * Política de privacidade (LGPD). Descreve o que o sistema faz de fato (banner, track, prazos).
- * Revisada e aprovada pelo jurídico sem mudanças (registro em 20/11/2026). Ao mudar o texto, atualize UPDATED_AT;
+ * Versão 1 aprovada pelo jurídico em 20/11/2026. Versão 2 (modo sem aviso, legítimo interesse; plano 0011) aprovada
+ * em 07/12/2026: docs/politica-legitimo-interesse-rascunho.md. Ao mudar o texto, atualize UPDATED_AT;
  * ao mudar o uso dos dados, suba POLICY_VERSION (e a do painel) e passe pelo jurídico de novo.
  * Guia do que foi construído: track/docs/lgpd.md.
  */
@@ -23,8 +24,8 @@ const CONTROLADOR = {
 	razaoSocial: "SIM INTERMEDIACOES LTDA",
 };
 // Mantenha igual à "Versão do texto" do banner (painel do track › Configurações › Privacidade).
-const POLICY_VERSION = "1";
-const UPDATED_AT = "20 de novembro de 2026";
+const POLICY_VERSION = "2";
+const UPDATED_AT = "7 de dezembro de 2026";
 
 interface Section {
 	title: string;
@@ -78,14 +79,13 @@ const SECTIONS: Section[] = [
 			"Gerados pelo uso do serviço: senha (armazenada somente em formato criptografado, nunca em texto puro), status e vigência da assinatura, participações em sorteios, resultados e registros de verificação do telefone e de recuperação de senha.",
 			"Recebidos do gateway de pagamento: identificação do pedido, nome, e-mail e telefone do comprador, valor e situação da cobrança. Não recebemos nem armazenamos dados de cartão.",
 			<>
-				Coletados na navegação{" "}
-				<b>somente se você aceitar &quot;Marketing e medição&quot; no aviso de cookies</b>: um
-				identificador aleatório do visitante, as páginas e ações no site (como iniciar o cadastro ou o
-				pagamento), a origem da visita (parâmetros de campanha, como utm_source, e o identificador do
-				clique em anúncios da Meta), o quanto você assistiu do vídeo de apresentação, o endereço IP e
-				o navegador (usados para estimar cidade e estado e para a plataforma de anúncios reconhecer a
-				visita) e, quando você informa seu e-mail no site ou se cadastra, e-mail, telefone e nome,
-				para ligar a compra à visita que a originou.
+				Coletados na navegação, <b>a menos que você recuse em &quot;Preferências de cookies&quot;</b>{" "}
+				(no rodapé de todas as páginas): um identificador aleatório do visitante, as páginas e ações
+				no site (como iniciar o cadastro ou o pagamento), a origem da visita (parâmetros de campanha,
+				como utm_source, e o identificador do clique em anúncios da Meta), o quanto você assistiu do
+				vídeo de apresentação, o endereço IP e o navegador (usados para estimar cidade e estado e para
+				a plataforma de anúncios reconhecer a visita) e, quando você informa seu e-mail no site ou se
+				cadastra, e-mail, telefone e nome, para ligar a compra à visita que a originou.
 			</>,
 			"Coletado na navegação independentemente do aviso de cookies: se você chegar por um link de afiliado, apenas o código do afiliado (cookie necessário _trck_aff), sem identificador seu.",
 		],
@@ -98,7 +98,14 @@ const SECTIONS: Section[] = [
 			"Processar pagamentos, renovações e cancelamentos — execução de contrato.",
 			"Inscrever você em sorteios, apurar vencedores e entrar em contato para a entrega de prêmios, incluindo o uso da chave PIX — execução de contrato.",
 			"Confirmar que o telefone cadastrado é seu e recuperar sua senha — prevenção a fraudes e segurança da conta (legítimo interesse, art. 7º, IX).",
-			"Medir de onde vêm as visitas e as compras, avaliar nossos anúncios e informar à Meta e ao Google as compras concluídas — consentimento (art. 7º, I), que você dá ou recusa no aviso de cookies e pode revogar a qualquer momento, sem prejuízo do uso do site.",
+			<>
+				Medir de onde vêm as visitas e as compras, avaliar nossos anúncios e informar à Meta e ao
+				Google as compras concluídas: <b>legítimo interesse (art. 7º, IX, e art. 10)</b>. Fizemos uma
+				avaliação que considera a finalidade, a necessidade de cada dado, o que você pode esperar e as
+				salvaguardas abaixo. Você pode se opor a qualquer momento em &quot;Preferências de
+				cookies&quot;, no rodapé, sem prejuízo do uso do site. Se você já tinha aceitado o aviso de
+				cookies, o seu consentimento continua registrado.
+			</>,
 			"Exibir o vídeo da página de apresentação pelo player do Vimeo — legítimo interesse (art. 7º, IX). O player é configurado para não gravar cookies de estatística do Vimeo.",
 			"Guardar a prova da sua escolha sobre cookies e atender seus pedidos de acesso e exclusão — cumprimento de obrigação legal (art. 7º, II, e art. 8º, §2º).",
 			"Guardar o código do afiliado que indicou você (cookie _trck_aff) e repassá-lo ao pagamento, para apurar e pagar a comissão devida ao afiliado — execução de contrato (a afiliação) e legítimo interesse (art. 7º, V e IX). Não depende do aviso de cookies.",
@@ -109,21 +116,21 @@ const SECTIONS: Section[] = [
 	},
 	{
 		after: [
-			"A Meta e o Google tratam esses dados também conforme as políticas de privacidade deles. Quem recusa o aviso de cookies não tem nenhum dado de navegação ou de compra enviado a essas plataformas.",
+			'A Meta e o Google tratam esses dados também conforme as políticas de privacidade deles. Quem recusa em "Preferências de cookies" não tem nenhum dado de navegação ou de compra enviado a essas plataformas a partir da recusa. Compras feitas sem que o site tenha registrado a sua visita (por exemplo, com bloqueador de anúncios) também são informadas à Meta e ao Google, com e-mail, telefone e nome embaralhados (hash), exceto se você tiver recusado no cadastro.',
 		],
 		body: [
 			"Não vendemos nem alugamos seus dados pessoais. O compartilhamento ocorre somente na medida necessária, com:",
 		],
 		list: [
 			<>
-				<b>Meta (Facebook e Instagram), só com o seu consentimento:</b> eventos de navegação, de
+				<b>Meta (Facebook e Instagram), a menos que você recuse:</b> eventos de navegação, de
 				pagamento (como a geração do Pix) e de compra, pelo Pixel no seu navegador e pela Conversions
 				API no nosso servidor. E-mail, telefone, nome, cidade e estado são enviados embaralhados (hash
 				SHA-256), nunca em texto. O IP, o navegador e os identificadores da própria Meta (cookies _fbp
 				e _fbc) seguem como são, porque a Meta precisa deles para reconhecer a visita.
 			</>,
 			<>
-				<b>Google (Google Analytics), só com o seu consentimento:</b> eventos de navegação, pelo seu
+				<b>Google (Google Analytics), a menos que você recuse:</b> eventos de navegação, pelo seu
 				navegador, e a compra, pelo nosso servidor, com o identificador do próprio Google Analytics, a
 				localização aproximada e o tipo de aparelho. Não enviamos e-mail, telefone ou nome ao Google.
 			</>,
@@ -156,15 +163,14 @@ const SECTIONS: Section[] = [
 		],
 		body: [
 			<>
-				Na primeira visita, um aviso pergunta se você aceita os cookies de <b>marketing e medição</b>.
-				Recusar é tão simples quanto aceitar, e o site funciona do mesmo jeito. Antes da sua escolha,
-				nenhum cookie de marketing é gravado e nada é enviado à Meta ou ao Google. A única exceção é o
-				cookie necessário <b>_trck_aff</b>: se você chegar por um link de afiliado, ele guarda somente
-				o código do afiliado, por 30 dias, para que a comissão devida a ele possa ser apurada e paga.
-				Não guarda identificador de visitante, origem da campanha nem dado pessoal, continua valendo
-				se você recusar o aviso e só é enviado ao pagamento, nunca à Meta ou ao Google.
+				Usamos cookies de <b>marketing e medição</b> desde a sua primeira visita, com base no nosso
+				legítimo interesse (seção 3), e você pode desligá-los quando quiser: pelo botão abaixo ou por
+				&quot;Preferências de cookies&quot;, no rodapé de todas as páginas. Ao desligar, apagamos os
+				cookies de marketing do seu navegador, paramos de enviar dados à Meta e ao Google e guardamos
+				a sua escolha por 1 ano. O site funciona do mesmo jeito. O cookie necessário <b>_trck_aff</b>{" "}
+				continua como hoje: se você chegar por um link de afiliado, ele guarda somente o código do
+				afiliado, por 30 dias, para que a comissão devida a ele possa ser apurada e paga.
 			</>,
-			'Você pode mudar de ideia a qualquer momento, pelo botão abaixo ou por "Preferências de cookies" no rodapé do site. Se retirar o consentimento, apagamos os cookies de marketing do seu navegador e paramos de usar os identificadores de marketing ligados a você.',
 		],
 		table: {
 			caption: "Cookies e itens de armazenamento local que usamos",
