@@ -44,6 +44,14 @@ describe("persistentCookies", () => {
 		expect(run(`${choice(false)}; _trck=visitante1234567`, ["id"])).toEqual([]);
 	});
 
+	it("modo sem aviso (id-li): reemite o visitante sem cookie de aceite, nunca com recusa", () => {
+		expect(names("_trck=visitante1234567", ["id-li"])).toEqual(["_trck"]);
+		expect(names(`${choice(true)}; _trck=visitante1234567`, ["id-li"])).toEqual(["_trck"]);
+		expect(run(`${choice(false)}; _trck=visitante1234567`, ["id-li"])).toEqual([]);
+		// "id" continua exigindo o aceite.
+		expect(run("_trck=visitante1234567", ["id"])).toEqual([]);
+	});
+
 	it("só o que foi pedido; nada que o navegador não tenha", () => {
 		expect(names(`${choice(true)}; _trck=visitante1234567; _trck_aff=UTW0r9sz`, ["aff"])).toEqual([
 			"_trck_aff",

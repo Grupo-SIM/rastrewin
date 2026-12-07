@@ -42,8 +42,10 @@ export function cookieDomain(origin: string | null): string | null {
 }
 
 /**
- * Os Set-Cookie da resposta. `keep`: "consent" (escolha do banner), "id" (visitante) e "aff" (afiliado).
- * LGPD: o visitante só é reemitido com o aceite de marketing no cookie da escolha; recusa o apaga.
+ * Os Set-Cookie da resposta. `keep`: "consent" (escolha do banner), "id" (visitante com aceite), "id-li"
+ * (visitante no modo sem aviso, de legítimo interesse, que não tem cookie de aceite) e "aff" (afiliado).
+ * LGPD: o visitante só é reemitido com o aceite no cookie da escolha ou, com "id-li", sem recusa nele; a
+ * recusa o apaga. Pedir "id-li" à toa só estica o cookie que o próprio navegador já tem.
  */
 export function persistentCookies(cookieHeader: string, keep: readonly string[], domain: string): string[] {
 	const out: string[] = [];
@@ -57,8 +59,8 @@ export function persistentCookies(cookieHeader: string, keep: readonly string[],
 		if (!consent.m && readCookie(cookieHeader, "_trck") !== null) emit("_trck", "", 0);
 	}
 	const visitor = readCookie(cookieHeader, "_trck");
-	if (keep.includes("id") && consent?.m && visitor && ID.test(visitor))
-		emit("_trck", visitor, VISITOR_DAYS);
+	const allowed = (keep.includes("id") && consent?.m) || (keep.includes("id-li") && consent?.m !== false);
+	if (allowed && visitor && ID.test(visitor)) emit("_trck", visitor, VISITOR_DAYS);
 	// Só na chegada com ?aff= (o t.js pede): reemitir em toda página passaria dos 30 dias do último clique.
 	const affiliate = readCookie(cookieHeader, "_trck_aff");
 	if (keep.includes("aff") && affiliate && AFFILIATE.test(affiliate))

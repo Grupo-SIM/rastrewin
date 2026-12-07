@@ -1,6 +1,6 @@
 import { cookieDomain, persistentCookies } from "@/lib/persist-cookies";
 
-/** POST /rw/cookies?keep=consent,id,aff — reemite os cookies do t.js com o prazo inteiro (ver persist-cookies.ts). */
+/** POST /rw/cookies?keep=consent,id,id-li,aff — reemite os cookies do t.js com o prazo inteiro (ver persist-cookies.ts). */
 export function POST(request: Request) {
 	const headers = new Headers({ "Cache-Control": "no-store" });
 	const origin = request.headers.get("origin");
