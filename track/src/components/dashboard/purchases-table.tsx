@@ -28,6 +28,12 @@ export function PurchasesTable({ rows, timeZone }: { rows: PurchaseRow[]; timeZo
 			</p>
 		);
 	const origin = (r: PurchaseRow) => [r.utmSource, r.utmCampaign].filter(Boolean).join(" · ") || "—";
+	// "dd/mm/aaaa, hh:mm" em duas linhas: a coluna Data fica estreita e a tabela cabe sem rolagem.
+	const dateTime = (r: PurchaseRow) => {
+		const text = formatDateTime(r.date, timeZone);
+		const cut = text.lastIndexOf(", ");
+		return cut < 0 ? [text, ""] : [text.slice(0, cut), text.slice(cut + 2)];
+	};
 
 	return (
 		<>
@@ -72,9 +78,10 @@ export function PurchasesTable({ rows, timeZone }: { rows: PurchaseRow[]; timeZo
 								onClick={() => show(r)}
 							>
 								<td className="num text-muted-foreground py-2 pr-3 whitespace-nowrap">
-									{formatDateTime(r.date, timeZone)}
+									<span className="block">{dateTime(r)[0]}</span>
+									<span className="block text-xs opacity-80">{dateTime(r)[1]}</span>
 								</td>
-								<td className="max-w-56 py-2 pr-3">
+								<td className="max-w-44 py-2 pr-3">
 									<span className="block truncate font-medium">{r.product ?? "—"}</span>
 									<span className="num text-muted-foreground block truncate text-xs">
 										{r.transactionId}
@@ -91,7 +98,7 @@ export function PurchasesTable({ rows, timeZone }: { rows: PurchaseRow[]; timeZo
 										{r.bannerRejected && <BannerRejectedBadge />}
 									</span>
 								</td>
-								<td className="text-muted-foreground max-w-48 truncate py-2 pr-3">
+								<td className="text-muted-foreground max-w-36 truncate py-2 pr-3">
 									{origin(r)}
 								</td>
 								<td className="max-w-40 py-2 pr-3">
@@ -117,11 +124,11 @@ export function PurchasesTable({ rows, timeZone }: { rows: PurchaseRow[]; timeZo
 									<span className="flex flex-col gap-0.5">
 										<span className="flex items-center gap-1.5">
 											<span className="text-muted-foreground w-9 text-xs">Meta</span>
-											<DeliveryStatus status={r.metaStatus} />
+											<DeliveryStatus status={r.metaStatus} compact />
 										</span>
 										<span className="flex items-center gap-1.5">
 											<span className="text-muted-foreground w-9 text-xs">GA4</span>
-											<DeliveryStatus status={r.ga4Status} />
+											<DeliveryStatus status={r.ga4Status} compact />
 										</span>
 									</span>
 								</td>

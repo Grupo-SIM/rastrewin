@@ -23,7 +23,15 @@ const PURCHASE: Record<string, { label: string; icon: typeof CircleCheckIcon; co
 	refunded: { color: "var(--status-serious)", icon: Undo2Icon, label: "Reembolsada" },
 };
 
-const DELIVERY: Record<string, { label: string; icon: typeof CircleCheckIcon; color: string }> = {
+interface DeliverySpec {
+	label: string;
+	icon: typeof CircleCheckIcon;
+	color: string;
+	short?: string;
+}
+
+/** `short`: rótulo da coluna Envio do Faturamento (`compact`); o texto completo fica no título e no leitor de tela. */
+const DELIVERY: Record<string, DeliverySpec> = {
 	erro: { color: "var(--status-critical)", icon: CircleXIcon, label: "Erro" },
 	expirado: { color: "var(--muted-foreground)", icon: ClockIcon, label: "Expirado" },
 	ok: { color: "var(--status-good)", icon: CircleCheckIcon, label: "Enviado" },
@@ -33,20 +41,28 @@ const DELIVERY: Record<string, { label: string; icon: typeof CircleCheckIcon; co
 		color: "var(--muted-foreground)",
 		icon: ShieldOffIcon,
 		label: "Recusou o rastreio (não enviada)",
+		short: "Recusou",
 	},
-	renovacao: { color: "var(--muted-foreground)", icon: RefreshCwIcon, label: "Renovação (não enviada)" },
+	renovacao: {
+		color: "var(--muted-foreground)",
+		icon: RefreshCwIcon,
+		label: "Renovação (não enviada)",
+		short: "Renovação",
+	},
 	sem_consentimento: {
 		color: "var(--muted-foreground)",
 		icon: ShieldOffIcon,
 		label: "Sem consentimento (não enviada)",
+		short: "Sem aceite",
 	},
 	sem_visitante: {
 		color: "var(--muted-foreground)",
 		icon: UserXIcon,
 		label: "Sem visitante (não enviada)",
+		short: "Sem visitante",
 	},
 	// Modo teste (plano 0008): visitante da equipe, nada vai à Meta nem ao GA4.
-	teste: { color: "var(--test)", icon: FlaskConicalIcon, label: "Teste (sem envio)" },
+	teste: { color: "var(--test)", icon: FlaskConicalIcon, label: "Teste (sem envio)", short: "Teste" },
 };
 
 function Badge({
@@ -104,8 +120,29 @@ export function TestChip({ className }: { className?: string }) {
 	);
 }
 
-export function DeliveryStatus({ status, className }: { status: string; className?: string }) {
-	return <Badge spec={DELIVERY[status] ?? DELIVERY.pendente} className={className} />;
+export function DeliveryStatus({
+	status,
+	compact,
+	className,
+}: {
+	status: string;
+	/** Rótulo curto (tabela do Faturamento); o completo aparece ao passar o mouse. */
+	compact?: boolean;
+	className?: string;
+}) {
+	const spec = DELIVERY[status] ?? DELIVERY.pendente;
+	if (!compact || !spec.short) return <Badge spec={spec} className={className} />;
+	const Icon = spec.icon;
+	return (
+		<span
+			title={spec.label}
+			className={cn("inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap", className)}
+		>
+			<Icon className="size-3.5 shrink-0" style={{ color: spec.color }} aria-hidden />
+			<span aria-hidden>{spec.short}</span>
+			<span className="sr-only">{spec.label}</span>
+		</span>
+	);
 }
 
 export const PURCHASE_STATUS_LABEL = Object.fromEntries(
