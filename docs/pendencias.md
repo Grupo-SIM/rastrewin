@@ -107,11 +107,3 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
         1. as contas de A e de B rodando juntas com volume relevante;
         2. visitantes com os dois afiliados aparecendo no painel (filtro de afiliado em Eventos);
         3. um afiliado reclamando de lead "roubado".
-
-## Rastreio sem aviso (plano 0011)
-
-16. **Ligar o modo sem aviso (legítimo interesse):** o advogado aprovou o rascunho da política em 07/12, e a página
-    já está na versão 2 no código (`frontend/app/privacidade/page.tsx`). Falta, no mesmo dia em que a página
-    entrar no ar, no painel (Configurações › Privacidade): o modo, a versão do texto 2 e os textos do cartão do
-    [rascunho](politica-legitimo-interesse-rascunho.md).
-    Depois de ligar, os números do painel antes e depois não são comparáveis (visitas e plays sobem).

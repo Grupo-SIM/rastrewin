@@ -1,6 +1,7 @@
 # Rascunho: política de privacidade no modo sem aviso (legítimo interesse)
 
-Status: **aprovado pelo advogado em 07/12/2026, sem mudanças**. Plano: [0011](../plans/done/0011-rastreio-sem-aviso-legitimo-interesse.md).
+Status: **aprovado pelo advogado em 07/12/2026, sem mudanças, e no ar desde 07/12/2026** (política versão 2 e modo
+ligado no painel). Plano: [0011](../plans/done/0011-rastreio-sem-aviso-legitimo-interesse.md).
 
 Os trechos novos já estão em `frontend/app/privacidade/page.tsx`, versão 2. Eles entram no ar com o deploy do
 frontend, e o modo é ligado no painel no mesmo dia (passo 3 abaixo).

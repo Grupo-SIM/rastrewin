@@ -1,7 +1,7 @@
 # 0011 · Rastreio sem aviso de cookies (legítimo interesse)
 
 Status: **código concluído, modo desligado** (07/12/2026). Aprovado pelo usuário em 07/12 com D1 e D2 recomendados.
-Pendente: validação jurídica e a troca da página da política no dia de ligar (pendências, item 16).
+Validação jurídica feita e modo ligado em produção em 07/12/2026 (política versão 2).
 
 ## Objetivo
 
