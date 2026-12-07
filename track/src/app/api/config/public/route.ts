@@ -25,7 +25,8 @@ export async function GET(request: Request) {
       ga4: config.ga4.map((g) => g.measurementId),
       checkoutDomains: config.checkoutDomains,
       currency: config.currency,
-      // Banner de consentimento (LGPD): o t.js só ativa o marketing depois do aceite desta versão.
+      // Consentimento (LGPD): no modo `consent` o t.js só ativa o marketing depois do aceite desta versão;
+      // no `legitimate_interest`, ativa sem aviso para quem não recusou.
       consent: config.consent,
     },
     200,

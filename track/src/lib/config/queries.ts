@@ -13,6 +13,7 @@ import {
 import { readAsAdmin } from "@/lib/dal";
 import { env } from "@/lib/env";
 import { consentTextsSchema, DEFAULT_CONSENT_TEXTS } from "@/lib/privacy/consent-texts";
+import { toPrivacyMode } from "@/lib/privacy/mode";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { getMaintenanceView } from "./maintenance";
 import type { AccountView, ConfigView } from "./types";
@@ -44,6 +45,7 @@ export async function getConfigView(): Promise<ConfigView> {
 				consentVersion: settings.consentVersion,
 				currency: settings.currency,
 				ga4Debug: settings.ga4Debug,
+				privacyMode: settings.privacyMode,
 				privacyPolicyUrl: settings.privacyPolicyUrl,
 				testEventCode: settings.testEventCode,
 				timezone: settings.timezone,
@@ -180,6 +182,7 @@ export async function getConfigView(): Promise<ConfigView> {
 				gaDoneAt: e.gaDoneAt?.toISOString() ?? null,
 				id: e.id,
 			})),
+			mode: toPrivacyMode(data.general?.privacyMode),
 			policyUrl: data.general?.privacyPolicyUrl ?? "",
 			stats: data.consentStats ?? { accepted: 0, rejected: 0, revoked: 0 },
 			texts: consentTextsSchema.partial().safeParse(data.general?.consentTexts ?? {}).data ?? {},

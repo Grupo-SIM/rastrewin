@@ -227,7 +227,7 @@ export async function saveGeneral(input: unknown): Promise<ActionResult> {
 	return { message: "Configurações salvas.", ok: true };
 }
 
-/** Banner de consentimento (LGPD): versão do texto, link da política e textos (vazio = padrão). */
+/** Privacidade (LGPD): modo, versão do texto, link da política e textos do aviso (vazio = padrão). */
 export async function savePrivacy(input: unknown): Promise<ActionResult> {
 	const denied = await denyUnlessAdmin();
 	if (denied) return denied;
@@ -235,15 +235,30 @@ export async function savePrivacy(input: unknown): Promise<ActionResult> {
 	if (!parsed.success) {
 		return { error: "Confira os campos destacados.", fieldErrors: fieldErrors(parsed.error), ok: false };
 	}
-	const { policyUrl, texts, version } = parsed.data;
+	const { mode, policyUrl, texts, version } = parsed.data;
 	// Só guarda o que foi trocado: campo vazio volta ao texto padrão do código.
 	const custom = Object.fromEntries(Object.entries(texts).filter(([, v]) => v));
 	try {
-		await serviceDb()
+		const db = serviceDb();
+		const [current] = await db
+			.select({ mode: settings.privacyMode, version: settings.consentVersion })
+			.from(settings)
+			.where(eq(settings.id, 1));
+		// Trocar o modo troca a base legal, e a política publicada precisa dizer qual vale: a versão sobe junto
+		// (a do site e a do painel precisam bater).
+		if (current && current.mode !== mode && current.version === version) {
+			return {
+				error: "Ao trocar o modo, suba a versão do texto junto com a política nova.",
+				fieldErrors: { version: `Suba a versão ao trocar o modo (a atual é ${current.version}).` },
+				ok: false,
+			};
+		}
+		await db
 			.update(settings)
 			.set({
 				consentTexts: Object.keys(custom).length ? custom : null,
 				consentVersion: version,
+				privacyMode: mode,
 				privacyPolicyUrl: policyUrl || null,
 			})
 			.where(eq(settings.id, 1));

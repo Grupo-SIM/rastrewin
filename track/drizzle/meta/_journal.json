@@ -126,6 +126,13 @@
 			"tag": "0017_sale_payload_retention",
 			"version": "7",
 			"when": 1796068056923
+		},
+		{
+			"breakpoints": true,
+			"idx": 18,
+			"tag": "0018_privacy_mode",
+			"version": "7",
+			"when": 1796670221219
 		}
 	],
 	"version": "7"

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { consentTextsSchema } from "@/lib/privacy/consent-texts";
+import { PRIVACY_MODES } from "@/lib/privacy/mode";
 import { isValidTimeZone } from "@/lib/time";
 
 /* Normaliza e valida as entradas da tela de Configurações. Usado SÓ no servidor. */
@@ -110,8 +111,9 @@ export const generalSchema = z.object({
 	timezone: z.string().trim().refine(isValidTimeZone, "Fuso horário inválido"),
 });
 
-/** Banner de consentimento (LGPD): versão, link da política e textos (vazio = padrão). */
+/** Banner de consentimento (LGPD): modo, versão, link da política e textos (vazio = padrão). */
 export const privacySchema = z.object({
+	mode: z.enum(PRIVACY_MODES, "Escolha o modo de privacidade"),
 	policyUrl: z
 		.string()
 		.trim()

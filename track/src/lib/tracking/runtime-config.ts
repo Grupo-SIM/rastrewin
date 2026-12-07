@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { serviceDb } from "@/db";
 import { ga4Accounts, metaPixels, settings } from "@/db/schema";
 import { type ConsentTexts, resolveConsentTexts } from "@/lib/privacy/consent-texts";
+import { type PrivacyMode, toPrivacyMode } from "@/lib/privacy/mode";
 import { decryptSecret } from "@/lib/secrets";
 
 /*
@@ -22,8 +23,11 @@ export interface RuntimeConfig {
 	ga4Debug: boolean;
 	/** Segredo HMAC do webhook de vendas (null = não configurado). */
 	webhookSecret: string | null;
-	/** Banner de consentimento (LGPD): versão do texto, link da política e textos já com o padrão. */
-	consent: { version: string; policyUrl: string | null; texts: ConsentTexts };
+	/**
+	 * Banner de consentimento (LGPD): versão do texto, link da política, textos já com o padrão e o modo
+	 * (`consent` = aviso antes de rastrear; `legitimate_interest` = sem aviso, recusa pelo rodapé).
+	 */
+	consent: { version: string; policyUrl: string | null; texts: ConsentTexts; mode: PrivacyMode };
 }
 
 const TTL_MS = 30_000;
@@ -42,6 +46,7 @@ async function load(): Promise<RuntimeConfig> {
 			consentVersion: settings.consentVersion,
 			currency: settings.currency,
 			ga4Debug: settings.ga4Debug,
+			privacyMode: settings.privacyMode,
 			privacyPolicyUrl: settings.privacyPolicyUrl,
 			testEventCode: settings.testEventCode,
 			webhookSecret: sql<
@@ -65,6 +70,7 @@ async function load(): Promise<RuntimeConfig> {
 		allowedOrigins: row?.allowedOrigins ?? [],
 		checkoutDomains: row?.checkoutDomains ?? [],
 		consent: {
+			mode: toPrivacyMode(row?.privacyMode),
 			policyUrl: row?.privacyPolicyUrl ?? null,
 			texts: resolveConsentTexts(row?.consentTexts),
 			version: row?.consentVersion ?? "1",

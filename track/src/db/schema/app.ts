@@ -50,6 +50,11 @@ export const settings = pgTable(
 		/** Modo debug do GA4: valida no /debug/mp/collect e envia com debug_mode (aparece no DebugView). */
 		ga4Debug: boolean("ga4_debug").notNull().default(false),
 		id: smallint("id").primaryKey().default(1),
+		/**
+		 * Base legal do rastreio de marketing e medição (LGPD). `consent` = o t.js mostra o aviso e só rastreia
+		 * depois do aceite; `legitimate_interest` = rastreia sem aviso quem não recusou (recusa pelo rodapé).
+		 */
+		privacyMode: text("privacy_mode").notNull().default("consent"),
 		/** Link da política de privacidade mostrado no banner. */
 		privacyPolicyUrl: text("privacy_policy_url"),
 		testEventCode: text("test_event_code"),
@@ -63,6 +68,7 @@ export const settings = pgTable(
 	t => [
 		check("settings_singleton", sql`${t.id} = 1`),
 		check("settings_currency_iso", sql`${t.currency} ~ '^[A-Z]{3}$'`),
+		check("settings_privacy_mode_check", sql`${t.privacyMode} in ('consent', 'legitimate_interest')`),
 	],
 );
 
@@ -136,6 +142,11 @@ export const visitors = pgTable(
 		gaSessionId: text("ga_session_id"),
 		id: bigserial("id", { mode: "number" }).primaryKey(),
 		lnHash: text("ln_hash"),
+		/**
+		 * Base legal sob a qual o visitante foi rastreado pela última vez: `consent` (aceitou o aviso) ou
+		 * `legitimate_interest` (modo sem aviso, não recusou). Nulo = antes da migration 0018.
+		 */
+		marketingBasis: text("marketing_basis"),
 		phHash: text("ph_hash"),
 		trckUserId: text("trck_user_id").notNull().unique(),
 		...utmColumns(),
@@ -163,6 +174,10 @@ export const visitors = pgTable(
 		index("visitors_created_at_idx").on(t.createdAt),
 		// Retenção (LGPD): visitante sem atividade há 13 meses é apagado.
 		index("visitors_updated_at_idx").on(t.updatedAt),
+		check(
+			"visitors_marketing_basis_check",
+			sql`${t.marketingBasis} is null or ${t.marketingBasis} in ('consent', 'legitimate_interest')`,
+		),
 	],
 );
 

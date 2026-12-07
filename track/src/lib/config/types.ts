@@ -1,4 +1,5 @@
 import type { ConsentTexts } from "@/lib/privacy/consent-texts";
+import type { PrivacyMode } from "@/lib/privacy/mode";
 import type { AccountKind } from "./validation";
 
 /** Dados que vão para o navegador — NUNCA incluem segredos, só a pista mascarada. */
@@ -64,6 +65,7 @@ export interface MaintenanceView {
 
 /** Banner de consentimento (LGPD) e números dos últimos 30 dias. */
 export interface PrivacyView {
+	mode: PrivacyMode;
 	version: string;
 	policyUrl: string;
 	/** Só os textos trocados no painel; vazio = usa o padrão. */
