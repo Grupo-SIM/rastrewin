@@ -3,14 +3,20 @@ import { sql } from "drizzle-orm";
 import { serviceDb } from "@/db";
 import { visitors } from "@/db/schema";
 import type { Geo } from "@/lib/geo";
+import type { MarketingBasis } from "@/lib/privacy/mode";
 import { hashed, normEmail, normLastName, normName, normPhone } from "./normalize";
 
 export interface VisitorInput {
 	/** Código do afiliado (último clique). Só chega com o aceite de marketing. */
 	affiliateCode?: string | null;
 	trckUserId: string;
-	/** true quando a requisição veio com o aceite de marketing (t.js depois do banner). */
+	/**
+	 * true quando a requisição veio com o rastreio permitido: aceite do banner ou, no modo sem aviso, sem
+	 * recusa (legítimo interesse). A base fica em `marketingBasis`.
+	 */
 	consentMarketing?: boolean;
+	/** Base legal do envio (`captureBasis`). Sem o campo, mantém a anterior. */
+	marketingBasis?: MarketingBasis | null;
 	email?: string | null;
 	phone?: string | null;
 	firstName?: string | null;
@@ -68,6 +74,7 @@ export async function upsertVisitor(input: VisitorInput): Promise<VisitorRow> {
 		isTest: input.isTest === true,
 		landingUrl: input.landingUrl ?? null,
 		lnHash: hashed(normLastName(input.lastName)),
+		marketingBasis: input.marketingBasis ?? null,
 		phHash: hashed(normPhone(input.phone)),
 		pixelId: input.pixelId ?? null,
 		referrer: input.referrer ?? null,
@@ -117,6 +124,8 @@ export async function upsertVisitor(input: VisitorInput): Promise<VisitorRow> {
 				isTest: input.isTest ? sql.raw("true") : sql.raw("visitors.is_test"),
 				landingUrl: keepFirst("landing_url"),
 				lnHash: keepOld("ln_hash"),
+				// Base legal do último envio: aceitou depois de rastreado sem aviso → passa a consentimento.
+				marketingBasis: keepOld("marketing_basis"),
 				phHash: keepOld("ph_hash"),
 				pixelId: keepFirst("pixel_id"),
 				referrer: keepFirst("referrer"),

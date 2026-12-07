@@ -5,6 +5,7 @@ import { readJsonBody } from "@/lib/http/body";
 import { clientIp, rateLimitKey } from "@/lib/http/client-ip";
 import { allowedOrigin, corsHeaders, json, preflight } from "@/lib/http/cors";
 import { createRateLimiter } from "@/lib/http/rate-limit";
+import { captureBasis } from "@/lib/privacy/mode";
 import { botReason } from "@/lib/tracking/bot-guard";
 import { deliverEventToMeta, insertEvent } from "@/lib/tracking/events";
 import { getRuntimeConfig } from "@/lib/tracking/runtime-config";
@@ -54,10 +55,12 @@ export async function POST(request: Request) {
 		);
 	const d = parsed.data;
 	if (d.wd) return json({ ignored: true, ok: true }, 200, cors);
-	// LGPD: sem o aceite de marketing (campo consent), nada é gravado nem enviado.
-	if (!d.consent) return json({ ignored: true, ok: true, reason: "sem consentimento" }, 200, cors);
-
+	// LGPD: sem rastreio permitido (aceite, ou legítimo interesse com o painel no modo sem aviso), nada é
+	// gravado nem enviado.
 	const config = await getRuntimeConfig();
+	const basis = captureBasis(d, config.consent.mode);
+	if (!basis) return json({ ignored: true, ok: true, reason: "sem consentimento" }, 200, cors);
+
 	const ip = clientIp(request.headers);
 	const userAgent = request.headers.get("user-agent")?.slice(0, 512) ?? null;
 	const geo = lookupGeo(ip);
@@ -77,6 +80,7 @@ export async function POST(request: Request) {
 			ip,
 			isTest: d.test === true,
 			lastName: d.user_data?.last_name,
+			marketingBasis: basis,
 			phone: d.user_data?.phone,
 			trckUserId: d.trck_user_id,
 			userAgent,

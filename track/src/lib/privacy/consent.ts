@@ -45,8 +45,9 @@ export async function recordConsent(input: ConsentInput, origin: string) {
 			.set({
 				consentAt: sql`now()`,
 				consentMarketing: input.marketing,
+				// Aceite pelo cartão (também no modo sem aviso, pelo rodapé): a base passa a ser o consentimento.
 				...(input.marketing
-					? {}
+					? { marketingBasis: "consent" as const }
 					: {
 							fbc: null,
 							fbp: null,

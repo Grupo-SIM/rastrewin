@@ -4,7 +4,9 @@ import { readJsonBody } from "@/lib/http/body";
 import { clientIp, rateLimitKey } from "@/lib/http/client-ip";
 import { allowedOrigin, corsHeaders, json, preflight } from "@/lib/http/cors";
 import { createRateLimiter } from "@/lib/http/rate-limit";
+import { captureBasis } from "@/lib/privacy/mode";
 import { botReason } from "@/lib/tracking/bot-guard";
+import { getRuntimeConfig } from "@/lib/tracking/runtime-config";
 import { videoSchema } from "@/lib/tracking/schemas";
 import { recordVideoView } from "@/lib/tracking/videos";
 
@@ -49,8 +51,9 @@ export async function POST(request: Request) {
 		);
 
 	if (parsed.data.wd) return json({ ignored: true, ok: true }, 200, cors);
-	// LGPD: progresso de vídeo é medição; sem o aceite de marketing, não é gravado.
-	if (!parsed.data.consent)
+	// LGPD: progresso de vídeo é medição; sem rastreio permitido (aceite, ou legítimo interesse com o painel
+	// no modo sem aviso), não é gravado.
+	if (!captureBasis(parsed.data, (await getRuntimeConfig()).consent.mode))
 		return json({ ignored: true, ok: true, reason: "sem consentimento" }, 200, cors);
 
 	try {

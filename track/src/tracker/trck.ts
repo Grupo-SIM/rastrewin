@@ -20,11 +20,16 @@
  *   data-cookies="/rota" → rota do PRÓPRIO site que reemite os cookies do t.js com o prazo inteiro (o Safari
  *                    limita a 7 dias os criados por script). Sem ela, ou se ela falhar, valem os do script.
  *
- * Consentimento (LGPD): NADA de marketing roda antes do aceite. Sem a escolha guardada (cookie
- * _trck_consent) para a versão atual do texto, o t.js mostra o banner e não grava _trck/_fbp/_fbc,
- * não guarda UTMs, não carrega Pixel nem gtag e não chama o servidor (só /api/consent, com a escolha).
- * Comandos trck(...) feitos antes do aceite são descartados.
- *   trck('consent', 'open')  → reabre as preferências (link "Preferências de cookies" no rodapé)
+ * Consentimento (LGPD), conforme o modo do painel (Configurações › Privacidade, `consent.mode`):
+ * - `consent` (padrão): NADA de marketing roda antes do aceite. Sem a escolha guardada (cookie
+ *   _trck_consent) para a versão atual do texto, o t.js mostra o banner e não grava _trck/_fbp/_fbc,
+ *   não guarda UTMs, não carrega Pixel nem gtag e não chama o servidor (só /api/consent, com a escolha).
+ *   Comandos trck(...) feitos antes do aceite são descartados.
+ * - `legitimate_interest` (plano 0011): sem banner; rastreia quem NÃO recusou, logo ao carregar. A recusa
+ *   (cookie com m: false, de qualquer versão, até vencer) vale como no outro modo: nada roda.
+ * Todo envio leva a base legal (`basis`: "consent" com aceite desta versão, senão "legitimate_interest").
+ *   trck('consent', 'open')  → reabre as preferências (link "Preferências de cookies" no rodapé; sem banner,
+ *                              é por ele que a pessoa recusa)
  * ÚNICA exceção: o cookie NECESSÁRIO _trck_aff (afiliado). Se a URL traz ?aff=CODE, o t.js
  * grava, mesmo sem aceite, só o código em .dominio-raiz por 30 dias (último clique, Secure, SameSite=Lax),
  * sem id de visitante, UTM ou dado pessoal: serve ao contrato de afiliação (a comissão devida) e sobrevive
@@ -55,7 +60,13 @@ interface PublicConfig {
 	ga4: string[];
 	checkoutDomains: string[];
 	currency: string;
-	consent: { version: string; policyUrl: string | null; texts: BannerTexts };
+	consent: {
+		version: string;
+		policyUrl: string | null;
+		texts: BannerTexts;
+		/** Ausente (track antigo) = "consent". */
+		mode?: "consent" | "legitimate_interest";
+	};
 }
 interface UserData {
 	email?: string;
@@ -181,7 +192,8 @@ type TrckWindow = Window & {
 	// Pede ao servidor do próprio site que reemita cookies já gravados aqui (data-cookies). Não manda valores:
 	// a rota lê os cookies do pedido. Nunca vai ao track.
 	const COOKIES_PATH = script.getAttribute("data-cookies");
-	function persist(what: "consent" | "id" | "aff") {
+	// "id-li": visitante no modo sem aviso, que não tem cookie de aceite; a rota reemite se não houver recusa.
+	function persist(what: "consent" | "id" | "id-li" | "aff") {
 		if (!COOKIES_PATH?.startsWith("/")) return;
 		try {
 			fetch(`${location.origin}${COOKIES_PATH}?keep=${what}`, {
@@ -412,6 +424,7 @@ type TrckWindow = Window & {
 				? body
 				: {
 						...body,
+						basis: basis(),
 						consent: cfg?.consent.version,
 						...(testMode && !testByServer ? { test: true } : {}),
 					};
@@ -714,6 +727,14 @@ type TrckWindow = Window & {
 	let closeBanner: (() => void) | null = null;
 	const consentVersion = () => cfg?.consent.version ?? "";
 	const marketingOn = () => !!consent && consent.v === consentVersion() && consent.m;
+	/** Modo sem aviso (legítimo interesse): o painel decide, o t.js só segue. */
+	const legitimate = () => cfg?.consent.mode === "legitimate_interest";
+	/** Recusa guardada, de qualquer versão do texto: no modo sem aviso ela vale até o cookie vencer. */
+	const refusedChoice = () => !!consent && !consent.m;
+	/** O rastreio de marketing pode rodar: aceite desta versão, ou modo sem aviso e sem recusa. */
+	const trackingOn = () => marketingOn() || (legitimate() && !refusedChoice());
+	/** Base legal deste envio: aceite desta versão = consentimento; o resto só roda no modo sem aviso. */
+	const basis = () => (marketingOn() ? "consent" : "legitimate_interest");
 
 	/**
 	 * A recusa vale na hora em TODAS as abas: o cookie da escolha é comum aos sites, então a aba que já
@@ -856,7 +877,8 @@ type TrckWindow = Window & {
 		closeBanner?.();
 		closeBanner = showConsentBanner({
 			bar: script?.getAttribute("data-banner") === "bar",
-			marketing: marketingOn(),
+			// Sem aviso, quem não recusou já está sendo rastreado: a chave aparece ligada, para desligar.
+			marketing: trackingOn(),
 			onChoice: ({ action, marketing }) => {
 				closeBanner = null;
 				choose(marketing, action);
@@ -867,12 +889,12 @@ type TrckWindow = Window & {
 		});
 	}
 
-	// ---------------------------------------------------------------- início do rastreamento (depois do aceite)
+	// ---------------------------------------------------------------- início do rastreamento (aceite ou modo sem aviso)
 	async function start() {
 		if (started || !cfg || skipped()) return;
 		started = true;
 		startIdentity();
-		persist("id");
+		persist(marketingOn() ? "id" : "id-li");
 		// Modo teste: nada da Meta nem do Google neste navegador (o servidor também não envia).
 		if (!testMode) {
 			if (!opt("no-pixel") && cfg.pixels.length) loadPixel(cfg.pixels);
@@ -929,9 +951,15 @@ type TrckWindow = Window & {
 			if (document.body) badge();
 			else document.addEventListener("DOMContentLoaded", badge, { once: true });
 		}
-		if (marketingOn()) await start();
-		// Sem escolha para a versão atual do texto: pergunta (de novo, se o texto mudou).
-		else if (!(consent && consent.v === consentVersion()) && !opt("no-banner") && !skipped()) {
+		if (trackingOn()) await start();
+		// Modo com aviso, sem escolha para a versão atual do texto: pergunta (de novo, se o texto mudou).
+		// No modo sem aviso, quem recusou fica sem nada, e o banner só abre pelo link do rodapé.
+		else if (
+			!legitimate() &&
+			!(consent && consent.v === consentVersion()) &&
+			!opt("no-banner") &&
+			!skipped()
+		) {
 			if (document.body) openBanner(false);
 			else document.addEventListener("DOMContentLoaded", () => openBanner(false), { once: true });
 		}
@@ -948,7 +976,8 @@ type TrckWindow = Window & {
 			else console.warn("[trck] use trck('consent', 'open') ou trck('consent', { marketing: true })");
 			return;
 		}
-		// LGPD: sem o aceite de marketing, comandos de rastreamento são descartados (nada fica guardado).
+		// LGPD: sem o rastreio ligado (aceite, ou modo sem aviso sem recusa), comandos de rastreamento são
+		// descartados (nada fica guardado).
 		if (!started) return;
 		if (command === "track")
 			track(String(args[0]), (args[1] as Dict) ?? {}, args[2] as UserData | undefined);
@@ -960,7 +989,7 @@ type TrckWindow = Window & {
 	const api = (...args: unknown[]) => {
 		void ready.then(ok => ok && run(args[0], args.slice(1)));
 	};
-	// id do visitante (só existe depois do aceite).
+	// id do visitante (só existe com o rastreio ligado).
 	Object.defineProperty(api, "id", { enumerable: true, get: () => trckId || undefined });
 	w.trck = api;
 	pending.forEach(args => api(...args));

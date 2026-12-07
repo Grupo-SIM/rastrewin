@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MARKETING_BASES } from "@/lib/privacy/mode";
 
 /*
  * Validação das requisições PÚBLICAS de captura. Tudo opcional é limitado em tamanho.
@@ -77,7 +78,11 @@ const testMode = { test: z.boolean().optional() };
  * video depois do aceite e sempre com este campo; sem ele (t.js antigo em cache) o servidor ignora.
  */
 const CONSENT_VERSION = z.string().trim().min(1).max(20);
-const consent = { consent: CONSENT_VERSION.optional() };
+/**
+ * `basis`: base legal do envio (plano 0011). Ausente = t.js de antes dele, que só envia com aceite. Rígido:
+ * valor fora da lista recusa o envio. A rota confere com o modo do painel (`captureBasis`).
+ */
+const consent = { basis: z.enum(MARKETING_BASES).optional(), consent: CONSENT_VERSION.optional() };
 
 /** POST /api/consent — escolha feita no banner. */
 export const consentSchema = z
