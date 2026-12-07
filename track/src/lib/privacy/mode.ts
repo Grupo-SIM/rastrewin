@@ -31,3 +31,19 @@ export function captureBasis(
 	const basis = input.basis ?? "consent";
 	return basis === "legitimate_interest" && mode !== "legitimate_interest" ? null : basis;
 }
+
+/** Nome do modo no painel e no histórico. */
+export const PRIVACY_MODE_LABEL: Record<PrivacyMode, string> = {
+	consent: "Com aviso (consentimento)",
+	legitimate_interest: "Sem aviso (legítimo interesse)",
+};
+
+/**
+ * Versão do texto ao trocar de modo (plano 0012): a maior versão numérica já usada (a atual ou qualquer uma
+ * do histórico) mais 1. Versões que não são número inteiro (ex.: "2026-11") não contam. Nunca repete uma
+ * versão antiga: no modo com aviso, versão nova = o aviso aparece de novo para todos.
+ */
+export function nextPolicyVersion(current: string, history: readonly string[]): string {
+	const used = [current, ...history].filter(v => /^\d{1,9}$/.test(v)).map(Number);
+	return String(Math.max(0, ...used) + 1);
+}

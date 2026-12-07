@@ -6,7 +6,14 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { KIND_META } from "@/components/config/kinds";
 import { serviceDb } from "@/db";
-import { ga4Accounts, metaAdAccounts, metaPixels, privacyErasures, settings } from "@/db/schema";
+import {
+	ga4Accounts,
+	metaAdAccounts,
+	metaPixels,
+	privacyErasures,
+	privacyModeChanges,
+	settings,
+} from "@/db/schema";
 import { testGa4, testMetaAdAccount, testMetaPixel, type TestResult } from "@/lib/config/connection-tests";
 import type { ActionResult } from "@/lib/config/types";
 import {
@@ -16,12 +23,13 @@ import {
 	fieldErrors,
 	generalSchema,
 	privacySchema,
+	switchPrivacyModeSchema,
 	webhookSecretSchema,
 } from "@/lib/config/validation";
-import { denyUnlessAdmin } from "@/lib/dal";
+import { denyUnlessAdmin, requireSession } from "@/lib/dal";
 import { requestRelayRetry } from "@/lib/health/relay";
 import { withModeTexts } from "@/lib/privacy/consent-texts";
-import { toPrivacyMode } from "@/lib/privacy/mode";
+import { nextPolicyVersion, PRIVACY_MODE_LABEL, toPrivacyMode } from "@/lib/privacy/mode";
 import { decryptSecret, encryptSecret, secretHint } from "@/lib/secrets";
 import { invalidateRuntimeConfig } from "@/lib/tracking/runtime-config";
 
@@ -229,7 +237,11 @@ export async function saveGeneral(input: unknown): Promise<ActionResult> {
 	return { message: "Configurações salvas.", ok: true };
 }
 
-/** Privacidade (LGPD): modo, versão do texto, link da política e textos do aviso (vazio = padrão). */
+/**
+ * Privacidade (LGPD): versão do texto, link da política e textos do aviso do modo ligado (vazio = padrão).
+ * O modo só muda por switchPrivacyMode. Versão trocada à mão também entra no histórico (a política mostra
+ * a versão e desde quando ela vale).
+ */
 export async function savePrivacy(input: unknown): Promise<ActionResult> {
 	const denied = await denyUnlessAdmin();
 	if (denied) return denied;
@@ -237,43 +249,96 @@ export async function savePrivacy(input: unknown): Promise<ActionResult> {
 	if (!parsed.success) {
 		return { error: "Confira os campos destacados.", fieldErrors: fieldErrors(parsed.error), ok: false };
 	}
-	const { mode, policyUrl, texts, version } = parsed.data;
+	const { policyUrl, texts, version } = parsed.data;
+	const session = await requireSession();
 	try {
-		const db = serviceDb();
-		const [current] = await db
-			.select({
-				mode: settings.privacyMode,
-				texts: settings.consentTexts,
-				version: settings.consentVersion,
-			})
-			.from(settings)
-			.where(eq(settings.id, 1));
-		// Trocar o modo troca a base legal, e a política publicada precisa dizer qual vale: a versão sobe junto
-		// (a do site e a do painel precisam bater).
-		if (current && current.mode !== mode && current.version === version) {
-			return {
-				error: "Ao trocar o modo, suba a versão do texto junto com a política nova.",
-				fieldErrors: { version: `Suba a versão ao trocar o modo (a atual é ${current.version}).` },
-				ok: false,
-			};
-		}
-		await db
-			.update(settings)
-			.set({
-				// Os textos mostrados no formulário são os do modo salvo: ficam guardados nele, sem mexer nos do
-				// outro modo. Campo vazio ou igual ao padrão volta ao texto padrão do código.
-				consentTexts: withModeTexts(current?.texts, toPrivacyMode(current?.mode), texts),
-				consentVersion: version,
-				privacyMode: mode,
-				privacyPolicyUrl: policyUrl || null,
-			})
-			.where(eq(settings.id, 1));
+		await serviceDb().transaction(async tx => {
+			const [current] = await tx
+				.select({
+					mode: settings.privacyMode,
+					texts: settings.consentTexts,
+					version: settings.consentVersion,
+				})
+				.from(settings)
+				.where(eq(settings.id, 1))
+				.for("update");
+			const mode = toPrivacyMode(current?.mode);
+			await tx
+				.update(settings)
+				.set({
+					// Os textos do formulário são os do modo ligado: ficam guardados nele, sem mexer nos do outro
+					// modo. Campo vazio ou igual ao padrão volta ao texto padrão do código.
+					consentTexts: withModeTexts(current?.texts, mode, texts),
+					consentVersion: version,
+					privacyPolicyUrl: policyUrl || null,
+				})
+				.where(eq(settings.id, 1));
+			if (current && current.version !== version) {
+				await tx.insert(privacyModeChanges).values({
+					changedByName: session.user.name,
+					changedByUserId: session.user.id,
+					mode,
+					version,
+				});
+			}
+		});
 	} catch (error) {
 		return dbError(error);
 	}
 	invalidateRuntimeConfig();
 	refresh();
 	return { message: "Privacidade salva. Os sites recebem em até 1 minuto.", ok: true };
+}
+
+/**
+ * Troca o modo de privacidade (plano 0012). Numa transação só: o modo, a versão do texto (a maior já usada
+ * + 1) e a linha do histórico com quem trocou. Os sites, a política e o cartão mudam em até 1 minuto.
+ */
+export async function switchPrivacyMode(input: unknown): Promise<ActionResult> {
+	const denied = await denyUnlessAdmin();
+	if (denied) return denied;
+	const parsed = switchPrivacyModeSchema.safeParse(input);
+	if (!parsed.success) return { error: "Modo de privacidade inválido.", ok: false };
+	const { to } = parsed.data;
+	const session = await requireSession();
+	let version = "";
+	try {
+		const result = await serviceDb().transaction(async tx => {
+			const [current] = await tx
+				.select({ mode: settings.privacyMode, version: settings.consentVersion })
+				.from(settings)
+				.where(eq(settings.id, 1))
+				.for("update");
+			if (!current) return "sem-configuracao" as const;
+			if (toPrivacyMode(current.mode) === to) return "mesmo-modo" as const;
+			const used = await tx.select({ version: privacyModeChanges.version }).from(privacyModeChanges);
+			version = nextPolicyVersion(
+				current.version,
+				used.map(r => r.version),
+			);
+			await tx
+				.update(settings)
+				.set({ consentVersion: version, privacyMode: to })
+				.where(eq(settings.id, 1));
+			await tx.insert(privacyModeChanges).values({
+				changedByName: session.user.name,
+				changedByUserId: session.user.id,
+				mode: to,
+				version,
+			});
+			return "ok" as const;
+		});
+		if (result === "mesmo-modo") return { error: "Esse modo já está ligado.", ok: false };
+		if (result === "sem-configuracao") return { error: "Configurações não encontradas.", ok: false };
+	} catch (error) {
+		return dbError(error);
+	}
+	invalidateRuntimeConfig();
+	refresh();
+	return {
+		message: `${PRIVACY_MODE_LABEL[to]} ligado, versão ${version}. Os sites e a política mudam em até 1 minuto.`,
+		ok: true,
+	};
 }
 
 /**

@@ -75,7 +75,7 @@ export function ConfigTabs({ config, health }: { config: ConfigView; health: Rea
 				<AccountsPanel kind="ads" accounts={config.accounts.ads} timeZone={config.general.timezone} />
 			</TabsContent>
 			<TabsContent value="privacidade" className="flex flex-col gap-5">
-				<PrivacyForm privacy={config.privacy} />
+				<PrivacyForm privacy={config.privacy} timeZone={config.general.timezone} />
 				<ErasuresCard erasures={config.privacy.erasures} timeZone={config.general.timezone} />
 			</TabsContent>
 			<TabsContent value="saude">{health}</TabsContent>

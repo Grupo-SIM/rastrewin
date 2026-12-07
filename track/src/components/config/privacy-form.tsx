@@ -8,13 +8,12 @@ import { GlassCard } from "@/components/glass-card";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { PrivacyView } from "@/lib/config/types";
 import type { ConsentTexts } from "@/lib/privacy/consent-texts";
-import type { PrivacyMode } from "@/lib/privacy/mode";
 import { CopyButton } from "./copy-button";
 import { Field } from "./field";
+import { PrivacyModeCard } from "./privacy-mode-card";
 
 const SHORT: { key: keyof ConsentTexts; label: string }[] = [
 	{ key: "title", label: "Título" },
@@ -32,28 +31,15 @@ const LONG: { key: keyof ConsentTexts; label: string }[] = [
 	{ key: "marketingDescription", label: "Descrição de marketing e medição" },
 ];
 
-const MODES: { value: PrivacyMode; label: string; hint: string }[] = [
-	{
-		hint: "O aviso aparece na primeira visita e nada é rastreado antes do aceite.",
-		label: "Pedir consentimento (aviso)",
-		value: "consent",
-	},
-	{
-		hint: "Sem aviso: rastreia quem não recusou, com base no legítimo interesse. A recusa fica no link do rodapé. Só ligue com a política nova publicada e validada pelo jurídico.",
-		label: "Sem aviso (legítimo interesse)",
-		value: "legitimate_interest",
-	},
-];
-
 const PREFERENCES_LINK = `<a href="#" onclick="trck('consent','open');return false">Preferências de cookies</a>`;
 
 /**
  * Privacidade (LGPD). Modo `consent`: o t.js mostra o aviso e só rastreia depois do aceite.
  * Modo `legitimate_interest`: rastreia sem aviso quem não recusou; o cartão abre só pelo link do rodapé.
+ * O modo troca pelo botão do PrivacyModeCard; os textos daqui são os do modo ligado.
  */
-export function PrivacyForm({ privacy }: { privacy: PrivacyView }) {
+export function PrivacyForm({ privacy, timeZone }: { privacy: PrivacyView; timeZone: string }) {
 	const [errors, setErrors] = useState<Record<string, string>>({});
-	const [mode, setMode] = useState<PrivacyMode>(privacy.mode);
 	const legitimate = privacy.mode === "legitimate_interest";
 	const [pending, startTransition] = useTransition();
 
@@ -65,7 +51,6 @@ export function PrivacyForm({ privacy }: { privacy: PrivacyView }) {
 		);
 		startTransition(async () => {
 			const result = await savePrivacy({
-				mode,
 				policyUrl: String(form.get("policyUrl") ?? ""),
 				texts,
 				version: String(form.get("version") ?? ""),
@@ -127,50 +112,26 @@ export function PrivacyForm({ privacy }: { privacy: PrivacyView }) {
 				</CardContent>
 			</GlassCard>
 
-			<GlassCard>
+			<PrivacyModeCard privacy={privacy} timeZone={timeZone} />
+
+			<GlassCard key={`${privacy.mode}-${privacy.version}`}>
 				<CardHeader>
-					<CardTitle className="font-semibold">Modo e textos do aviso</CardTitle>
+					<CardTitle className="font-semibold">
+						{legitimate
+							? "Textos do cartão · modo sem aviso"
+							: "Textos do aviso · modo com aviso"}
+					</CardTitle>
 					<CardDescription>
-						Campo em branco usa o texto padrão (mostrado em cinza). Escreva em linguagem simples,
-						e diga o que é coletado, para quê e com quem é compartilhado.
+						Os textos de cada modo ficam guardados separados: os do outro modo voltam sozinhos
+						quando ele for ligado. Campo em branco usa o texto aprovado (mostrado em cinza).
 					</CardDescription>
 				</CardHeader>
 				<CardContent>
 					<form onSubmit={onSubmit} className="grid gap-5 md:grid-cols-2" noValidate>
-						<div className="md:col-span-2">
-							<Field
-								id="mode"
-								label="Modo de privacidade"
-								hint={MODES.find(m => m.value === mode)?.hint}
-								error={errors.mode}
-							>
-								<Select value={mode} onValueChange={value => setMode(value as PrivacyMode)}>
-									<SelectTrigger
-										id="mode"
-										className="h-11 w-full data-[size=default]:h-11 md:w-1/2"
-									>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										{MODES.map(m => (
-											<SelectItem key={m.value} value={m.value}>
-												{m.label}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</Field>
-							{mode !== privacy.mode && (
-								<p className="text-amber mt-2 text-xs">
-									Trocar o modo troca a base legal: suba a versão do texto e publique a
-									política nova junto.
-								</p>
-							)}
-						</div>
 						<Field
 							id="version"
 							label="Versão do texto"
-							hint="Guardada junto de cada escolha. No modo com aviso, mudar faz o aviso aparecer de novo para TODOS os visitantes: suba a versão só quando mudar o que é coletado, com quem é compartilhado ou o modo."
+							hint="Sobe sozinha a cada troca de modo. Só mude aqui ao trocar os textos do modo com aviso e querer pedir a escolha de novo a TODOS os visitantes."
 							error={errors.version}
 						>
 							<Input

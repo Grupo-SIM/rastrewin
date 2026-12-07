@@ -112,8 +112,13 @@ export const generalSchema = z.object({
 });
 
 /** Banner de consentimento (LGPD): modo, versão, link da política e textos (vazio = padrão). */
+/** Troca do modo de privacidade (plano 0012): a versão sobe sozinha e a troca vai para o histórico. */
+export const switchPrivacyModeSchema = z.object({
+	to: z.enum(PRIVACY_MODES, "Escolha o modo de privacidade"),
+});
+
+/** Textos, versão e link da política do modo ligado. O modo em si só muda por switchPrivacyMode. */
 export const privacySchema = z.object({
-	mode: z.enum(PRIVACY_MODES, "Escolha o modo de privacidade"),
 	policyUrl: z
 		.string()
 		.trim()

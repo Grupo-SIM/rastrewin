@@ -74,6 +74,18 @@ export interface PrivacyView {
 	stats: { accepted: number; rejected: number; revoked: number };
 	/** Exclusões pedidas pelos titulares (mais novas primeiro). */
 	erasures: ErasureView[];
+	/** Trocas de modo e de versão (mais novas primeiro). */
+	history: PrivacyChangeView[];
+	/** Desde quando a versão atual vale (a troca mais nova), null sem histórico. */
+	since: string | null;
+}
+
+export interface PrivacyChangeView {
+	changedAt: string;
+	/** Nome de quem trocou; null nas linhas criadas pela migração. */
+	changedByName: string | null;
+	mode: PrivacyMode;
+	version: string;
 }
 
 export interface ErasureView {

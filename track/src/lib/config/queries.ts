@@ -7,6 +7,7 @@ import {
 	metaAdAccounts,
 	metaPixels,
 	privacyErasures,
+	privacyModeChanges,
 	settings,
 	webhookEvents,
 } from "@/db/schema";
@@ -130,8 +131,20 @@ export async function getConfigView(): Promise<ConfigView> {
 			.orderBy(desc(privacyErasures.createdAt))
 			.limit(50);
 
+		// Trocas de modo e de versão (plano 0012), mais novas primeiro.
+		const modeChanges = await tx
+			.select({
+				changedAt: privacyModeChanges.changedAt,
+				changedByName: privacyModeChanges.changedByName,
+				mode: privacyModeChanges.mode,
+				version: privacyModeChanges.version,
+			})
+			.from(privacyModeChanges)
+			.orderBy(desc(privacyModeChanges.changedAt), desc(privacyModeChanges.id))
+			.limit(100);
+
 		const maintenance = await getMaintenanceView(tx, requestHeaders, production);
-		return { ads, consentStats, erasures, ga4, general, lastWebhook, maintenance, pixel };
+		return { ads, consentStats, erasures, ga4, general, lastWebhook, maintenance, modeChanges, pixel };
 	});
 
 	const toView =
@@ -182,8 +195,15 @@ export async function getConfigView(): Promise<ConfigView> {
 				gaDoneAt: e.gaDoneAt?.toISOString() ?? null,
 				id: e.id,
 			})),
+			history: data.modeChanges.map(c => ({
+				changedAt: c.changedAt.toISOString(),
+				changedByName: c.changedByName,
+				mode: toPrivacyMode(c.mode),
+				version: c.version,
+			})),
 			mode: toPrivacyMode(data.general?.privacyMode),
 			policyUrl: data.general?.privacyPolicyUrl ?? "",
+			since: data.modeChanges[0]?.changedAt.toISOString() ?? null,
 			stats: data.consentStats ?? { accepted: 0, rejected: 0, revoked: 0 },
 			texts: savedConsentTexts(data.general?.consentTexts, toPrivacyMode(data.general?.privacyMode)),
 			version: data.general?.consentVersion ?? "1",
