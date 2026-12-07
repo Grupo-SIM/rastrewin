@@ -43,7 +43,7 @@ A troca do modo exige subir a versão do texto. O painel recusa salvar sem isso.
 
 ## Trechos novos da política
 
-Só as partes que mudam. O resto da política (seções 1, 5, 7 em diante) fica como está.
+Só as partes que mudam. O resto da política fica como está, exceto os ajustes das seções 10, 12 e 13 (abaixo).
 
 ### Seção 2. Dados que coletamos (4º item da lista)
 
@@ -91,6 +91,14 @@ Parágrafo depois da lista, no lugar do atual:
 > por 30 dias, para que a comissão devida a ele possa ser apurada e paga.
 
 O 2º parágrafo ("Você pode mudar de ideia...") sai: o 1º já explica como desligar. A tabela de cookies não muda.
+
+### Seções 10, 12 e 13 (aprovadas em 07/12, depois do restante)
+
+- Seção 10, item da recusa: "**Desligar os cookies de marketing e medição** (ou retirar o consentimento, se você
+  tinha aceitado): use "Preferências de cookies", no rodapé do site ou na seção 6."
+- Seção 12: "A Meta e o Google, a menos que você recuse os cookies de marketing e medição, ..." (o resto não muda).
+- Seção 13, última frase: "Quando mudarmos o que coletamos ou com quem compartilhamos, atualizamos esta página, com
+  a data e o número da versão."
 
 ## Textos do cartão de preferências (painel)
 

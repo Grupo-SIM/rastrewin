@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Política de Privacidade | Rastrewin
 /*
  * Política de privacidade (LGPD). Descreve o que o sistema faz de fato (banner, track, prazos).
  * Versão 1 aprovada pelo jurídico em 20/11/2026. Versão 2 (modo sem aviso, legítimo interesse; plano 0011) aprovada
- * em 07/12/2026: docs/politica-legitimo-interesse-rascunho.md. Ao mudar o texto, atualize UPDATED_AT;
+ * em 07/12/2026: docs/politica-legitimo-interesse-rascunho.md, com os ajustes das seções 10, 12 e 13. Ao mudar o texto, atualize UPDATED_AT;
  * ao mudar o uso dos dados, suba POLICY_VERSION (e a do painel) e passe pelo jurídico de novo.
  * Guia do que foi construído: track/docs/lgpd.md.
  */
@@ -309,8 +309,8 @@ const SECTIONS: Section[] = [
 				hora (com download em arquivo) ou a exclusão é feita na hora.
 			</>,
 			<>
-				<b>Retirar o consentimento de cookies:</b> use &quot;Preferências de cookies&quot;, no rodapé
-				do site ou na seção 6.
+				<b>Desligar os cookies de marketing e medição</b> (ou retirar o consentimento, se você tinha
+				aceitado): use &quot;Preferências de cookies&quot;, no rodapé do site ou na seção 6.
 			</>,
 			<>
 				<b>Outros pedidos</b> (correção, portabilidade, oposição, informações) ou se você só tem o
@@ -333,13 +333,13 @@ const SECTIONS: Section[] = [
 	},
 	{
 		body: [
-			"A Meta e o Google, quando você consente com os cookies de marketing e medição, o Vimeo, que exibe o vídeo de apresentação, e alguns provedores de infraestrutura podem armazenar ou processar dados fora do Brasil, inclusive nos Estados Unidos. Nesses casos, buscamos garantir um nível de proteção compatível com o da LGPD, por meio de cláusulas contratuais e de provedores que adotem padrões adequados de segurança e privacidade.",
+			"A Meta e o Google, a menos que você recuse os cookies de marketing e medição, o Vimeo, que exibe o vídeo de apresentação, e alguns provedores de infraestrutura podem armazenar ou processar dados fora do Brasil, inclusive nos Estados Unidos. Nesses casos, buscamos garantir um nível de proteção compatível com o da LGPD, por meio de cláusulas contratuais e de provedores que adotem padrões adequados de segurança e privacidade.",
 		],
 		title: "12. Transferência Internacional",
 	},
 	{
 		body: [
-			"Podemos atualizar esta política para refletir mudanças nos serviços ou na legislação. A versão mais recente fica sempre nesta página, com a data e o número da versão. Quando mudarmos o que coletamos na navegação ou com quem compartilhamos, o aviso de cookies pede a sua escolha de novo.",
+			"Podemos atualizar esta política para refletir mudanças nos serviços ou na legislação. A versão mais recente fica sempre nesta página, com a data e o número da versão. Quando mudarmos o que coletamos ou com quem compartilhamos, atualizamos esta página, com a data e o número da versão.",
 		],
 		title: "13. Alterações desta Política",
 	},
