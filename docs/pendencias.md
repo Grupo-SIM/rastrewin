@@ -12,6 +12,7 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
    (o gasto de 05 a 07/12 soma R$ 249,65, quase o Pix de R$ 250 de 04/12; o saldo não foi lido na Meta). O Advantage+ foi ligado em 06/12, tarde demais para julgar.
    O V01 levou 92% da verba e foi o único criativo que converteu. Otimizar para cadastro deu só 2 eventos em
    7 dias, longe do que a Meta precisa para aprender.
+   Em 08/12 às 17:26 o painel ainda mostrava a campanha ativa (R$ 70/dia, R$ 2,47 gastos no dia).
 2. **Público "Cartão recusado sem compra 7d":** a regra está certa na Meta (evento `CartaoRecusado`,
    menos compradores), mas a tela de edição mostra "Selecione o evento" até o primeiro evento real
    chegar. Não salvar esse público pela tela antes disso. Depois do primeiro cartão recusado de verdade:
@@ -62,34 +63,39 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
 - **Objetivo:** cada afiliado roda na própria conta, todas no Brasil inteiro, e as contas repetem menos as mesmas
   pessoas sem perder os visitantes de cada afiliado. Não é garantia de públicos separados no leilão.
 - **Afiliados:**
-    - A: Leonardo Coelho, `UTW0r9sz` (`rastrewin.com/?aff=UTW0r9sz` e `vsl.rastrewin.com/?aff=UTW0r9sz`), anúncios na CA #002.
+    - A: Leonardo Coelho, `UTW0r9sz` (`rastrewin.com/?aff=UTW0r9sz` e `vsl.rastrewin.com/?aff=UTW0r9sz`).
+      Conta nova: CA #003 - Léo (2061472918164218). A anterior é a CA #002 - Léo (372377664738786).
     - B: Charles Cleyton, `8O5tbsKs` (`rastrewin.com/?aff=8O5tbsKs` e `vsl.rastrewin.com/?aff=8O5tbsKs`).
-      A conta B é a CA #004 (1744910483886428).
+      Conta: CA #004 - Charles (1744910483886428).
+    - As quatro contas estão no painel (Configurações › Contas de anúncio) com os mesmos nomes da Meta, e as
+      três ativas com "Conexão OK" em 08/12. As campanhas são criadas e publicadas à mão pela equipe.
     - Os dois códigos não se confundem na regra "contém": nenhum é o começo do outro, e eles não diferem só em
       maiúsculas.
 - **Modo sem aviso (ligado desde 07/12):** não há mais aceite. O Pixel e a CAPI levam o `aff` na URL logo na
   chegada de quem não recusou. Quem recusa não entra em público nenhum, mas a comissão continua pelo cookie
   `_trck_aff`.
 
-9. **Piloto: público do afiliado A na CA #004.**
-    - Regra: público de site do pixel 2115421989106027, "URL contém `aff=UTW0r9sz`", 30 dias.
-    - Nome sugerido: `RW · Afiliado A UTW0r9sz 30d`.
-    - Criar sem ligar a nenhum conjunto e só com aprovação.
-    - Diferente da conversão personalizada de teste, o público já nasce com os últimos 30 dias de eventos.
-    - Conferido em 08/12, só leitura:
-        - a CA #004 enxerga o pixel;
-        - ela não tem nenhum público, campanha ou conversão personalizada.
-    - Falta provar:
-        - que a conta pode criar público com o pixel, que é compartilhado por outro business;
-        - que o público fica pronto. O tamanho exibido não prova nada, porque a Meta mostra 20 como mínimo.
-10. **Exclusão na conta B (CA #004):** excluir o público do item 9 nos conjuntos da conta B. Só com aprovação.
+9. **Públicos por afiliado criados em 08/12 (sem uso em nenhum conjunto):**
+    - `RW · LEO · Visitantes 30d` (120256315834140161), na CA #004 - Charles: pixel 2115421989106027,
+      "URL contém `aff=UTW0r9sz`", 30 dias, com os últimos 30 dias de eventos. É o único previsto para exclusão.
+    - `RW · Charles · Visitantes 30d` (120252455501970033), na CA #003 - Léo: mesma regra com `aff=8O5tbsKs`.
+      Fica pronto para uso futuro, sem exclusão inversa.
+    - Em 08/12 os dois estavam ativos e em preenchimento na Meta, com 20 de tamanho (o mínimo exibido).
+    - Teste dos links oficiais em 08/12, um por afiliado, em sessão separada: o `aff` passou pela VSL, pelo
+      botão, pela landing, pelo TrackSIM, pelo Pixel e pela CAPI (mesmo `event_id`, `events_received: 1`) e
+      chegou ao checkout. A recusa em "Preferências de cookies" bloqueou todo envio de anúncio. O Purchase do
+      Léo está conferido com a venda 335a9058 (02/12). Os visitantes do teste estão marcados como teste.
+    - Falta:
+        - confirmar que os dois públicos ficaram prontos;
+        - validar o Purchase do Charles na primeira venda real dele.
+10. **Exclusão na conta B (CA #004 - Charles):** excluir o `RW · LEO · Visitantes 30d` nos conjuntos da conta B.
+    Só com aprovação.
     - A exclusão é de uma via só: B exclui A. Assim ninguém se perde, porque quem clicou nos dois continua
-      elegível na conta A. Basta configurar a Meta, sem código.
-    - Em 08/12 a CA #004 não tinha forma de pagamento nem campanha.
-    - Falta conferir que o conjunto aceita o público como exclusão.
+      elegível na conta do Léo. Basta configurar a Meta, sem código.
+    - Falta conferir, pela tela, que o conjunto da CA #004 oferece o público como exclusão: abrir um conjunto em
+      rascunho, Público › Excluir, buscar "RW · LEO" e sair sem salvar.
     - Depois, acompanhar no painel (filtro `8O5tbsKs` em Eventos) se aparecem visitantes de B que já tinham
       passado por A.
-    - Em 08/12 o código de B só tinha eventos de um visitante de teste (07/12).
 11. **Vínculo do primeiro afiliado para a exclusão entre contas (adiado em 05/12, decisão do usuário).**
     - Regra pedida: quem chegou primeiro pelo afiliado A fica elegível só na conta A e é excluído da conta B, e o
       inverso para B.
