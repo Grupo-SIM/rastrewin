@@ -127,7 +127,16 @@ Nada vai para produção daqui: a SimIntPay aplica a migração e publica na ord
 
 ## Progresso
 
-Código implementado e integrado nas `main` locais (sem push). Pendências de validação listadas abaixo; nada aplicado em produção.
+Código concluído. Plano arquivado em 08/12/2026 por estar completo no código; os itens sem marca abaixo são
+validações e uma correção da SimIntPay, ainda em aberto e **não** concluídas:
+
+- telas reais da SimIntPay vistas no navegador com o backend integrado;
+- assinaturas anteriores à feature não comissionam (esperado, nada retroativo);
+- bug anterior à feature, na SimIntPay: várias plataformas selecionadas chegam como `A,B` e não casam;
+- migrações da SimIntPay e do track em produção, com o responsável pela publicação. Em 28/11 uma venda real
+  chegou ao track com o objeto `affiliate` e a comissão, mas este plano não registra a confirmação da publicação.
+
+Registro original: código implementado e integrado nas `main` locais (sem push), nada aplicado em produção.
 
 - [x] Decisões da tabela confirmadas
 - [x] SimIntPay: modelo e migração `20261122090000_affiliates` (só testada em Postgres local)
