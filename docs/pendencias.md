@@ -1,6 +1,6 @@
 # Pendências
 
-Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 07/12/2026.
+Lista viva do que está em aberto no produto, no código e nas campanhas. Atualizada em 08/12/2026.
 Itens de servidor e infraestrutura ficam fora desta lista (são tratados à parte pela equipe).
 Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 
@@ -60,15 +60,40 @@ Contexto e provas em [`plans/0010-afiliado-na-url-da-landing.md`](../plans/0010-
 O repasse do `aff` no botão da VSL está publicado e conferido com visitantes reais (05/12). Na Meta, a regra
 "URL contém `aff=`" encontra esses eventos.
 
-10. **Dados do afiliado B (com o usuário):** falta o link oficial (o código `aff`) e qual é a conta de anúncios B
-    (e C, se houver). Os itens 11 a 13 dependem disso. A CA #003 (1469253481343384) enxerga o pixel e é
-    candidata, sem confirmação.
-11. **Público por afiliado:** público de site "URL contém `aff=<código>`", de 30 dias, um por afiliado. Criar na
-    conta que vai usar a exclusão, sem ligar a nenhum conjunto e só com aprovação.
-    - Antes, conferir se essa conta tem acesso ao pixel 2115421989106027.
-    - Conferir também se nenhum código é o começo de outro: a regra "contém" ignora maiúsculas.
-12. **Exclusão na conta B:** excluir o público do afiliado A nos conjuntos da conta B. Só com aprovação.
-13. **Proposta de divisão das contas por região:**
+- **Objetivo:** cada afiliado roda na própria conta, todas no Brasil inteiro, e as contas repetem menos as mesmas
+  pessoas sem perder os visitantes de cada afiliado. Não é garantia de públicos separados no leilão.
+- **Afiliados:**
+    - A: Leonardo Coelho, `UTW0r9sz` (`rastrewin.com/?aff=UTW0r9sz` e `vsl.rastrewin.com/?aff=UTW0r9sz`), anúncios na CA #002.
+    - B: Charles Cleyton, `8O5tbsKs` (`rastrewin.com/?aff=8O5tbsKs` e `vsl.rastrewin.com/?aff=8O5tbsKs`).
+      A conta B é a CA #004 (1744910483886428).
+    - Os dois códigos não se confundem na regra "contém": nenhum é o começo do outro, e eles não diferem só em
+      maiúsculas.
+- **Modo sem aviso (ligado desde 07/12):** não há mais aceite. O Pixel e a CAPI levam o `aff` na URL logo na
+  chegada de quem não recusou. Quem recusa não entra em público nenhum, mas a comissão continua pelo cookie
+  `_trck_aff`.
+
+10. **Piloto: público do afiliado A na CA #004.**
+    - Regra: público de site do pixel 2115421989106027, "URL contém `aff=UTW0r9sz`", 30 dias.
+    - Nome sugerido: `RW · Afiliado A UTW0r9sz 30d`.
+    - Criar sem ligar a nenhum conjunto e só com aprovação.
+    - Diferente da conversão personalizada de teste, o público já nasce com os últimos 30 dias de eventos.
+    - Conferido em 08/12, só leitura:
+        - a CA #004 enxerga o pixel;
+        - ela não tem nenhum público, campanha ou conversão personalizada.
+    - Falta provar:
+        - que a conta pode criar público com o pixel, que é compartilhado por outro business;
+        - que o público fica pronto. O tamanho exibido não prova nada, porque a Meta mostra 20 como mínimo.
+11. **Exclusão na conta B (CA #004):** excluir o público do item 10 nos conjuntos da conta B. Só com aprovação.
+    - A exclusão é de uma via só: B exclui A. Assim ninguém se perde, porque quem clicou nos dois continua
+      elegível na conta A. Basta configurar a Meta, sem código.
+    - Em 08/12 a CA #004 não tinha forma de pagamento nem campanha.
+    - Falta conferir que o conjunto aceita o público como exclusão.
+    - Depois, acompanhar no painel (filtro `8O5tbsKs` em Eventos) se aparecem visitantes de B que já tinham
+      passado por A.
+    - Em 08/12 o código de B só tinha eventos de um visitante de teste (07/12).
+12. **Proposta de divisão das contas por região:**
+    - Em 08/12 o usuário informou que todas as contas rodam no Brasil inteiro, então a divisão por estados não
+      está em uso. O registro fica para consulta.
     - Grupos de estados sem repetição, um por conta. O Acre fica inteiro numa conta só: de 27/11 a 04/12
       teve 38 de 98 visitantes, as 2 vendas e o CPM mais barato.
     - Exclusão de quem viu os vídeos ou interagiu com os anúncios das outras contas, se cada conta usar
@@ -77,30 +102,37 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
       leilão.
     - Os dados de região da CA #002 e da aba Geo já foram levantados. A montagem pode ser pelo usuário, ou
       por nós, pausada e só com aprovação.
-14. **Vínculo do primeiro afiliado para a exclusão entre contas (adiado em 05/12, decisão do usuário).**
+13. **Vínculo do primeiro afiliado para a exclusão entre contas (adiado em 05/12, decisão do usuário).**
     - Regra pedida: quem chegou primeiro pelo afiliado A fica elegível só na conta A e é excluído da conta B, e o
       inverso para B.
-    - O público por URL (item 11) põe nos dois públicos quem clicou nos links de A e de B. Com o volume atual,
-      quase ninguém faz isso, então ele basta para começar.
+    - Comissão e Purchase não mudam: quem recebe é decidido pela SimIntPay, que recebe o último código do cookie.
+      Não foi verificado como a SimIntPay trata quem passou por A e depois por B.
+    - O público por URL (item 10) olha cada visita, então quem clicou nos links de A e de B entra nos dois
+      públicos. Com a exclusão de uma via só do piloto (item 11), isso não perde ninguém.
+    - Com exclusão mútua (A também excluindo B, ou C e D excluindo todos os outros), quem clicou em dois afiliados
+      sai das duas contas. É aí que o vínculo passa a valer.
     - Hoje o TrackSIM só guarda o último clique: um novo `?aff=` troca o cookie `_trck_aff` e o `affiliate_code`
-      do visitante.
+      do visitante. Cada evento guarda o código do momento, e a jornada mostra o primeiro afiliado, mas só como
+      leitura.
     - Desenho proposto:
-        - vínculo com aceite e código válido, gravado uma vez numa operação única (abas simultâneas: o primeiro
-          vence), em campos novos (migration), separado da comissão e do `_trck_aff`;
+        - vínculo na primeira visita sem recusa e com código válido (no modo com aviso, no aceite), gravado uma vez
+          numa operação única (abas simultâneas: o primeiro vence), em campos novos (migration), separado da
+          comissão e do `_trck_aff`;
         - validade de 30 dias;
         - evento `AffiliateAssigned_<apelido>` uma vez por vínculo, pelo Pixel e pela CAPI com o mesmo `event_id`,
           sem GA4. Os apelidos vêm de uma lista de afiliados com conta própria em Configurações;
         - públicos de 30 dias, cada conta com o seu, a partir do pixel;
         - o vínculo aparece na jornada do visitante.
     - Decisões em aberto:
-        - fonte do código no aceite (recomendado: URL, e o cookie quando a URL não tiver código);
+        - fonte do código no vínculo (recomendado: URL, e o cookie quando a URL não tiver código);
         - a lista de apelidos.
     - Riscos:
         - a mudança no `t.js` pode parar todo o rastreio se quebrar: isolar o código novo e deixar uma chave para
           desligar;
         - quem chega por A num aparelho e por B em outro pode ser excluído das duas contas;
-        - a Meta não tira a pessoa do público na revogação; ela sai em até 30 dias.
+        - a Meta não tira a pessoa do público na recusa ou na revogação; ela sai em até 30 dias.
     - Implementar quando acontecer qualquer um destes:
-        1. as contas de A e de B rodando juntas com volume relevante;
-        2. visitantes com os dois afiliados aparecendo no painel (filtro de afiliado em Eventos);
-        3. um afiliado reclamando de lead "roubado".
+        1. a exclusão virar mútua, ou C e D entrarem com exclusões;
+        2. as contas de A e de B rodando juntas com volume relevante;
+        3. visitantes com os dois afiliados aparecendo no painel (filtro de afiliado em Eventos);
+        4. um afiliado reclamando de lead "roubado".
