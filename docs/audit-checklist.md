@@ -74,9 +74,9 @@ O modo `--producao` só lê: faz GET/HEAD/OPTIONS, sem login, sem enviar evento 
 
 ## 8. LGPD
 
-- [ ] **[auto]** A política de privacidade tem `POLICY_VERSION`, não tem marcas de rascunho (`PERSONALIZAR`) e cita toda chave que o site guarda no navegador (área "Frontend").
+- [ ] **[auto]** A política de privacidade lê a versão e o modo do track (`getPolicyState`), não tem marcas de rascunho (`PERSONALIZAR`) e cita toda chave que o site guarda no navegador (área "Frontend").
 - [ ] **[manual]** A política foi revisada por um advogado, e o encarregado (ou o canal de contato) está definido.
-- [ ] **[manual]** A "Versão do texto" do banner no painel do track é igual à `POLICY_VERSION` do `frontend/app/privacidade/page.tsx`.
+- [ ] **[manual]** A política publicada mostra a mesma versão e o mesmo modo do card "Modo de privacidade" do painel do track (a página relê a cada 60 s).
 - [ ] **[manual]** Um pedido de teste em `/privacidade/solicitacao` chega e é confirmado por e-mail.
 
 ## 9. E-mail

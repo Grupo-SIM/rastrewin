@@ -122,10 +122,12 @@ function checkFrontend() {
 	);
 
 	const privacy = readIf("frontend/app/privacidade/page.tsx");
+	// Versão e modo vêm do track (plano 0012): a página lê o estado público da política.
+	const policyState = readIf("frontend/lib/privacy-policy.ts");
 	record(
 		area,
-		"política de privacidade com POLICY_VERSION",
-		pass(/POLICY_VERSION\s*=\s*["']\d+["']/.test(privacy)),
+		"política de privacidade com versão e modo lidos do track",
+		pass(/getPolicyState\(/.test(privacy) && /\/api\/privacy\/policy/.test(policyState)),
 	);
 	const markers = (privacy.match(/PERSONALIZAR|RASCUNHO/g) ?? []).length;
 	// Sem nome de encarregado vale, desde que haja o canal (e-mail); a LGPD pede um canal com o titular.
