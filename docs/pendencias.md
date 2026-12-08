@@ -73,14 +73,13 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
       "URL contém `aff=UTW0r9sz`", 30 dias, com os últimos 30 dias de eventos. É o único previsto para exclusão.
     - `RW · Charles · Visitantes 30d` (120252455501970033), na CA #003 - Léo: mesma regra com `aff=8O5tbsKs`.
       Fica pronto para uso futuro, sem exclusão inversa.
-    - Em 08/12 os dois estavam ativos e em preenchimento na Meta, com 20 de tamanho (o mínimo exibido).
+    - Prontos na Meta em 08/12 (status "Normal"). O tamanho aparece como 20, o mínimo exibido. No painel, de
+      09/11 a 08/12, o código do Léo teve 149 visitantes e o do Charles nenhum visitante real.
     - Teste dos links oficiais em 08/12, um por afiliado, em sessão separada: o `aff` passou pela VSL, pelo
       botão, pela landing, pelo TrackSIM, pelo Pixel e pela CAPI (mesmo `event_id`, `events_received: 1`) e
       chegou ao checkout. A recusa em "Preferências de cookies" bloqueou todo envio de anúncio. O Purchase do
       Léo está conferido com a venda 335a9058 (02/12). Os visitantes do teste estão marcados como teste.
-    - Falta:
-        - confirmar que os dois públicos ficaram prontos;
-        - validar o Purchase do Charles na primeira venda real dele.
+    - Falta validar o Purchase do Charles na primeira venda real dele.
 9. **Exclusão na conta B (CA #004 - Charles):** excluir o `RW · LEO · Visitantes 30d` nos conjuntos da conta B.
    Só com aprovação.
     - A exclusão é de uma via só: B exclui A. Assim ninguém se perde, porque quem clicou nos dois continua
