@@ -77,10 +77,7 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
       leilão.
     - Os dados de região da CA #002 e da aba Geo já foram levantados. A montagem pode ser pelo usuário, ou
       por nós, pausada e só com aprovação.
-14. **Conversão personalizada de teste** `teste aff UTW0r9sz` (1684190266723573, CA #002), criada em 04/12 para
-    provar a regra. Nenhuma campanha a usa. Pode ficar como termômetro das visitas do afiliado A ou ser apagada.
-    O evento `AffiliateLanding` foi adiado: com a regra por URL funcionando, não é necessário.
-15. **Vínculo do primeiro afiliado para a exclusão entre contas (adiado em 05/12, decisão do usuário).**
+14. **Vínculo do primeiro afiliado para a exclusão entre contas (adiado em 05/12, decisão do usuário).**
     - Regra pedida: quem chegou primeiro pelo afiliado A fica elegível só na conta A e é excluído da conta B, e o
       inverso para B.
     - O público por URL (item 11) põe nos dois públicos quem clicou nos links de A e de B. Com o volume atual,
