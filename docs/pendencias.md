@@ -4,46 +4,32 @@ Lista viva do que está em aberto no produto, no código e nas campanhas. Atuali
 Itens de servidor e infraestrutura ficam fora desta lista (são tratados à parte pela equipe).
 Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 
-## Acompanhar nos próximos dias
-
-1. **Público "Cartão recusado sem compra 7d":** a regra está certa na Meta (evento `CartaoRecusado`,
-   menos compradores), mas a tela de edição mostra "Selecione o evento" até o primeiro evento real
-   chegar. Não salvar esse público pela tela antes disso. Depois do primeiro cartão recusado de verdade:
-   conferir que chegou à Meta e que a tela mostra o evento. O "Pix gerado sem compra 7d" já está
-   conferido: o primeiro Pix gerado real (02/12, 12:41) chegou à Meta e a tela passou a mostrar `PixGerado`.
-2. **Público "VSL até o botão sem cadastro 30d"** (antes "VSL 75%"): passou a usar `VSLCTAUnlock`,
-   porque a Meta descarta o parâmetro `percent`. Conferir se está enchendo, junto com "Visitantes VSL 30d"
-   (em 01/12, os 7 públicos ainda mostravam 20, o mínimo da Meta).
-3. **Custo por venda para empatar:** cada venda do Básico deixa R$ 135 líquidos, menos R$ 67,50 de comissão
-   do afiliado, ou seja, R$ 67,50 (cerca de R$ 59 com o imposto da Meta). Esse é o limite do afiliado, que paga
-   os anúncios. A campanha de 02/12 fechou com R$ 433 por venda, e a CA #002 teve 2 vendas de 28/11 a 08/12.
-
 ## Só se crescer
 
-4. **Alerta "fbclid modificado no parâmetro fbc" na Meta:** parado (5% dos cadastros em 29/11, baixo
+1. **Alerta "fbclid modificado no parâmetro fbc" na Meta:** parado (5% dos cadastros em 29/11, baixo
    impacto). Em 30/11 foi corrigido um corte do `fbclid` acima de 300
    caracteres na VSL, que pode explicar parte (não provado): rever o percentual depois do deploy.
    Se crescer (mais de 20% dos cadastros ou muitas compras), rodar
    [`track/scripts/fbc-check.sql`](../track/scripts/fbc-check.sql).
-5. **Visitas com `{{campaign.name}}` literal:** link do anúncio aberto fora da entrega da Meta (o `fbclid` vem
+2. **Visitas com `{{campaign.name}}` literal:** link do anúncio aberto fora da entrega da Meta (o `fbclid` vem
    sem `adid`). De 21/11 a 01/12: 4 visitantes, 51 eventos; só 1 perdeu uma origem paga e nenhuma venda foi
    afetada. Decidido em 01/12: não corrigir agora. Rever se uma venda cair em "Sem campanha identificada" com
    `{{`, ou se a busca por `{{` na aba Eventos passar de umas 3 pessoas por semana. Ideia de correção, só no
    servidor do track: esse conjunto de UTMs (inteiro, não campo a campo) não troca uma origem já guardada, e a
    venda usa a do visitante. Segurar o `_fbc` no `t.js` não funciona: o Pixel da Meta o regrava.
-6. **"Falha de rede ao falar com a Meta" em eventos do site:** a cópia do servidor não chegou à Meta (a do
+3. **"Falha de rede ao falar com a Meta" em eventos do site:** a cópia do servidor não chegou à Meta (a do
    navegador chega com o mesmo `event_id`). Até 02/12, só 3 casos, todos em 02/12 (12:32 e 12:39), e as
    duas falhas das 12:39 chegaram à Meta pelo navegador. Os outros 54 erros do filtro "Meta: com erro"
    são do token sem acesso ao pixel em 28/11 (erro 100/33, até 12:41), já resolvido. Eventos do site não
    têm reenvio. Se as falhas de rede passarem de algumas por semana, ou atingirem `CompleteRegistration` ou
    `InitiateCheckout`: guardar o motivo técnico da falha e tentar de novo uma vez depois de 1 ou 2 s.
-7. **Melhoria opcional: o Pixel perde o evento disparado logo antes de trocar de página.** Provado em
+4. **Melhoria opcional: o Pixel perde o evento disparado logo antes de trocar de página.** Provado em
    laboratório em 04/12 (envios interceptados): o `CTAClick` do botão da VSL não sai pelo Pixel, porque a
    landing abre antes; `CompleteRegistration` e `InitiateCheckout` também não saem quando o navegador bloqueia
    a aba nova e o checkout abre na mesma aba (em outra aba, saem). Na Meta, os cadastros dos dois compradores
    (28/11 e 02/12) chegaram só pelo servidor. O servidor entrega todos (qualidade 9,3 no `CompleteRegistration`),
    então hoje só falta a cópia de reserva do navegador. Decidido em 04/12: não fazer agora (o ganho é pequeno
-   e atrasa o clique). Fazer se as falhas do item 6 atingirem esses eventos: segurar a troca de página por uns
+   e atrasa o clique). Fazer se as falhas do item 3 atingirem esses eventos: segurar a troca de página por uns
    300 a 500 ms no botão da VSL (`vsl/src/components/vsl/vsl-section.tsx`) e no checkout da mesma aba
    (`submitAndCheckout` em `frontend/app/page.tsx`).
 
@@ -64,11 +50,14 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
       três ativas com "Conexão OK" em 08/12. As campanhas são criadas e publicadas à mão pela equipe.
     - Os dois códigos não se confundem na regra "contém": nenhum é o começo do outro, e eles não diferem só em
       maiúsculas.
+- **Custo por venda para empatar (plano Básico):** cada venda deixa R$ 135 líquidos, e o afiliado recebe metade,
+  R$ 67,50 de comissão. Como é ele quem paga os anúncios, esse é o limite de custo por venda das campanhas dele
+  (cerca de R$ 59 com o imposto da Meta). Referência: a campanha de 02/12 na CA #002 fechou com R$ 433 por venda.
 - **Modo sem aviso (ligado desde 07/12):** não há mais aceite. O Pixel e a CAPI levam o `aff` na URL logo na
   chegada de quem não recusou. Quem recusa não entra em público nenhum, mas a comissão continua pelo cookie
   `_trck_aff`.
 
-8. **Públicos por afiliado criados em 08/12 (sem uso em nenhum conjunto):**
+5. **Públicos por afiliado criados em 08/12 (sem uso em nenhum conjunto):**
     - `RW · LEO · Visitantes 30d` (120256315834140161), na CA #004 - Charles: pixel 2115421989106027,
       "URL contém `aff=UTW0r9sz`", 30 dias, com os últimos 30 dias de eventos. É o único previsto para exclusão.
     - `RW · Charles · Visitantes 30d` (120252455501970033), na CA #003 - Léo: mesma regra com `aff=8O5tbsKs`.
@@ -80,7 +69,7 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
       chegou ao checkout. A recusa em "Preferências de cookies" bloqueou todo envio de anúncio. O Purchase do
       Léo está conferido com a venda 335a9058 (02/12). Os visitantes do teste estão marcados como teste.
     - Falta validar o Purchase do Charles na primeira venda real dele.
-9. **Exclusão na conta B (CA #004 - Charles):** excluir o `RW · LEO · Visitantes 30d` nos conjuntos da conta B.
+6. **Exclusão na conta B (CA #004 - Charles):** excluir o `RW · LEO · Visitantes 30d` nos conjuntos da conta B.
    Só com aprovação.
     - A exclusão é de uma via só: B exclui A. Assim ninguém se perde, porque quem clicou nos dois continua
       elegível na conta do Léo. Basta configurar a Meta, sem código.
@@ -88,13 +77,13 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
       rascunho, Público › Excluir, buscar "RW · LEO" e sair sem salvar.
     - Depois, acompanhar no painel (filtro `8O5tbsKs` em Eventos) se aparecem visitantes de B que já tinham
       passado por A.
-10. **Vínculo do primeiro afiliado para a exclusão entre contas (adiado em 05/12, decisão do usuário).**
+7. **Vínculo do primeiro afiliado para a exclusão entre contas (adiado em 05/12, decisão do usuário).**
     - Regra pedida: quem chegou primeiro pelo afiliado A fica elegível só na conta A e é excluído da conta B, e o
       inverso para B.
     - Comissão e Purchase não mudam: quem recebe é decidido pela SimIntPay, que recebe o último código do cookie.
       Não foi verificado como a SimIntPay trata quem passou por A e depois por B.
-    - O público por URL (item 8) olha cada visita, então quem clicou nos links de A e de B entra nos dois
-      públicos. Com a exclusão de uma via só do piloto (item 9), isso não perde ninguém.
+    - O público por URL (item 5) olha cada visita, então quem clicou nos links de A e de B entra nos dois
+      públicos. Com a exclusão de uma via só do piloto (item 6), isso não perde ninguém.
     - Com exclusão mútua (A também excluindo B, ou C e D excluindo todos os outros), quem clicou em dois afiliados
       sai das duas contas. É aí que o vínculo passa a valer.
     - Hoje o TrackSIM só guarda o último clique: um novo `?aff=` troca o cookie `_trck_aff` e o `affiliate_code`
