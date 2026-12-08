@@ -6,13 +6,24 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
 
 ## Acompanhar nos próximos dias
 
-1. **Campanha da CA #002:** a de 28/11 foi pausada em 01/12 (R$ 228,94, 1 venda, do V01). A de 02/12 tem
-   público Advantage+ desligado e só celular (Facebook e Instagram). Até 04/12: R$ 141,42 e 1 venda real
-   (02/12, Pix, V01, atribuída pela Meta); gasta menos que os R$ 70/dia; a Meta pôs 93% da verba no V01. As duas
-   vendas da CA #002 vieram do Acre. Decidido: não mexer na campanha até a análise completa.
-2. **Análise completa da campanha de 02/12** (resultados x vendas reais, funil, criativos, evento de
-   otimização, públicos): depois de 7 dias completos, por volta de 08/12. Uma análise parcial foi feita em
-   04/12.
+1. **Campanha de 02/12 da CA #002 encerrada (decisão do usuário em 08/12):** pausar no Gerenciador, se ainda
+   não foi, e não continuar com ela. Análise completa de 08/12 (02 a 08/12): R$ 433,33, 1 venda (Pix, 02/12, V01),
+   2 cadastros, custo por venda de R$ 433. A entrega parou em 07/12, muito provavelmente por fim do saldo pré-pago
+   (o gasto de 05 a 07/12 soma R$ 249,65, quase o Pix de R$ 250 de 04/12; o saldo não foi lido na Meta). O Advantage+ foi ligado em 06/12, tarde demais para julgar.
+   O V01 levou 92% da verba e foi o único criativo que converteu. Otimizar para cadastro deu só 2 eventos em
+   7 dias, longe do que a Meta precisa para aprender.
+2. **Formulário de cadastro (diagnóstico de 08/12, esperando a escolha do usuário):**
+    - Depois que os eventos de campo entraram no ar (05/12, ~16h50), 12 pessoas reais chegaram aos planos e
+      nenhuma tocou num campo do formulário. Uma tocou em "Continuar para o pagamento" com tudo vazio (erro
+      "nome vazio") e saiu 8 s depois.
+    - Elas ficam de 3 a 60 s na landing, descem até o fim da página e saem. A medição foi conferida: sem
+      rolagem, a página só dispara o PageView.
+    - Os `RegistrationStart` de antes de 05/12 dispararam com o preenchimento automático do navegador, então não
+      contam como "começou a preencher".
+    - O plano que já vem marcado é o Pro (R$ 500/ano). As vendas foram todas do Básico, e quem trocou de plano
+      trocou para o Básico.
+    - Propostas entregues, sem código ainda; a chave Pix e a cidade continuam no formulário.
+    - Sem tráfego pago, qualquer mudança só poderá ser medida quando uma campanha voltar a rodar.
 3. **Público "Cartão recusado sem compra 7d":** a regra está certa na Meta (evento `CartaoRecusado`,
    menos compradores), mas a tela de edição mostra "Selecione o evento" até o primeiro evento real
    chegar. Não salvar esse público pela tela antes disso. Depois do primeiro cartão recusado de verdade:
@@ -22,8 +33,8 @@ Ao resolver um item, apague-o daqui no mesmo commit da mudança.
    porque a Meta descarta o parâmetro `percent`. Conferir se está enchendo, junto com "Visitantes VSL 30d"
    (em 01/12, os 7 públicos ainda mostravam 20, o mínimo da Meta).
 5. **Custo por venda para empatar:** cada venda do Básico deixa R$ 135 líquidos, menos R$ 67,50 de comissão
-   do afiliado, ou seja, R$ 67,50 (cerca de R$ 59 com o imposto da Meta). Em 04/12 o custo por venda era
-   R$ 141 na campanha de 02/12 e R$ 185 na CA #002 desde 28/11.
+   do afiliado, ou seja, R$ 67,50 (cerca de R$ 59 com o imposto da Meta). Esse é o limite do afiliado, que paga
+   os anúncios. A campanha de 02/12 fechou com R$ 433 por venda, e a CA #002 teve 2 vendas de 28/11 a 08/12.
 
 ## Só se crescer
 
