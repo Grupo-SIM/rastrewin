@@ -1,6 +1,11 @@
 # 0012 · Botão do modo de privacidade (troca automática)
 
-Status: **em andamento**. Aprovado pelo usuário em 07/12/2026 com D1 a D4 recomendados.
+Status: **código concluído** (07/12/2026), ainda não publicado. Aprovado pelo usuário em 07/12/2026 com D1 a D4
+recomendados.
+
+Pendente, por conta do usuário: publicar e conferir em produção. Esta versão inclui a migration 0019, e a página da
+política lê a rota nova do track (`GET /api/privacy/policy`): enquanto a rota não existir, ela mostra o texto do modo
+com aviso (D1).
 
 Progresso:
 
@@ -11,7 +16,11 @@ Progresso:
 - [x] Etapa 4 · estado público da política
 - [x] Etapa 5 · página da política com os dois textos
 - [x] Etapa 6 · documentação
-- [ ] Etapa 7 · validação local
+- [x] Etapa 7 · validação local (07/12): troca nos dois sentidos pelo painel; rastrewin.com e VSL sem aviso e
+      rastreando, depois com aviso e sem rastreio antes do aceite (computador e celular); textos do cartão de cada
+      modo; política com o texto, a versão e "Versões anteriores" certos em até ~1 min; histórico com as duas trocas;
+      política com o track fora do ar mostra o texto do modo com aviso; imagens Docker do track e do frontend
+      montadas e rodadas
 
 ## Objetivo
 
