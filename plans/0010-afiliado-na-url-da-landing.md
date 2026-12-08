@@ -163,4 +163,5 @@ Nada é criado nem alterado nas contas. As campanhas atuais ficam como estão: a
     - Primeiro evento às 22:49:52 de Brasília, 7 minutos depois de criada, com tráfego real (o ambiente de teste já estava desligado).
     - Conclusão: a Meta guarda a query string, e a regra por URL enxerga o código. As telas é que mostram só domínio e caminho.
 - [ ] Público por código (etapa 3), com aprovação, quando a conta que vai usar a exclusão existir
-- [ ] Parte 2: proposta de divisão das contas por região
+- Parte 2 (divisão das contas por região): descartada pelo usuário em 08/12. Todas as contas rodam no Brasil
+  inteiro, e a separação entre contas fica com os públicos por afiliado.

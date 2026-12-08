@@ -91,18 +91,7 @@ O repasse do `aff` no botão da VSL está publicado e conferido com visitantes r
     - Depois, acompanhar no painel (filtro `8O5tbsKs` em Eventos) se aparecem visitantes de B que já tinham
       passado por A.
     - Em 08/12 o código de B só tinha eventos de um visitante de teste (07/12).
-12. **Proposta de divisão das contas por região:**
-    - Em 08/12 o usuário informou que todas as contas rodam no Brasil inteiro, então a divisão por estados não
-      está em uso. O registro fica para consulta.
-    - Grupos de estados sem repetição, um por conta. O Acre fica inteiro numa conta só: de 27/11 a 04/12
-      teve 38 de 98 visitantes, as 2 vendas e o CPM mais barato.
-    - Exclusão de quem viu os vídeos ou interagiu com os anúncios das outras contas, se cada conta usar
-      vídeos próprios.
-    - Teste A/B contra uma conta só com a mesma verba, porque contas do mesmo anunciante se sobrepõem no
-      leilão.
-    - Os dados de região da CA #002 e da aba Geo já foram levantados. A montagem pode ser pelo usuário, ou
-      por nós, pausada e só com aprovação.
-13. **Vínculo do primeiro afiliado para a exclusão entre contas (adiado em 05/12, decisão do usuário).**
+12. **Vínculo do primeiro afiliado para a exclusão entre contas (adiado em 05/12, decisão do usuário).**
     - Regra pedida: quem chegou primeiro pelo afiliado A fica elegível só na conta A e é excluído da conta B, e o
       inverso para B.
     - Comissão e Purchase não mudam: quem recebe é decidido pela SimIntPay, que recebe o último código do cookie.
