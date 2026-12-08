@@ -10,7 +10,7 @@ Progresso:
 - [x] Etapa 3 · troca pelo botão
 - [x] Etapa 4 · estado público da política
 - [x] Etapa 5 · página da política com os dois textos
-- [ ] Etapa 6 · documentação
+- [x] Etapa 6 · documentação
 - [ ] Etapa 7 · validação local
 
 ## Objetivo

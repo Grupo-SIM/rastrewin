@@ -37,12 +37,11 @@ Este guia é a **base** de conformidade com a LGPD (Lei 13.709/2018) do rastream
 
 ### Modo sem aviso (legítimo interesse, plano 0011)
 
-- **Onde:** Painel do track › Configurações › Privacidade › "Modo de privacidade". O padrão é "Pedir consentimento
-  (aviso)", que é tudo o que está descrito acima. A outra opção é "Sem aviso (legítimo interesse)".
+- **Onde:** Painel do track › Configurações › Privacidade › card "Modo de privacidade". O padrão é "Com aviso
+  (consentimento)", que é tudo o que está descrito acima. O outro modo é "Sem aviso (legítimo interesse)".
 - **Status:** **ligado em produção desde 07/12/2026**, com a versão do texto 2 e os textos do cartão do
-  [rascunho aprovado pelo advogado](../../docs/politica-legitimo-interesse-rascunho.md). A política publicada (versão 2) descreve este modo. Para voltar ao modo com aviso: suba a versão do texto (para 3; o painel não salva a troca de
-  modo sem uma versão diferente, e no modo com aviso ela faz o aviso aparecer de novo para todos) e republique a
-  política do modo com aviso, que é o texto da versão 1, já aprovado em 20/11/2026 (vale um OK rápido do advogado). Os números do painel de antes e de depois de 07/12/2026 não são comparáveis (visitas e plays sobem).
+  [rascunho aprovado pelo advogado](../../docs/politica-legitimo-interesse-rascunho.md). Os números do painel de antes
+  e de depois de uma troca não são comparáveis (visitas e plays sobem sem o aviso e caem com ele).
 - **O que muda com ele ligado:**
     - não há aviso; o `t.js` rastreia ao carregar a página quem não recusou;
     - a recusa é pelo link "Preferências de cookies" do rodapé, que abre o cartão com "Marketing e medição" ligado;
@@ -54,9 +53,28 @@ Este guia é a **base** de conformidade com a LGPD (Lei 13.709/2018) do rastream
       checkout em hash. Recusa no cadastro, revogação, exclusão do titular e modo teste continuam barrando;
     - o GA4 só recebe `consent: GRANTED` quando a pessoa aceitou o aviso;
     - vendas antigas que não foram enviadas continuam sem envio (decisão D3).
-- **Trocar o modo** pede uma versão nova do texto (o painel não salva sem isso), igual à da política publicada.
-- **Voltar ao aviso:** basta trocar o modo no painel. Em cerca de um minuto os sites voltam a mostrar o aviso para
-  quem não escolheu, e o track passa a ignorar envios de legítimo interesse. Não precisa publicar código.
+
+### Trocar o modo pelo botão (plano 0012)
+
+- **Como:** botão "Trocar para o modo com aviso" (ou "sem aviso") no card "Modo de privacidade", com uma confirmação
+  que diz o que muda. Só administradores trocam.
+- **O que muda sozinho, em cerca de 1 minuto e sem deploy:**
+    - o comportamento do `t.js` nos sites (aviso ou não; no modo com aviso, o track passa a ignorar envios de
+      legítimo interesse);
+    - a versão do texto, que sobe para a maior já usada + 1. No modo com aviso, isso faz o aviso aparecer de novo
+      para todos, inclusive quem já tinha aceitado;
+    - a política em rastrewin.com/privacidade, que mostra o texto aprovado do modo ligado, com "Versão N · em vigor
+      desde <data>" e a seção "Versões anteriores";
+    - os textos do cartão: cada modo tem os seus, guardados separados, e os do outro modo voltam quando ele é ligado.
+- **Histórico:** cada troca fica registrada (`privacy_mode_changes`: modo, versão, quando e quem) e aparece no card
+  como "Histórico de trocas". Trocar a versão à mão no formulário de textos também entra no histórico. As linhas sem
+  "quem trocou" vêm de antes do histórico, com a data estimada pelos registros.
+- **Política fora do ar do track:** se a página da política não conseguir ler o modo (`GET /api/privacy/policy`),
+  ela mostra o texto do modo com aviso. O `t.js` também vem do track, então, com ele fora, nada é rastreado.
+- **O que ainda exige o advogado:** o botão só alterna entre os dois textos já aprovados: o do modo com aviso (versão
+  1, 20/11/2026) e o do modo sem aviso (versão 2, 07/12/2026). Mudar qualquer um deles, ou criar um terceiro, passa
+  pelo advogado, pelo código (`frontend/app/privacidade/page.tsx` e `TEXT_APPROVED_AT` em
+  `frontend/lib/privacy-policy.ts`) e por um deploy.
 
 ### Exceção: cookie necessário `_trck_aff` (afiliado)
 
@@ -88,9 +106,9 @@ Este guia é a **base** de conformidade com a LGPD (Lei 13.709/2018) do rastream
 
 | O quê                                                | Onde                                                                                                                                         | Observação                                                                                                                                                                                                                                                                    |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Textos do banner (título, texto, botões, categorias) | Painel do track › Configurações › Privacidade                                                                                                | Campo vazio usa o padrão do código (`src/lib/privacy/consent-texts.ts`). **PERSONALIZAR** com a linguagem do seu público.                                                                                                                                                     |
+| Textos do banner (título, texto, botões, categorias) | Painel do track › Configurações › Privacidade                                                                                                | Mostra e salva os textos do modo ligado; cada modo guarda os seus. Campo vazio usa o padrão do código (`src/lib/privacy/consent-texts.ts`). **PERSONALIZAR** com a linguagem do seu público.                                                                                  |
 | Link da política de privacidade                      | Mesmo lugar                                                                                                                                  | Use o endereço final da sua política.                                                                                                                                                                                                                                         |
-| Versão do texto                                      | Mesmo lugar                                                                                                                                  | Suba a versão quando mudar **o que** é coletado ou **com quem** é compartilhado: o banner aparece de novo para todo mundo. Correção de digitação não precisa.                                                                                                                 |
+| Versão do texto                                      | Mesmo lugar                                                                                                                                  | Sobe sozinha a cada troca de modo. À mão, só ao mudar **o que** é coletado ou **com quem** é compartilhado no modo com aviso: o banner aparece de novo para todo mundo. Correção de digitação não precisa.                                                                    |
 | Visual do banner (cores, fonte, cantos)              | CSS do site: `#trck-consent { --trck-bg: …; --trck-fg: …; --trck-accent: …; --trck-accent-fg: …; --trck-font: …; --trck-radius: … }`         | Padrão neutro, com modo claro e escuro automáticos.                                                                                                                                                                                                                           |
 | Validade da escolha                                  | `CONSENT_DAYS` em `src/tracker/trck.ts` (hoje 365 dias)                                                                                      | Depois disso a pessoa é perguntada de novo.                                                                                                                                                                                                                                   |
 | Barra fina no celular (nenhum site usa)              | Atributo `data-banner="bar"` na tag do `t.js`; textos `summary` e `readMore` em `src/lib/privacy/consent-texts.ts` (não editáveis no painel) | Resumo + Recusar e Aceitar iguais; "Ler mais" abre o cartão completo. Trocou o texto principal no painel? Confira se o resumo ainda vale. O resumo foi aprovado pelo jurídico em 01/12/2026. A VSL usou de 01 a 04/12/2026 e voltou ao cartão completo: menos gente escolhia. |
@@ -197,14 +215,16 @@ Teste: `bun run test:retention` (Postgres descartável). Ele cria dados velhos e
 
 A página fica em **rastrewin.com/privacidade** (`frontend/app/privacidade/page.tsx`) e descreve o que o sistema faz de fato:
 
-- dados coletados, com a navegação só depois do aceite;
-- bases legais: consentimento para marketing e medição;
+- dois textos aprovados, um por modo (plano 0012): a página mostra o do modo ligado no painel, lido do track a cada
+  60 s, com a versão, a data em que ela entrou em vigor e a seção "Versões anteriores";
+- dados coletados: no modo com aviso, a navegação só depois do aceite; no sem aviso, a menos que a pessoa recuse;
+- bases legais: consentimento (modo com aviso) ou legítimo interesse (modo sem aviso) para marketing e medição;
 - o que vai para a Meta e o Google, e como;
 - tabela de cookies;
 - tabela de prazos (seção 4 deste guia);
 - direitos, com o formulário e os limites honestos (fiscal, Meta e GA4);
 - transferência internacional;
-- versão do texto.
+- versão do texto (vem do track, não do código).
 
 Os Termos de Uso (seção 5) foram alinhados: antes falavam em "informações anônimas".
 
@@ -214,7 +234,7 @@ Os Termos de Uso (seção 5) foram alinhados: antes falavam em "informações an
 | --- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1   | Razão social, CNPJ e endereço do controlador           | `CONTROLADOR` em `frontend/app/privacidade/page.tsx` (aparece na seção 1 quando preenchido)                                                                                                      |
 | 2   | Encarregado (DPO): nome, se houver, e o email do canal | Feito: só o canal de e-mail, sem nome (orientação do jurídico, 20/11/2026). `ENCARREGADO` e `CONTACT_EMAIL` na política **e** `CONTACT_EMAIL` em `frontend/app/privacidade/solicitacao/page.tsx` |
-| 3   | Versão e data da política                              | `POLICY_VERSION` e `UPDATED_AT` na política. A versão deve ser **igual** à "Versão do texto" do painel (Configurações › Privacidade)                                                             |
+| 3   | Versão e data da política                              | Vêm do track (troca de modo no painel). Ao mudar um dos textos aprovados: `TEXT_APPROVED_AT` em `frontend/lib/privacy-policy.ts`                                                                 |
 | 4   | Link da política no banner                             | Painel do track › Configurações › Privacidade › `https://rastrewin.com/privacidade`                                                                                                              |
 | 5   | Textos do banner                                       | Mesmo lugar (vazio = padrão)                                                                                                                                                                     |
 | 6   | Visual do banner                                       | CSS do site (`#trck-consent { --trck-… }`)                                                                                                                                                       |
