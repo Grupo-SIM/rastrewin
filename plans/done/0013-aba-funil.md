@@ -1,6 +1,6 @@
 # 0013 · Aba Funil e card do funil com 6 etapas
 
-Status: **em andamento** (plano escrito e aprovado em 11/12/2026). Mockups aprovados pelo usuário em 11/12/2026.
+Status: **código concluído** em 11/12/2026 (plano escrito e aprovado em 11/12/2026). Validação do usuário e publicação pendentes, ver o fim. Mockups aprovados pelo usuário em 11/12/2026.
 
 Progresso:
 
@@ -12,7 +12,7 @@ Progresso:
 - [x] Etapa 5 · tempo entre etapas
 - [x] Etapa 6 · funil por campanha
 - [x] Etapa 7 · documentação
-- [ ] Etapa 8 · validação local
+- [x] Etapa 8 · validação local
 
 ## Objetivo
 
@@ -213,3 +213,14 @@ Referência visual: os mockups aprovados (aba completa e card C com "Landing Pag
 ## Pendente, por conta do usuário
 
 Publicar e conferir em produção. Esta versão não tem migration.
+
+## Validação local feita (11/12/2026)
+
+- Postgres descartável com dados semeados: todas as etapas bateram com a contagem direta no banco; o visitante de
+  teste ficou de fora; com o filtro de afiliado, a Landing Page passou de 100% do Play no card e o bloco Anúncio
+  mostrou "—".
+- Capturas no computador e no celular, tema escuro e claro, com e sem afiliado, e com a Meta fora do ar (falha
+  simulada só no ambiente local): os números do track continuam e o aviso aparece.
+- Imagem Docker do track montada e rodada localmente: saudável, aba Funil igual à do ambiente de desenvolvimento.
+- Visto à parte, sem relação com esta versão: no tema claro, o botão de tema gera um aviso de hidratação no
+  console de desenvolvimento (rótulo "Mudar para tema escuro/claro").
