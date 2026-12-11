@@ -7,7 +7,7 @@ Progresso:
 - [x] Etapa 0 · mockup aprovado em 11/12 (botão na linha, confirmação digitando o e-mail, aviso depois, celular)
 - [x] Etapa 1 · backend: quem pode ser excluído e a rota de exclusão
 - [x] Etapa 2 · admin: botão, janela de confirmação e aviso
-- [ ] Etapa 3 · documentação
+- [x] Etapa 3 · documentação
 - [ ] Etapa 4 · validação local
 
 ## Objetivo
