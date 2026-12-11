@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	actionCount,
 	attributePurchase,
 	buildTree,
 	cpa,
@@ -141,6 +142,36 @@ test("série diária e compras reportadas pela Meta", () => {
 		3,
 	);
 	assert.equal(metaPurchase(undefined), 0);
+});
+
+test("effectiveSpend: páginas carregadas somam; uma cópia antiga sem o número deixa null", () => {
+	const lpv = effectiveSpend([
+		{ rows: [row({ landingPageViews: 12 }), row({ landingPageViews: 5 })] },
+		{
+			accountTotals: {
+				clicks: 0,
+				daily: [],
+				impressions: 0,
+				landingPageViews: 30,
+				linkClicks: 0,
+				spend: 1,
+			},
+			rows: [],
+			truncated: true,
+		},
+	]);
+	assert.equal(lpv.landingPageViews, 47);
+	assert.equal(effectiveSpend([{ rows: [row({ landingPageViews: 3 }), row({})] }]).landingPageViews, null);
+});
+
+test("actionCount: lê a ação pedida; sem ela, 0", () => {
+	const list = [
+		{ action_type: "link_click", value: "14" },
+		{ action_type: "landing_page_view", value: "11" },
+	];
+	assert.equal(actionCount(list, "landing_page_view"), 11);
+	assert.equal(actionCount(list, "purchase"), 0);
+	assert.equal(actionCount(undefined, "landing_page_view"), 0);
 });
 
 test("effectiveSpend: sem corte soma as linhas por anúncio", () => {

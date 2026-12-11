@@ -295,6 +295,7 @@ export function rowsForSales(
 			clicks: 0,
 			date: null,
 			impressions: 0,
+			landingPageViews: 0,
 			linkClicks: 0,
 			metaPurchases: 0,
 			metaPurchaseValue: 0,

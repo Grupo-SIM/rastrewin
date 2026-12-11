@@ -1,6 +1,7 @@
 import "server-only";
 import { type SQL, sql } from "drizzle-orm";
 import type { ReaderTx } from "@/db";
+import type { UtmRef } from "@/lib/campaigns/query";
 import {
 	ACTIVE_SALE,
 	type AdAccounts,
@@ -150,12 +151,6 @@ async function funnelTimes(tx: ReaderTx, f: Filters, start: Date, end: Date): Pr
 		playToClick: n(r?.play_click),
 		signupToPayment: n(r?.signup_payment),
 	};
-}
-
-export interface UtmRef {
-	utmCampaign: string | null;
-	utmTerm: string | null;
-	utmContent: string | null;
 }
 
 /** Pessoa × UTMs dos eventos dela, com as etapas da tabela "Por campanha"; e as UTMs das vendas novas. */

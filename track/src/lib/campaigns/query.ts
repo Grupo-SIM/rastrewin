@@ -20,6 +20,7 @@ import { daysBetween, daysOf, localDate, maxLookback, type Period, withFrom } fr
 import { safeErrorMessage } from "@/lib/errors";
 import { decryptSecret } from "@/lib/secrets";
 import {
+	attributePurchase,
 	buildTree,
 	dailySeries,
 	effectiveSpend,
@@ -44,6 +45,7 @@ import {
 	mergeStructure,
 	rowsForSales,
 	splitArchived,
+	statusOf,
 	type StructuredNode,
 	sumMetrics,
 } from "./structure";
@@ -170,6 +172,11 @@ export interface AdSpend {
 	configured: boolean;
 	/** Gasto das contas consultadas (todas as ligadas, ou a escolhida); null se nenhuma trouxe dados. */
 	spend: number | null;
+	/** Impressões, cliques no link e páginas carregadas das mesmas contas (null como o gasto). */
+	impressions: number | null;
+	linkClicks: number | null;
+	/** null também quando alguma cópia do cache é anterior à leitura desse número. */
+	landingPageViews: number | null;
 	/** Gasto do período anterior, SÓ se já estiver em cache (null = sem comparação). */
 	prevSpend: number | null;
 	notice: string | null;
@@ -206,7 +213,10 @@ const NO_SPEND: AdSpend = {
 	configured: true,
 	firstDay: null,
 	half: false,
+	impressions: null,
 	incomplete: false,
+	landingPageViews: null,
+	linkClicks: null,
 	missing: [],
 	noSpend: false,
 	notice: null,
@@ -225,13 +235,22 @@ export async function getAdSpend(
 	timeZone: string,
 	conta: string | null = null,
 ): Promise<AdSpend> {
+	return (await loadAdSpend(period, timeZone, conta)).ads;
+}
+
+async function loadAdSpend(
+	period: Period,
+	timeZone: string,
+	conta: string | null,
+): Promise<{ ads: AdSpend; accounts: AdAccount[]; results: InsightsResult[] }> {
+	const none = (ads: AdSpend) => ({ accounts: [], ads, results: [] });
 	if (conta === NO_AD_ACCOUNT)
-		return { ...NO_SPEND, noSpend: true, notice: "Visitas e vendas sem anúncio não têm gasto." };
+		return none({ ...NO_SPEND, noSpend: true, notice: "Visitas e vendas sem anúncio não têm gasto." });
 	const all = await listAdAccounts();
 	const accounts = conta ? all.filter(a => a.adAccountId === conta) : all;
 	if (conta && !accounts.length)
-		return { ...NO_SPEND, noSpend: true, notice: "Conta desligada em Configurações." };
-	if (!accounts.length) return { ...NO_SPEND, configured: false };
+		return none({ ...NO_SPEND, noSpend: true, notice: "Conta desligada em Configurações." });
+	if (!accounts.length) return none({ ...NO_SPEND, configured: false });
 	// Mesma proteção de getCampaigns contra a pré-renderização.
 	await connection();
 	const includesToday = period.to >= localDate(new Date(), timeZone);
@@ -271,11 +290,14 @@ export async function getAdSpend(
 				.filter((d): d is string => !!d && d >= meta.since)
 				.sort()[0] ?? null)
 		: null;
-	return {
+	const ads: AdSpend = {
 		configured: true,
 		firstDay,
 		half,
+		impressions: withData.length ? now.impressions : null,
 		incomplete: now.incomplete,
+		landingPageViews: withData.length ? now.landingPageViews : null,
+		linkClicks: withData.length ? now.linkClicks : null,
 		missing,
 		noSpend: false,
 		notice,
@@ -291,6 +313,80 @@ export async function getAdSpend(
 			timeZone,
 		),
 	};
+	return { accounts, ads, results };
+}
+
+export interface UtmRef {
+	utmCampaign: string | null;
+	utmTerm: string | null;
+	utmContent: string | null;
+}
+
+export interface FunnelCampaign {
+	id: string;
+	name: string;
+	/** Gasto no período (das linhas por anúncio; 0 se o anúncio não entregou). */
+	spend: number;
+	/** Selo da situação (Ativa, Pausada…), quando a estrutura da conta está em cache. */
+	status: string | null;
+}
+
+export interface AdFunnel {
+	ads: AdSpend;
+	/** Campanha de cada combinação de UTMs (`utmKey`), com a regra de Campanhas; ausente = sem campanha. */
+	campaignByUtm: Map<string, string>;
+	campaigns: Map<string, FunnelCampaign>;
+}
+
+/** Chave de uma combinação de UTMs (campanha, conjunto, anúncio). */
+export const utmKey = (u: UtmRef) => JSON.stringify([u.utmCampaign, u.utmTerm, u.utmContent]);
+
+/**
+ * Gasto da Meta e a campanha de cada combinação de UTMs, para a aba Funil. Usa as mesmas chamadas e o
+ * mesmo cache de getAdSpend e da aba Campanhas (nenhuma chamada nova) e a mesma atribuição: ID do anúncio >
+ * conjunto > campanha > nome, com a estrutura da conta para anúncios que não entregaram no período.
+ */
+export async function getAdFunnel(
+	period: Period,
+	timeZone: string,
+	conta: string | null,
+	refs: UtmRef[],
+): Promise<AdFunnel> {
+	const { ads, accounts, results } = await loadAdSpend(period, timeZone, conta);
+	const campaignByUtm = new Map<string, string>();
+	const campaigns = new Map<string, FunnelCampaign>();
+	if (!accounts.length) return { ads, campaignByUtm, campaigns };
+	const unique = [...new Map(refs.map(r => [utmKey(r), r])).values()];
+	const asSales: SalePurchase[] = unique.map((r, i) => ({ day: "", id: i, value: 0, ...r }));
+	const structures = await Promise.all(accounts.map(a => getStructure(a)));
+	const sources = results.map((r, i) => ({
+		adAccountId: r.adAccountId,
+		rows:
+			r.fetchedAt === null
+				? r.rows
+				: [...r.rows, ...rowsForSales(asSales, r.rows, structures[i].structure)],
+	}));
+	const insightRows = sources.flatMap(r => r.rows);
+	const idx = indexInsights(insightRows, accountsOf(sources));
+	for (const sale of await salesWithAccounts(asSales, insightRows)) {
+		const id = attributePurchase(sale, idx).campaignId;
+		if (id) campaignByUtm.set(utmKey(sale), id);
+	}
+	const structure = combineStructures(structures.map(s => s.structure));
+	for (const row of insightRows) {
+		const c = campaigns.get(row.campaignId);
+		if (c) c.spend += row.spend;
+		else {
+			const item = structure?.campaigns[row.campaignId];
+			campaigns.set(row.campaignId, {
+				id: row.campaignId,
+				name: row.campaignName,
+				spend: row.spend,
+				status: item ? statusOf(item.status, item.end, new Date(), item.account).label : null,
+			});
+		}
+	}
+	return { ads, campaignByUtm, campaigns };
 }
 
 export async function getCampaigns(sp: SearchParams): Promise<CampaignsView> {

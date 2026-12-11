@@ -19,6 +19,8 @@ export interface InsightRow {
 	linkClicks: number;
 	metaPurchases: number;
 	metaPurchaseValue: number;
+	/** Páginas carregadas depois do clique (`landing_page_view`). Ausente nas cópias do cache anteriores à leitura. */
+	landingPageViews?: number;
 }
 
 export interface SalePurchase {
@@ -275,6 +277,8 @@ export interface AccountTotals {
 	impressions: number;
 	clicks: number;
 	linkClicks: number;
+	/** Páginas carregadas (`landing_page_view`); ausente nas cópias antigas do cache. */
+	landingPageViews?: number;
 	/** Gasto por dia (só em períodos diários, até 90 dias). */
 	daily: { date: string; spend: number }[];
 }
@@ -291,6 +295,8 @@ export interface SpendSummary {
 	impressions: number;
 	clicks: number;
 	linkClicks: number;
+	/** Páginas carregadas; null se alguma conta veio de uma cópia sem esse número. */
+	landingPageViews: number | null;
 	/** Gasto por dia (YYYY-MM-DD → valor), somando as contas. */
 	dailySpend: Map<string, number>;
 	/** Alguma conta veio com o detalhe por anúncio cortado. */
@@ -309,9 +315,14 @@ export function effectiveSpend(sources: SpendSource[]): SpendSummary {
 		dailySpend: new Map(),
 		impressions: 0,
 		incomplete: false,
+		landingPageViews: 0,
 		linkClicks: 0,
 		spend: 0,
 		truncated: false,
+	};
+	const addLpv = (n: number | undefined) => {
+		out.landingPageViews =
+			n === undefined || out.landingPageViews === null ? null : out.landingPageViews + n;
 	};
 	const addDay = (date: string, spend: number) =>
 		out.dailySpend.set(date, (out.dailySpend.get(date) ?? 0) + spend);
@@ -323,6 +334,7 @@ export function effectiveSpend(sources: SpendSource[]): SpendSummary {
 			out.impressions += totals.impressions;
 			out.clicks += totals.clicks;
 			out.linkClicks += totals.linkClicks;
+			addLpv(totals.landingPageViews);
 			for (const d of totals.daily) addDay(d.date, d.spend);
 			continue;
 		}
@@ -332,6 +344,7 @@ export function effectiveSpend(sources: SpendSource[]): SpendSummary {
 			out.impressions += r.impressions;
 			out.clicks += r.clicks;
 			out.linkClicks += r.linkClicks;
+			addLpv(r.landingPageViews);
 			if (r.date) addDay(r.date, r.spend);
 		}
 	}
@@ -360,6 +373,14 @@ export function dailySeries(
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Quantidade de uma ação da Meta (`actions`); 0 quando não veio. */
+export function actionCount(
+	list: { action_type: string; value: string }[] | undefined,
+	type: string,
+): number {
+	return Number(list?.find(a => a.action_type === type)?.value) || 0;
+}
 
 /** Compras e valor reportados pela própria Meta (sem somar tipos sobrepostos). */
 const PURCHASE_TYPES = ["purchase", "omni_purchase", "offsite_conversion.fb_pixel_purchase"];

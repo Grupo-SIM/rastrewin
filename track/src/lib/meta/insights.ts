@@ -1,5 +1,5 @@
 import "server-only";
-import { type AccountTotals, type InsightRow, metaPurchase } from "@/lib/campaigns/build";
+import { type AccountTotals, actionCount, type InsightRow, metaPurchase } from "@/lib/campaigns/build";
 import { accountState, type AdStructure } from "@/lib/campaigns/structure";
 import { type GraphError, graphGet, graphGetUrl, type GraphUsage } from "./graph";
 
@@ -92,6 +92,7 @@ export async function fetchAdInsights(
 				clicks: Number(r.clicks ?? 0),
 				date: daily ? (r.date_start ?? null) : null,
 				impressions: Number(r.impressions ?? 0),
+				landingPageViews: actionCount(r.actions, "landing_page_view"),
 				linkClicks: Number(r.inline_link_clicks ?? 0),
 				metaPurchases: metaPurchase(r.actions),
 				metaPurchaseValue: metaPurchase(r.action_values),
@@ -162,6 +163,7 @@ interface TotalsPage {
 		impressions?: string;
 		clicks?: string;
 		inline_link_clicks?: string;
+		actions?: { action_type: string; value: string }[];
 		date_start?: string;
 	}[];
 }
@@ -182,20 +184,29 @@ export async function fetchAccountTotals(
 	daily: boolean,
 ): Promise<AccountTotalsFetch> {
 	const res = await graphGet<TotalsPage>(`act_${adAccountId}/insights`, token, {
-		fields: "spend,impressions,clicks,inline_link_clicks,date_start",
+		fields: "spend,impressions,clicks,inline_link_clicks,actions,date_start",
 		level: "account",
 		limit: "100",
 		time_increment: daily ? "1" : "all_days",
 		time_range: JSON.stringify({ since, until }),
 	});
 	if (!res.ok) return { calls: 1, error: res.error, ok: false, status: res.status, usage: res.usage };
-	const totals: AccountTotals = { clicks: 0, daily: [], impressions: 0, linkClicks: 0, spend: 0 };
+	const totals: AccountTotals = {
+		clicks: 0,
+		daily: [],
+		impressions: 0,
+		landingPageViews: 0,
+		linkClicks: 0,
+		spend: 0,
+	};
 	for (const r of res.data.data ?? []) {
 		const spend = Number(r.spend ?? 0);
 		totals.spend += spend;
 		totals.impressions += Number(r.impressions ?? 0);
 		totals.clicks += Number(r.clicks ?? 0);
 		totals.linkClicks += Number(r.inline_link_clicks ?? 0);
+		totals.landingPageViews =
+			(totals.landingPageViews ?? 0) + actionCount(r.actions, "landing_page_view");
 		if (daily && r.date_start) totals.daily.push({ date: r.date_start, spend });
 	}
 	return { calls: 1, ok: true, totals, usage: res.usage };
