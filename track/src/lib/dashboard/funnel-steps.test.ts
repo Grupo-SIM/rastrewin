@@ -7,6 +7,7 @@ import {
 	emptyCounts,
 	formatDuration,
 	funnelByCampaign,
+	funnelTabHref,
 	JOURNEY_GROUPS,
 	type PersonUtmRow,
 	STEP_KEYS,
@@ -122,4 +123,20 @@ test("funnelByCampaign: pessoa conta uma vez por campanha; vendas pela UTM delas
 			purchases: 0,
 		},
 	]);
+});
+
+test("funnelTabHref: leva período, conta e afiliado; nada mais", () => {
+	assert.equal(funnelTabHref({}), "/painel/funil");
+	assert.equal(
+		funnelTabHref({
+			afiliado: "UTW0r9sz",
+			ate: "2026-12-11",
+			conta: "123",
+			de: "2026-12-07",
+			periodo: "custom",
+			tipo: "x",
+		}),
+		"/painel/funil?periodo=custom&de=2026-12-07&ate=2026-12-11&conta=123&afiliado=UTW0r9sz",
+	);
+	assert.equal(funnelTabHref({ periodo: ["7d", "30d"] }), "/painel/funil?periodo=7d");
 });

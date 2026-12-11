@@ -77,6 +77,18 @@ export const JOURNEY_GROUPS: { title: string; tag?: string; steps: StepDef[] }[]
 	},
 ];
 
+/** Link para a aba Funil com o período, a conta e o afiliado da página atual. */
+export function funnelTabHref(sp: Record<string, string | string[] | undefined>): string {
+	const next = new URLSearchParams();
+	for (const key of ["periodo", "de", "ate", "conta", "afiliado"]) {
+		const v = sp[key];
+		const value = Array.isArray(v) ? v[0] : v;
+		if (value) next.set(key, value);
+	}
+	const qs = next.toString();
+	return qs ? `/painel/funil?${qs}` : "/painel/funil";
+}
+
 export interface StepRow {
 	value: number;
 	/** Valor da etapa anterior do mesmo bloco; null na primeira etapa do bloco. */

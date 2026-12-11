@@ -9,6 +9,7 @@ import {
 	UsersIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { ChartCard } from "@/components/charts/chart-card";
@@ -44,6 +45,7 @@ import {
 	formatRoas,
 	ratio,
 } from "@/lib/dashboard/format";
+import { CARD_STEPS, funnelTabHref } from "@/lib/dashboard/funnel-steps";
 import { getOverview } from "@/lib/dashboard/overview";
 import { type Period, previousDays } from "@/lib/dashboard/period";
 import { safeErrorMessage } from "@/lib/errors";
@@ -70,16 +72,7 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
 	const prev = previousDays(d.period);
 	const conv = ratio(kpis.purchases, kpis.users);
 	const convPrev = ratio(kpis.purchasesPrev, kpis.usersPrev);
-	// Com uma conta escolhida, a venda segue a UTM dela e as visitas, as delas: quem comprou em outro
-	// aparelho pode ter a venda na conta e as visitas em outra origem.
-	const outsideReason = d.adAccounts.selected
-		? "sem ligação com um visitante, sem checkout registrado ou com a visita em outra origem"
-		: "sem ligação com um visitante ou sem checkout registrado";
-	const steps = [
-		{ label: "Visitou", value: funnel.visited },
-		{ label: "Checkout", value: funnel.checkout },
-		{ label: "Comprou", value: funnel.purchased },
-	];
+	const steps = CARD_STEPS.map(st => ({ hint: st.hint, label: st.label, value: funnel[st.key] }));
 
 	return (
 		<FiltersProvider>
@@ -173,7 +166,7 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
 					<div className="grid gap-4 lg:grid-cols-2">
 						<ChartCard
 							title="Funil"
-							description="Pessoas que visitaram → foram ao checkout → compraram, no período."
+							description="Pessoas que entraram na VSL → deram play → foram à landing page → se cadastraram → geraram o pagamento → compraram, no período."
 							table={{
 								columns: [
 									{ key: "etapa", label: "Etapa" },
@@ -189,9 +182,12 @@ async function OverviewContent({ searchParams }: { searchParams: Promise<SearchP
 								})),
 							}}
 							footer={
-								funnel.outsideFunnel > 0
-									? `${formatInt(funnel.outsideFunnel)} compra(s) do período ficaram fora do funil (${outsideReason}).`
-									: undefined
+								<Link
+									href={funnelTabHref(sp)}
+									className="text-primary inline-flex min-h-11 items-center text-sm font-medium hover:underline sm:min-h-0"
+								>
+									Ver funil completo →
+								</Link>
 							}
 						>
 							<Funnel steps={steps} />

@@ -19,6 +19,8 @@ import {
 	testExcluded,
 	withDashboard,
 } from "./context";
+import { funnelCounts } from "./funnel";
+import type { StepCounts } from "./funnel-steps";
 import { daysOf, type Period } from "./period";
 
 export interface DailyPoint {
@@ -55,8 +57,8 @@ export interface Overview {
 		revenueNew: number;
 		revenueNewPrev: number;
 	};
-	/** Pessoas: Visitou ⊇ Checkout ⊇ Comprou. outsideFunnel = COMPRAS sem ligação ou sem checkout registrado. */
-	funnel: { visited: number; checkout: number; purchased: number; outsideFunnel: number };
+	/** Pessoas de cada etapa do funil (regra única da aba Funil, funnel.ts); o card usa CARD_STEPS. */
+	funnel: StepCounts;
 	eventsByType: { label: string; value: number }[];
 	/** Pessoas únicas do período por origem: UTM (fonte) quando houver; senão, o site de onde vieram. */
 	origins: { label: string; value: number }[];
@@ -77,14 +79,10 @@ export function getOverview(sp: SearchParams): Promise<Overview> {
 		// Filtro de conta: pelas UTMs do evento e da venda.
 		const acc = await adAccounts(tx, sp);
 		const evAff = sql`${affiliateFilter(sp, "affiliate_code")} and ${acc.filter("events_log")}`;
-		const evAffL = sql`${affiliateFilter(sp, "l.affiliate_code")} and ${acc.filter("l")}`;
 		const puAff = sql`${affiliateFilter(sp, "affiliate_code")} and ${acc.filter("purchases")}`;
-		const puAffP = sql`${affiliateFilter(sp, "p.affiliate_code")} and ${acc.filter("p")}`;
 		// Modo teste: visitantes de teste ficam fora de todos os números (nota no rodapé).
 		const nt = notTest("events_log.trck_user_id");
 		const ntPu = notTest("purchases.trck_user_id");
-		const ntL = notTest("l.trck_user_id");
-		const ntP = notTest("p.trck_user_id");
 
 		const [ev] = await rows<Record<string, unknown>>(
 			tx,
@@ -115,30 +113,7 @@ export function getOverview(sp: SearchParams): Promise<Overview> {
       from p where d >= ${ps} and d < ${e}`,
 		);
 
-		// Funil por PESSOAS: Visitou ⊇ Checkout ⊇ Comprou (nunca passa de 100%).
-		const [fu] = await rows<Record<string, unknown>>(
-			tx,
-			sql`
-      with visited as (
-        select distinct trck_user_id from events_log
-        where event_name = 'PageView' and created_at >= ${s} and created_at < ${e} and ${evAff} and ${nt}
-      ), checkout as (
-        select distinct l.trck_user_id from events_log l join visited v using (trck_user_id)
-        where l.event_name = 'InitiateCheckout' and l.created_at >= ${s} and l.created_at < ${e} and ${evAffL} and ${ntL}
-      ), buyers as (
-        select distinct trck_user_id from purchases
-        where status in ${ACTIVE_SALE} and not is_renewal and trck_user_id is not null and ${puAff} and ${ntPu}
-          and coalesce(occurred_at, created_at) >= ${s} and coalesce(occurred_at, created_at) < ${e}
-      )
-      select
-        (select count(*) from visited) as visited,
-        (select count(*) from checkout) as checkout,
-        (select count(*) from checkout c join buyers b using (trck_user_id)) as purchased,
-        (select count(*) from purchases p
-          where p.status in ${ACTIVE_SALE} and not p.is_renewal and ${puAffP} and ${ntP}
-            and coalesce(p.occurred_at, p.created_at) >= ${s} and coalesce(p.occurred_at, p.created_at) < ${e}
-            and (p.trck_user_id is null or p.trck_user_id not in (select trck_user_id from checkout))) as outside`,
-		);
+		const funnel = await funnelCounts(tx, sp, acc, s, e);
 
 		const byType = await rows<{ label: string; value: unknown }>(
 			tx,
@@ -170,7 +145,6 @@ export function getOverview(sp: SearchParams): Promise<Overview> {
 		);
 
 		const purchases = num(pu.purchases);
-		const purchased = num(fu.purchased);
 		// Origens: por visitante do período, a utm_source mais recente dos eventos do período; sem UTM,
 		// o domínio do referrer guardado (1ª origem externa). Total = usuários únicos do período.
 		const originRows = await rows<{
@@ -215,12 +189,7 @@ export function getOverview(sp: SearchParams): Promise<Overview> {
 			affiliates,
 			currency,
 			eventsByType,
-			funnel: {
-				checkout: num(fu.checkout),
-				outsideFunnel: num(fu.outside),
-				purchased,
-				visited: num(fu.visited),
-			},
+			funnel,
 			hasAnyData: Boolean(any?.any),
 			kpis: {
 				events: num(ev.events),

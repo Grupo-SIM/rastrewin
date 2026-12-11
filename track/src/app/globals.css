@@ -129,10 +129,13 @@
 	--viz-seq-4: #1fb255;
 	--viz-seq-5: #198f44;
 	--viz-seq-6: #136d34;
-	/* Funil (ordinal, 3 etapas) — validado com --ordinal */
-	--viz-fun-1: #21bd5a;
-	--viz-fun-2: #1a9246;
-	--viz-fun-3: #136932;
+	/* Funil (ordinal, 6 etapas; claro escurece, escuro clareia) — validado com --ordinal */
+	--viz-fun-1: #1acc60;
+	--viz-fun-2: #03b451;
+	--viz-fun-3: #079b46;
+	--viz-fun-4: #03843a;
+	--viz-fun-5: #006d2e;
+	--viz-fun-6: #025724;
 	/* Status (fixos; sempre com ícone + rótulo) */
 	--status-good: #0ca30c;
 	--status-warning: #fab219;
@@ -206,9 +209,12 @@
 	--viz-seq-4: #1b9949;
 	--viz-seq-5: #21bd5a;
 	--viz-seq-6: #46de7e;
-	--viz-fun-1: #157739;
-	--viz-fun-2: #1ca04d;
-	--viz-fun-3: #24cb61;
+	--viz-fun-1: #037131;
+	--viz-fun-2: #04893d;
+	--viz-fun-3: #05a249;
+	--viz-fun-4: #07bc56;
+	--viz-fun-5: #2dd569;
+	--viz-fun-6: #50ed7f;
 	--viz-grid: hsl(155 14% 13%);
 	--viz-axis: hsl(155 12% 22%);
 	/* Modo teste: roxo mais claro para contraste no fundo escuro */
