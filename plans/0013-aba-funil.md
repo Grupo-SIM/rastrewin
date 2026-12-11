@@ -1,17 +1,17 @@
 # 0013 · Aba Funil e card do funil com 6 etapas
 
-Status: **aguardando aprovação** (plano escrito em 11/12/2026). Mockups aprovados pelo usuário em 11/12/2026.
+Status: **em andamento** (plano escrito e aprovado em 11/12/2026). Mockups aprovados pelo usuário em 11/12/2026.
 
 Progresso:
 
 - [x] Etapa 0 · mockups aprovados em 11/12 (aba Funil e card da Visão geral, versão C com "Landing Page")
-- [ ] Etapa 1 · consulta única do funil
-- [ ] Etapa 2 · "Página carregou" da Meta
-- [ ] Etapa 3 · card da Visão geral com 6 etapas
-- [ ] Etapa 4 · aba Funil: menu, cards do topo e jornada completa
-- [ ] Etapa 5 · tempo entre etapas
-- [ ] Etapa 6 · funil por campanha
-- [ ] Etapa 7 · documentação
+- [x] Etapa 1 · consulta única do funil
+- [x] Etapa 2 · "Página carregou" da Meta
+- [x] Etapa 3 · card da Visão geral com 6 etapas
+- [x] Etapa 4 · aba Funil: menu, cards do topo e jornada completa
+- [x] Etapa 5 · tempo entre etapas
+- [x] Etapa 6 · funil por campanha
+- [x] Etapa 7 · documentação
 - [ ] Etapa 8 · validação local
 
 ## Objetivo
