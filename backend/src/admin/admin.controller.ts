@@ -1,6 +1,7 @@
 import {
 	BadRequestException,
 	Body,
+	ConflictException,
 	Controller,
 	Get,
 	Logger,
@@ -20,6 +21,7 @@ import { planLimit } from "../plans";
 import { PrismaService } from "../prisma/prisma.service";
 import { RECENT_WINNERS, reservedNames } from "../raffles/raffles.controller";
 import { toAdminUser } from "../users/user.view";
+import { DELETE_BLOCK_MESSAGE, deleteBlockOf, neverPaidWhere } from "./delete-client";
 import { recentFirst } from "./recent-first";
 
 class UpdateRaffleDto {
@@ -50,6 +52,10 @@ const WA_DEFAULT =
 
 class MessageDto {
 	@IsString() @MinLength(1) @MaxLength(1000) text: string;
+}
+
+class DeleteUserDto {
+	@IsString() @MaxLength(254) confirmEmail: string;
 }
 
 class EndDto {
@@ -287,6 +293,18 @@ export class AdminController {
 					where: { endsAt: { lte: new Date() }, winnerUserId: { in: users.map(u => u.id) } },
 				})
 			: [];
+		// ganhador de qualquer sorteio (em andamento também) não pode ser excluído: o sorteio apontaria para o nada
+		const winnerIdsOnPage = users.length
+			? new Set(
+					(
+						await this.prisma.raffle.findMany({
+							distinct: ["winnerUserId"],
+							select: { winnerUserId: true },
+							where: { winnerUserId: { in: users.map(u => u.id) } },
+						})
+					).map(r => r.winnerUserId as string),
+				)
+			: new Set<string>();
 		const winsOf = new Map<string, typeof won>();
 		for (const w of won)
 			winsOf.set(w.winnerUserId as string, [...(winsOf.get(w.winnerUserId as string) ?? []), w]);
@@ -295,17 +313,51 @@ export class AdminController {
 				(a, b) => b.count - a.count || a.city.localeCompare(b.city, "pt-BR"),
 			),
 			clientTotal,
-			items: users.map(u => ({
-				...toAdminUser(u),
-				limit: planLimit(u.plan),
-				wins: winsOf.get(u.id) ?? [],
-			})),
+			items: users.map(u => {
+				const deleteBlock = deleteBlockOf(u, winnerIdsOnPage.has(u.id));
+				return {
+					...toAdminUser(u),
+					canDelete: deleteBlock === null,
+					deleteBlock,
+					limit: planLimit(u.plan),
+					wins: winsOf.get(u.id) ?? [],
+				};
+			}),
 			paymentCounts,
 			planCounts,
 			total,
 			winnerClients: winnerClients.length,
 			winnerPrizes: winnerClients.reduce((a, u) => a + (prizesOf.get(u.id) ?? 0), 0),
 		};
+	}
+
+	/**
+	 * Exclui de verdade um cadastro que NUNCA pagou (plano 0014). Quem já pagou segue pela exclusão da LGPD,
+	 * que anonimiza. O e-mail digitado na confirmação tem que ser o do cadastro. A exclusão é um único DELETE
+	 * com as condições de "nunca pagou" no WHERE: se o cadastro pagou entre abrir a janela e confirmar, nada é
+	 * apagado. O track não é chamado (visitas, eventos e vendas continuam lá).
+	 */
+	@Post("users/:id/delete")
+	async deleteUser(@Req() req: { auth: RequestAuth }, @Param("id") id: string, @Body() dto: DeleteUserDto) {
+		const user = await this.prisma.user.findUnique({ where: { id } });
+		if (!user) throw new NotFoundException("Este cadastro já foi excluído.");
+		if (dto.confirmEmail.trim().toLowerCase() !== user.email.trim().toLowerCase())
+			throw new BadRequestException("O e-mail digitado não é o deste cadastro.");
+		const deleted = await this.prisma.$transaction(async tx => {
+			const winner = await tx.raffle.count({ where: { winnerUserId: id } });
+			if (winner > 0) return 0;
+			return (await tx.user.deleteMany({ where: { id, ...neverPaidWhere } })).count;
+		});
+		if (deleted === 0) {
+			const fresh = await this.prisma.user.findUnique({ where: { id } });
+			if (!fresh) throw new NotFoundException("Este cadastro já foi excluído.");
+			const isWinner = (await this.prisma.raffle.count({ where: { winnerUserId: id } })) > 0;
+			const block = deleteBlockOf(fresh, isWinner) ?? "paid";
+			throw new ConflictException(DELETE_BLOCK_MESSAGE[block]);
+		}
+		// Sem dado pessoal no log: só quem excluiu, qual cadastro e quando (o horário vem do próprio log).
+		this.logger.warn(`Cadastro ${id} (nunca pagou) excluído pelo admin ${req.auth.sub}`);
+		return { ok: true };
 	}
 
 	private async find(id: string) {

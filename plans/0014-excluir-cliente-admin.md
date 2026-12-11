@@ -1,11 +1,11 @@
 # 0014 · Excluir cliente que nunca pagou, no admin
 
-Status: **aguardando aprovação** (plano escrito em 11/12/2026). Mockup aprovado pelo usuário em 11/12/2026.
+Status: **em andamento** (plano escrito e aprovado em 11/12/2026). Mockup aprovado pelo usuário em 11/12/2026.
 
 Progresso:
 
 - [x] Etapa 0 · mockup aprovado em 11/12 (botão na linha, confirmação digitando o e-mail, aviso depois, celular)
-- [ ] Etapa 1 · backend: quem pode ser excluído e a rota de exclusão
+- [x] Etapa 1 · backend: quem pode ser excluído e a rota de exclusão
 - [ ] Etapa 2 · admin: botão, janela de confirmação e aviso
 - [ ] Etapa 3 · documentação
 - [ ] Etapa 4 · validação local
