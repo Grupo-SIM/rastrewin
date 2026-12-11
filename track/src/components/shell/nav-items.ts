@@ -3,6 +3,7 @@ import {
 	BanknoteIcon,
 	EarthIcon,
 	FileTextIcon,
+	FunnelIcon,
 	LayoutDashboardIcon,
 	type LucideIcon,
 	MegaphoneIcon,
@@ -33,6 +34,15 @@ export const NAV_ITEMS: NavItem[] = [
 		label: "Visão geral",
 		primary: true,
 		short: "Início",
+	},
+	{
+		href: "/painel/funil",
+		icon: FunnelIcon,
+		keepFilters: true,
+		label: "Funil",
+		// No celular fica em "Mais": a barra inferior continua com as abas de sempre (plano 0013, D4).
+		primary: false,
+		short: "Funil",
 	},
 	{
 		href: "/painel/eventos",
