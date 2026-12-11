@@ -1,6 +1,6 @@
 # 0014 · Excluir cliente que nunca pagou, no admin
 
-Status: **em andamento** (plano escrito e aprovado em 11/12/2026). Mockup aprovado pelo usuário em 11/12/2026.
+Status: **código concluído** em 11/12/2026 (plano escrito e aprovado em 11/12/2026). Publicação e conferência em produção pendentes, ver o fim. Mockup aprovado pelo usuário em 11/12/2026.
 
 Progresso:
 
@@ -8,7 +8,8 @@ Progresso:
 - [x] Etapa 1 · backend: quem pode ser excluído e a rota de exclusão
 - [x] Etapa 2 · admin: botão, janela de confirmação e aviso
 - [x] Etapa 3 · documentação
-- [ ] Etapa 4 · validação local
+- [x] Etapa 4 · validação local (11/12): todos os casos pela rota e pela tela; corrida "pagou com a janela
+      aberta" recusada sem apagar; computador e celular; imagens Docker do backend e do frontend montadas e rodadas
 
 ## Objetivo
 
@@ -123,3 +124,28 @@ Dar ao admin autonomia para excluir, na aba Clientes, um cadastro que **nunca pa
 ## Pendente, por conta do usuário
 
 Publicar o backend e o frontend e conferir em produção. Esta versão não tem migration.
+
+## Validação local feita (11/12/2026)
+
+- Postgres 15 descartável com cinco cadastros: nunca pagou (com uma participação em sorteio), lead, pagante
+  ativo, ex-cliente que se cadastrou de novo e pendente marcado como ganhador; mais a conta admin.
+- Pela rota:
+    - sem sessão: 401;
+    - e-mail errado: 400;
+    - pagante, ex-cliente, ganhador e admin: 409 com o motivo de cada um;
+    - id inexistente: 404;
+    - nada apagado em nenhum desses casos.
+- Pela tela (cliques de verdade), no computador:
+    - o botão só aparece em quem nunca pagou;
+    - a janela abre com o foco no e-mail e o botão desabilitado;
+    - Esc fecha sem apagar;
+    - o e-mail com maiúsculas libera o botão;
+    - a exclusão some com a linha, desce o contador e mostra o aviso;
+    - no banco, o cadastro e a participação foram apagados.
+- Corrida: o cadastro foi marcado como pago no banco com a janela aberta. A exclusão foi recusada com o motivo, o
+  botão virou "Fechar", a lista ao fundo passou a mostrar "Pago em" e "—", e nada foi apagado.
+- Celular: botão "Excluir cadastro" na largura do cartão e janela subindo de baixo, como no mockup.
+- Imagens Docker do backend e do frontend montadas e rodadas, as duas saudáveis:
+    - a rota recusou o pagante e excluiu o teste;
+    - o log mostra só os ids;
+    - a tela servida pela imagem mostra o botão só em quem nunca pagou.
