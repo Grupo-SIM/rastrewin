@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DeleteClientModal } from "@/components/DeleteClientModal";
 import { Dropdown } from "@/components/Dropdown";
 import { Logo } from "@/components/Logo";
 import { SiteIcon } from "@/components/SiteIcon";
@@ -46,6 +47,33 @@ interface AdminUser {
 	paidAt: string | null;
 	createdAt: string;
 	wins: { id: string; title: string; site: string; prize: string; endsAt: string }[];
+	/** Só quem nunca pagou, não é admin nem ganhador de sorteio pode ser excluído (plano 0014). */
+	canDelete: boolean;
+	deleteBlock: "admin" | "paid" | "winner" | null;
+}
+
+const DELETE_BLOCK_HINT: Record<"admin" | "paid" | "winner", string> = {
+	admin: "Conta admin",
+	paid: "Já pagou: use a exclusão da LGPD",
+	winner: "Ganhador de sorteio: tire-o do sorteio antes",
+};
+
+function TrashIcon() {
+	return (
+		<svg
+			width="15"
+			height="15"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			aria-hidden
+		>
+			<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+		</svg>
+	);
 }
 
 const PLAN_PRICE: Record<string, number> = { basico: 150, pro: 500, vip: 1000 };
@@ -172,6 +200,8 @@ export default function Admin() {
 	const [openWins, setOpenWins] = useState<string | null>(null);
 	const [error, setError] = useState("");
 	const [twoFaOpen, setTwoFaOpen] = useState(false);
+	const [deleting, setDeleting] = useState<AdminUser | null>(null);
+	const [notice, setNotice] = useState("");
 
 	// busca com atraso para não consultar o servidor a cada tecla
 	useEffect(() => {
@@ -282,6 +312,36 @@ export default function Admin() {
 	return (
 		<div className="app admin-page">
 			{twoFaOpen && <TwoFactorModal onClose={() => setTwoFaOpen(false)} />}
+			{deleting && (
+				<DeleteClientModal
+					client={{
+						createdAt: deleting.createdAt,
+						email: deleting.email,
+						id: deleting.id,
+						name: deleting.name,
+						planLabel: `${PLAN_NAME[deleting.plan] ?? deleting.plan} · R$ ${PLAN_PRICE[deleting.plan] ?? "?"}`,
+					}}
+					createdLabel={fmtDate(deleting.createdAt)}
+					onBlocked={() => void load()}
+					onClose={() => setDeleting(null)}
+					onDeleted={() => {
+						const gone = deleting;
+						setDeleting(null);
+						setUsers(list => list.filter(u => u.id !== gone.id));
+						setUserTotal(n => Math.max(0, n - 1));
+						setNotice(`Cadastro de ${gone.name} excluído`);
+						setTimeout(() => setNotice(""), 4000);
+						// contadores (abas e filtros) vêm do servidor
+						void load();
+					}}
+				/>
+			)}
+			{notice && (
+				<div className="anotice" role="status">
+					<span aria-hidden>✓</span>
+					{notice}
+				</div>
+			)}
 			<div className="app-top">
 				<nav className="nav">
 					<a href="/dashboard">
@@ -474,6 +534,7 @@ export default function Admin() {
 							<span>CPF</span>
 							<span>PLANO</span>
 							<span>GANHOS</span>
+							<span />
 						</div>
 						{clients.map(u => (
 							<div key={u.id} className="arow clients">
@@ -512,6 +573,20 @@ export default function Admin() {
 								) : (
 									<span className="sub" style={{ margin: 0 }}>
 										0
+									</span>
+								)}
+								{u.canDelete ? (
+									<button className="del-btn" onClick={() => setDeleting(u)}>
+										<TrashIcon />
+										<span className="d-only">Excluir</span>
+										<span className="m-only">Excluir cadastro</span>
+									</button>
+								) : (
+									<span
+										className="del-dash d-only"
+										title={u.deleteBlock ? DELETE_BLOCK_HINT[u.deleteBlock] : undefined}
+									>
+										—
 									</span>
 								)}
 								{openWins === u.id && (

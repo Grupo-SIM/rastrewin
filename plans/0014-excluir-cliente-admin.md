@@ -6,7 +6,7 @@ Progresso:
 
 - [x] Etapa 0 · mockup aprovado em 11/12 (botão na linha, confirmação digitando o e-mail, aviso depois, celular)
 - [x] Etapa 1 · backend: quem pode ser excluído e a rota de exclusão
-- [ ] Etapa 2 · admin: botão, janela de confirmação e aviso
+- [x] Etapa 2 · admin: botão, janela de confirmação e aviso
 - [ ] Etapa 3 · documentação
 - [ ] Etapa 4 · validação local
 
@@ -36,7 +36,8 @@ Dar ao admin autonomia para excluir, na aba Clientes, um cadastro que **nunca pa
   ou clique fora fecham sem apagar.
 - Depois de excluir, a linha some, o contador desce e aparece "Cadastro de <nome> excluído" por alguns segundos.
 - Se o cadastro deixou de poder ser excluído enquanto a janela estava aberta (pagou nesse meio-tempo, virou
-  ganhador, já foi excluído em outra aba), a janela mostra o motivo e não apaga nada.
+  ganhador, já foi excluído em outra aba), a janela mostra o motivo, não apaga nada, troca "Cancelar" por "Fechar"
+  e a lista é relida (a linha passa a mostrar "—").
 - No celular, o botão ocupa a largura do cartão ("Excluir cadastro") e a confirmação sobe de baixo.
 
 ## Decisões (aprovadas em 11/12/2026)
@@ -90,7 +91,8 @@ Dar ao admin autonomia para excluir, na aba Clientes, um cadastro que **nunca pa
     - botão vermelho desabilitado até o e-mail bater e durante o envio;
     - erro do servidor mostrado dentro da janela (`.err`).
 - Depois do sucesso:
-    - a linha sai da lista local e `userTotal` desce 1, sem recarregar a lista inteira;
+    - a linha sai da lista local na hora e `userTotal` desce 1; em seguida a lista é relida em segundo plano, para
+      os contadores das abas e dos filtros (que vêm do servidor) baterem;
     - o aviso "Cadastro de <nome> excluído" aparece no canto por 4 s.
 - CSS em `frontend/app/globals.css`, com as classes do admin (`.abtn`, `.err`, cores atuais):
     - botão vermelho, aviso e janela;
