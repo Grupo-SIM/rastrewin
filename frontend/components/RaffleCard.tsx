@@ -114,8 +114,14 @@ export function RaffleCard({ r, now }: { r: Raffle; now: number }) {
 				<h3>{r.title}</h3>
 				<div className="meta">
 					{r.participants.toLocaleString("pt-BR")} participantes ·{" "}
-					{isMe ? "você ganhou" : "você está dentro ✔"}
+					{isMe ? "você ganhou" : ended ? "você participou ✔" : "você está dentro ✔"}
 				</div>
+			</div>
+			<div className="meta">
+				{ended ? "Encerrado em " : "Encerra em "}
+				<time dateTime={r.endsAt}>
+					{new Date(r.endsAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+				</time>
 			</div>
 			{!ended && (
 				<>

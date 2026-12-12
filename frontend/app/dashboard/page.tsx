@@ -24,17 +24,19 @@ interface Page {
 	nextOffset: number | null;
 }
 const PAGE = 24; // sorteios por página
-const REFRESH_MS = 5000; // contagens e páginas já carregadas
+const REFRESH_MS = 5000; // contagens e página atual
 const RESULTS_MS = 5000; // checagem de resultados novos (avisos)
 const TOAST_GAP_MS = 4 * 1000; // intervalo mínimo entre dois avisos (só espaça rajadas; cada sorteio encerrado gera o seu)
 
 export default function Dashboard() {
 	const router = useRouter();
 	const [user, setUser] = useState<User | null>(null);
-	const [items, setItems] = useState<Raffle[]>([]); // só a(s) página(s) carregada(s) da aba atual
+	const [items, setItems] = useState<Raffle[]>([]); // só a página atual
 	const [total, setTotal] = useState(0); // total de sorteios da aba atual
 	const [summary, setSummary] = useState<Summary>({ ended: 0, open: 0, total: 0, won: 0 });
 	const [loaded, setLoaded] = useState(false);
+	const [error, setError] = useState(false);
+	const [offset, setOffset] = useState(0);
 	const [now, setNow] = useState(Date.now());
 	const [tab, setTab] = useState<Tab>("all");
 	const [toasts, setToasts] = useState<ToastData[]>([]);
@@ -52,60 +54,46 @@ export default function Dashboard() {
 	const lines = useRobotLines();
 
 	// A plataforma abre até 5.000 sorteios por dia: nada de baixar a lista inteira. Tudo é paginado e só o que está
-	// na tela é atualizado (contagens + páginas já carregadas), uma chamada por vez e pausando com a aba escondida.
+	// na tela é atualizado (contagens + página atual), pausando com a aba escondida.
 	const tabRef = useRef<Tab>("all");
-	const itemsRef = useRef<Raffle[]>([]);
-	const totalRef = useRef(0);
+	const offsetRef = useRef(0);
+	const request = useRef(0);
 	const busy = useRef(false);
 	const authed = useRef(false);
-	itemsRef.current = items;
-	totalRef.current = total;
 
 	const midnightIso = () => {
 		const d = new Date();
 		return new Date(d.getFullYear(), d.getMonth(), d.getDate()).toISOString();
 	};
 	const listUrl = (tab: Tab, offset: number, limit: number) =>
-		`/raffles?since=${midnightIso()}&tab=${tab}&offset=${offset}&limit=${limit}`;
+		`/raffles?tab=${tab}&offset=${offset}&limit=${limit}`;
 
 	const refresh = useCallback(async () => {
 		if (!authed.current || busy.current) return;
 		busy.current = true;
 		const tab = tabRef.current;
+		const id = ++request.current;
 		try {
-			const limit = Math.min(200, Math.max(PAGE, itemsRef.current.length));
 			const [sum, page] = await Promise.all([
-				api<Summary>(`/raffles/summary?since=${midnightIso()}`),
-				api<Page>(listUrl(tab, 0, limit)),
+				api<Summary>("/raffles/summary"),
+				api<Page>(listUrl(tab, offsetRef.current, PAGE)),
 			]);
-			if (tabRef.current !== tab) return; // trocou de aba no meio da chamada
+			if (request.current !== id) return; // trocou de aba ou página no meio da chamada
 			setSummary(sum);
+			// Sorteios em andamento podem encerrar enquanto o usuário está na última página.
+			const lastOffset = Math.max(0, Math.floor((page.total - 1) / PAGE) * PAGE);
+			if (offsetRef.current > lastOffset) {
+				setOffset(lastOffset);
+				return;
+			}
 			setItems(page.items);
 			setTotal(page.total);
 			setLoaded(true);
+			setError(false);
 		} catch {
-			/* tenta de novo no próximo ciclo */
+			if (request.current === id) setError(true);
 		} finally {
-			busy.current = false;
-		}
-	}, []);
-
-	const loadMore = useCallback(async () => {
-		if (!authed.current || busy.current || itemsRef.current.length >= totalRef.current) return;
-		busy.current = true;
-		const tab = tabRef.current;
-		try {
-			const page = await api<Page>(listUrl(tab, itemsRef.current.length, PAGE));
-			if (tabRef.current !== tab) return;
-			setItems(prev => {
-				const seen = new Set(prev.map(r => r.id));
-				return [...prev, ...page.items.filter(r => !seen.has(r.id))];
-			});
-			setTotal(page.total);
-		} catch {
-			/* idem */
-		} finally {
-			busy.current = false;
+			if (request.current === id) busy.current = false;
 		}
 	}, []);
 
@@ -141,15 +129,19 @@ export default function Dashboard() {
 		};
 	}, [router, refresh]);
 
-	// trocar de aba zera a lista e busca a primeira página dela
+	// trocar de aba ou página invalida chamadas anteriores e busca a página atual
 	useEffect(() => {
 		tabRef.current = tab;
+		offsetRef.current = offset;
+		window.scrollTo(0, 0);
+		request.current++;
 		setItems([]);
 		setTotal(0);
 		setLoaded(false);
+		setError(false);
 		busy.current = false;
 		refresh();
-	}, [tab, refresh]);
+	}, [tab, offset, refresh]);
 
 	// avisos de resultado: a cada 5 s olha os 8 encerrados mais recentes; todo sorteio que acabou ganha o seu aviso
 	useEffect(() => {
@@ -201,15 +193,6 @@ export default function Dashboard() {
 		}, wait);
 		return () => clearTimeout(t);
 	}, [queue, toasts]);
-	// scroll infinito: perto do fim, pede a próxima página ao servidor
-	useEffect(() => {
-		const onScroll = () => {
-			if (window.innerHeight + window.scrollY > document.body.offsetHeight - 400) loadMore();
-		};
-		window.addEventListener("scroll", onScroll);
-		return () => window.removeEventListener("scroll", onScroll);
-	}, [loadMore]);
-
 	if (!user) return null;
 
 	if (user.status === "EXPIRED") {
@@ -276,7 +259,7 @@ export default function Dashboard() {
 	const countOf = (k: Tab) =>
 		({ all: summary.total, ended: summary.ended, open: summary.open, won: summary.won })[k];
 	const stats = [
-		{ bg: "#fff", c: "var(--ink)", l: "sorteios que você participa hoje", v: summary.total },
+		{ bg: "#fff", c: "var(--ink)", l: "sorteios desde seu cadastro", v: summary.total },
 		{ bg: "var(--blue-bg)", c: "var(--ink)", l: "em andamento", v: summary.open },
 		{ bg: "var(--line)", c: "var(--ink)", l: "encerrados", v: summary.ended },
 		{ bg: "var(--green-bg)", c: "var(--green-fg)", l: "prêmios ganhos", v: summary.won },
@@ -357,7 +340,10 @@ export default function Dashboard() {
 				<div className="toolbar">
 					<Tabs
 						value={tab}
-						onChange={setTab}
+						onChange={value => {
+							setTab(value);
+							setOffset(0);
+						}}
 						items={(["all", "open", "ended", "won"] as Tab[]).map(k => ({
 							count: countOf(k),
 							key: k,
@@ -369,9 +355,30 @@ export default function Dashboard() {
 					<LogoStrip />
 				</div>
 
-				{tab === "won" && loaded && total === 0 && (
-					<div className="won-empty">
-						<b>Você ainda não ganhou nenhum sorteio</b>
+				{error && (
+					<div className="history-message" role="alert">
+						<p>Não foi possível carregar seus sorteios.</p>
+						<button className="btn-outline" onClick={refresh}>
+							Tentar de novo
+						</button>
+					</div>
+				)}
+				{!loaded && !error && (
+					<p className="history-message" role="status">
+						Carregando sorteios...
+					</p>
+				)}
+				{loaded && total === 0 && (
+					<div className={tab === "won" ? "won-empty" : "history-message"}>
+						<b>
+							{tab === "won"
+								? "Você ainda não ganhou nenhum sorteio"
+								: tab === "open"
+									? "Nenhum sorteio em andamento"
+									: tab === "ended"
+										? "Nenhum sorteio encerrado ainda"
+										: "Suas inscrições aparecerão aqui"}
+						</b>
 					</div>
 				)}
 
@@ -380,6 +387,45 @@ export default function Dashboard() {
 						<RaffleCard key={r.id} r={r} now={now} />
 					))}
 				</div>
+				{loaded && total > 0 && (
+					<nav className="history-pagination" aria-label="Páginas dos seus sorteios">
+						<p>
+							{(offset + 1).toLocaleString("pt-BR")}–
+							{Math.min(offset + items.length, total).toLocaleString("pt-BR")} de{" "}
+							{total.toLocaleString("pt-BR")} sorteios
+						</p>
+						<div>
+							<button
+								className="btn-outline"
+								disabled={offset === 0}
+								onClick={() => setOffset(0)}
+							>
+								Primeira
+							</button>
+							<button
+								className="btn-outline"
+								disabled={offset === 0}
+								onClick={() => setOffset(Math.max(0, offset - PAGE))}
+							>
+								Anterior
+							</button>
+							<button
+								className="btn-outline"
+								disabled={offset + PAGE >= total}
+								onClick={() => setOffset(offset + PAGE)}
+							>
+								Próxima
+							</button>
+							<button
+								className="btn-outline"
+								disabled={offset + PAGE >= total}
+								onClick={() => setOffset(Math.floor((total - 1) / PAGE) * PAGE)}
+							>
+								Última
+							</button>
+						</div>
+					</nav>
+				)}
 			</main>
 			<div className="toasts">
 				{toasts.map(t => (

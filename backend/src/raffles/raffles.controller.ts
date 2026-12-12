@@ -16,8 +16,6 @@ import { maskedUser, normalize, participantAt, uniqueWinnerName, userIndex } fro
 import { expireIfPastDue, planLimit } from "../plans";
 import { PrismaService } from "../prisma/prisma.service";
 
-/** Janela máxima que a lista devolve (cobre qualquer fuso: o front pede desde a meia-noite do usuário). */
-const MAX_LOOKBACK_MS = 36 * 3600 * 1000;
 /** Quantos ganhadores recentes entram na checagem de "não repetir ganhador". */
 export const RECENT_WINNERS = 20_000;
 
@@ -116,18 +114,19 @@ const searchLimiter = createRateLimiter({ max: 30, windowMs: 60 * 1000 });
 export class RafflesController {
 	constructor(private readonly prisma: PrismaService) {}
 
-	/** Usuário ativo + janela do dia (`since`, ISO; o front manda a meia-noite do usuário) + filtro base do plano. */
+	/** Histórico desde o cadastro, limitado pelo plano. `since` pode restringir o período, nunca ampliá-lo. */
 	private async scope(userId: string, since?: string) {
 		enforce(readLimiter, userId);
 		// A agenda e os ganhadores são gravados em segundo plano (RaffleScheduleWorker): a leitura só lê.
 		const user = await this.prisma.user.findUnique({
-			select: { expiresAt: true, id: true, plan: true, status: true },
+			select: { createdAt: true, expiresAt: true, id: true, plan: true, status: true },
 			where: { id: userId },
 		});
 		if (!user || (await expireIfPastDue(this.prisma, user)) !== "ACTIVE") return null;
 		const now = new Date();
-		const floor = now.getTime() - MAX_LOOKBACK_MS;
-		const from = new Date(Math.max(floor, Number(new Date(since ?? "")) || floor));
+		const floor = user.createdAt.getTime();
+		const requested = Date.parse(since ?? "");
+		const from = new Date(Math.max(floor, Number.isFinite(requested) ? requested : floor));
 		// cada plano vê uma fração fixa da agenda: Básico 500, Pro 2.000 e VIP 5.000 sorteios por dia
 		const base = {
 			bucket: { lt: planLimit(user.plan) },
@@ -137,7 +136,7 @@ export class RafflesController {
 		return { base, now, user };
 	}
 
-	/** Contagens do dia (barato: só COUNT). Todos = em andamento + encerrados; "ganhei" inclui qualquer dia. */
+	/** Contagens de todo o histórico (só COUNT). Todos = em andamento + encerrados. */
 	@Get("summary")
 	async summary(@Req() req: { auth: RequestAuth }, @Query("since") since?: string) {
 		const sc = await this.scope(req.auth.sub, since);
@@ -173,7 +172,12 @@ export class RafflesController {
 		const won = { endsAt: { lte: sc.now }, winnerUserId: sc.user.id };
 		const page = (where: object, order: "asc" | "desc", skip: number, take: number) =>
 			take > 0
-				? this.prisma.raffle.findMany({ orderBy: { endsAt: order }, skip, take, where })
+				? this.prisma.raffle.findMany({
+						orderBy: [{ endsAt: order }, { id: order }],
+						skip,
+						take,
+						where,
+					})
 				: Promise.resolve([] as Raffle[]);
 
 		let rows: Raffle[];

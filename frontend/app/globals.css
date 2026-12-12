@@ -1111,7 +1111,32 @@ button {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 18px;
+	padding-bottom: 24px;
+}
+.history-message {
+	padding: 24px 0;
+	color: var(--mut);
+}
+.history-message .btn-outline {
+	margin-top: 12px;
+}
+.history-pagination {
+	display: grid;
+	justify-items: center;
+	gap: 16px;
 	padding-bottom: 260px;
+	color: var(--mut);
+	font-size: 14px;
+}
+.history-pagination > div {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+}
+.history-pagination button:disabled {
+	opacity: 0.45;
+	cursor: default;
 }
 .rcard {
 	background: #fff;
@@ -2316,7 +2341,7 @@ button {
 	.raffles {
 		grid-template-columns: 1fr;
 		gap: 12px;
-		padding-bottom: 130px;
+		padding-bottom: 16px;
 	}
 	.rcard {
 		padding: 18px;
