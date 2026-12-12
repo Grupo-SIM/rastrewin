@@ -1,17 +1,20 @@
 import { type Prisma, type Raffle } from "@prisma/client";
-import { PLAN_IDS, PLANS } from "../plans";
 import type { PrismaService } from "../prisma/prisma.service";
 import population from "./simulation-population.json";
 
-export const PARTICIPANTS_STATE_KEY = "participants-simulation-v1";
+export const PARTICIPANTS_STATE_KEY = `participants-simulation-v${population.version}`;
+const PREVIOUS_STATE_KEY = "participants-simulation-v1";
 export const PARTICIPANTS_TICK_MS = 5_000;
-const SLOTS_PER_DAY = 5_000;
-// Meia-noite em Fortaleza = 03:00 UTC = posição 625 da agenda de 17,28 s.
-const DAY_OFFSET_SLOTS = 625;
 const MAX_DURATION_MS = 6 * 3600 * 1000;
-const MIN_COUNT = population.minimumLiveCount;
-const cohortSize = population.cohortsPerPlan;
-export const SIMULATED_USERS = Object.values(population.usersByPlan).reduce((sum, n) => sum + n, 0);
+export const MINIMUM_PARTICIPANTS = population.minimumLiveCount;
+export const MAXIMUM_PARTICIPANTS = population.maximumCount;
+const MAX_LIVE_COUNT = MAXIMUM_PARTICIPANTS - 1;
+const MIN_COUNT = MINIMUM_PARTICIPANTS;
+const totalWeight = population.countBands.reduce((sum, band) => sum + band.weight, 0);
+
+export function clampParticipantCount(value: number) {
+	return Math.min(MAXIMUM_PARTICIPANTS, Math.max(MIN_COUNT, Math.floor(value)));
+}
 
 function hash(value: number, salt: number) {
 	let h = Math.imul(value ^ population.seed ^ Math.imul(salt, 0x9e3779b9), 0x85ebca6b);
@@ -19,40 +22,20 @@ function hash(value: number, salt: number) {
 	return (h ^ (h >>> 16)) >>> 0;
 }
 
-// Cache limitado: consultar anos de histórico não faz a memória crescer indefinidamente.
-const days = new Map<number, Uint16Array>();
-function dayCounts(day: number) {
-	const cached = days.get(day);
-	if (cached) return cached;
-	const counts = new Uint16Array(SLOTS_PER_DAY);
-	for (const [planIndex, plan] of PLAN_IDS.entries()) {
-		const users = population.usersByPlan[plan];
-		const quota = PLANS[plan].limit;
-		for (let cohort = 0; cohort < cohortSize; cohort++) {
-			const size = Math.floor(users / cohortSize) + (cohort < users % cohortSize ? 1 : 0);
-			// Metade dos grupos prefere uma região da agenda; o restante se distribui por ela toda.
-			const offset =
-				hash(day, 100 * planIndex + cohort + 1) % (cohort < cohortSize / 2 ? 1000 : SLOTS_PER_DAY);
-			for (let j = 0; j < quota; j++) counts[(offset + j) % SLOTS_PER_DAY] += size;
-		}
-	}
-	if (days.size >= 7) days.delete(days.keys().next().value!);
-	days.set(day, counts);
-	return counts;
-}
-
-/** Cada perfil simulado participa de exatamente 500, 2.000 ou 5.000 posições por dia. */
-export function finalParticipants(slot: number) {
-	const day = Math.floor((slot - DAY_OFFSET_SLOTS) / SLOTS_PER_DAY);
-	const index = slot - DAY_OFFSET_SLOTS - day * SLOTS_PER_DAY;
-	// Multiplicador coprimo de 5.000: embaralha as posições sem perder nem repetir inscrições.
-	let multiplier = 1 + (hash(day, 901) % 2499) * 2;
-	if (multiplier % 5 === 0) multiplier += 2;
-	return dayCounts(day)[(index * multiplier + (hash(day, 902) % SLOTS_PER_DAY)) % SLOTS_PER_DAY];
-}
-
+/** Faixas independentes dos limites diários dos planos; cada posição tem um perfil reproduzível. */
 export function initialParticipants(slot: number) {
-	return Math.floor(finalParticipants(slot) * (0.55 + (hash(slot, 903) % 2001) / 10_000));
+	let choice = hash(slot, 901) % totalWeight;
+	for (const band of population.countBands) {
+		if (choice < band.weight) return band.min + (hash(slot, 902) % (band.max - band.min + 1));
+		choice -= band.weight;
+	}
+	throw new Error("Faixas de participantes inválidas");
+}
+
+export function finalParticipants(slot: number) {
+	const gain =
+		population.growth.min + (hash(slot, 903) % (population.growth.max - population.growth.min + 1));
+	return clampParticipantCount(initialParticipants(slot) + gain);
 }
 
 export function desiredParticipants(r: Pick<Raffle, "slot" | "createdAt" | "endsAt">, now: Date) {
@@ -83,7 +66,7 @@ export function assignLiveCounts(rows: LiveRaffle[], now: Date, previousSlot?: n
 			previousSlot !== undefined &&
 			r.slot! <= previousSlot &&
 			r.baseCount >= MIN_COUNT &&
-			r.baseCount <= finalParticipants(r.slot!) &&
+			r.baseCount <= MAX_LIVE_COUNT &&
 			!occupied.has(r.baseCount)
 		) {
 			counts.set(r.id, r.baseCount);
@@ -91,8 +74,8 @@ export function assignLiveCounts(rows: LiveRaffle[], now: Date, previousSlot?: n
 		} else fresh.push(r);
 	}
 	for (const r of fresh) {
-		const target = finalParticipants(r.slot!);
-		const desired = desiredParticipants(r, now);
+		const target = MAX_LIVE_COUNT;
+		const desired = Math.min(target, desiredParticipants(r, now));
 		let value = desired;
 		while (value >= MIN_COUNT && occupied.has(value)) value--;
 		if (value < MIN_COUNT) {
@@ -107,7 +90,14 @@ export function assignLiveCounts(rows: LiveRaffle[], now: Date, previousSlot?: n
 	const round = Math.floor(now.getTime() / PARTICIPANTS_TICK_MS);
 	for (const r of [...rows].sort((a, b) => hash(a.slot!, round) - hash(b.slot!, round))) {
 		const before = counts.get(r.id)!;
-		let next = Math.min(desiredParticipants(r, now), before + population.maxIncreasePerTick * ticks);
+		const desired = desiredParticipants(r, now);
+		const earlier = desiredParticipants(r, new Date(now.getTime() - ticks * PARTICIPANTS_TICK_MS));
+		// Conserva o crescimento mesmo para contagens herdadas da configuração anterior.
+		let next = Math.min(
+			MAX_LIVE_COUNT,
+			Math.max(desired, before + Math.max(0, desired - earlier)),
+			before + population.maxIncreasePerTick * ticks,
+		);
 		while (next > before && occupied.has(next)) next--;
 		if (next <= before) continue;
 		occupied.delete(before);
@@ -125,6 +115,9 @@ export async function updateSimulatedParticipants(prisma: PrismaService, now = n
 			await tx.$executeRaw`SELECT pg_advisory_xact_lock(726466)`;
 			const previous = await tx.feedState.findUnique({ where: { key: PARTICIPANTS_STATE_KEY } });
 			if (previous && now <= previous.updatedAt) return;
+			const legacy = previous
+				? null
+				: await tx.feedState.findUnique({ where: { key: PREVIOUS_STATE_KEY } });
 			const since = previous?.updatedAt ?? new Date(now.getTime() - MAX_DURATION_MS);
 			const rows = await tx.raffle.findMany({
 				orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -133,9 +126,12 @@ export async function updateSimulatedParticipants(prisma: PrismaService, now = n
 			});
 			const active = rows.filter(r => r.endsAt > now);
 			const ticks = Math.max(1, Math.ceil((now.getTime() - since.getTime()) / PARTICIPANTS_TICK_MS));
-			const counts = assignLiveCounts(active, now, previous?.position, ticks);
+			const counts = assignLiveCounts(active, now, previous?.position ?? legacy?.position, ticks);
 			for (const r of rows) {
-				const count = r.endsAt <= now ? finalParticipants(r.slot!) : counts.get(r.id)!;
+				const count =
+					r.endsAt <= now
+						? clampParticipantCount(Math.max(finalParticipants(r.slot!), r.baseCount))
+						: counts.get(r.id)!;
 				if (count !== r.baseCount)
 					await tx.raffle.update({ data: { baseCount: count }, where: { id: r.id } });
 			}

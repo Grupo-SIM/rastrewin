@@ -15,7 +15,7 @@ import { createRateLimiter, enforce } from "../http/rate-limit";
 import { maskedUser, normalize, participantAt, uniqueWinnerName, userIndex } from "../mock";
 import { expireIfPastDue, planLimit } from "../plans";
 import { PrismaService } from "../prisma/prisma.service";
-import { finalParticipants, PARTICIPANTS_STATE_KEY } from "./participants-simulation";
+import { clampParticipantCount, finalParticipants, PARTICIPANTS_STATE_KEY } from "./participants-simulation";
 
 /** Quantos ganhadores recentes entram na checagem de "não repetir ganhador". */
 export const RECENT_WINNERS = 20_000;
@@ -30,7 +30,9 @@ export function toPublic(r: Raffle, entered: boolean, userId: string) {
 		entered,
 		id: r.id,
 		mine: ended && !!r.winnerName && r.winnerUserId === userId,
-		participants: ended ? finalParticipants(r.slot ?? r.seed) : r.baseCount,
+		participants: clampParticipantCount(
+			ended ? Math.max(finalParticipants(r.slot ?? r.seed), r.baseCount) : r.baseCount,
+		),
 		participantsSimulated: true,
 		prize: r.prize,
 		seed: r.seed,
