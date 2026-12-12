@@ -113,8 +113,7 @@ export function RaffleCard({ r, now }: { r: Raffle; now: number }) {
 			<div>
 				<h3>{r.title}</h3>
 				<div className="meta">
-					{r.participants.toLocaleString("pt-BR")}{" "}
-					{r.participantsSimulated ? "participantes simulados" : "participantes"} ·{" "}
+					{r.participants.toLocaleString("pt-BR")} participantes ·{" "}
 					{isMe ? "você ganhou" : ended ? "você participou ✔" : "você está dentro ✔"}
 				</div>
 			</div>
