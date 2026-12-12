@@ -1,0 +1,9 @@
+{
+	"cohortsPerPlan": 20,
+	"maxIncreasePerTick": 20,
+	"minimumLiveCount": 750,
+	"seed": 20261212,
+	"simulated": true,
+	"usersByPlan": { "basico": 5000, "pro": 3000, "vip": 2000 },
+	"version": 1
+}

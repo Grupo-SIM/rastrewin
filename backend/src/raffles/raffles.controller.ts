@@ -15,6 +15,7 @@ import { createRateLimiter, enforce } from "../http/rate-limit";
 import { maskedUser, normalize, participantAt, uniqueWinnerName, userIndex } from "../mock";
 import { expireIfPastDue, planLimit } from "../plans";
 import { PrismaService } from "../prisma/prisma.service";
+import { finalParticipants, PARTICIPANTS_STATE_KEY } from "./participants-simulation";
 
 /** Quantos ganhadores recentes entram na checagem de "não repetir ganhador". */
 export const RECENT_WINNERS = 20_000;
@@ -23,15 +24,14 @@ export const RECENT_WINNERS = 20_000;
 export function toPublic(r: Raffle, entered: boolean, userId: string) {
 	const nowMs = Date.now();
 	const ended = r.endsAt.getTime() <= nowMs;
-	// o contador para de crescer quando o sorteio termina
-	const elapsed = Math.max(0, Math.min(nowMs, r.endsAt.getTime()) - r.createdAt.getTime());
 	return {
 		ended,
 		endsAt: r.endsAt.toISOString(),
 		entered,
 		id: r.id,
 		mine: ended && !!r.winnerName && r.winnerUserId === userId,
-		participants: r.baseCount + Math.floor(elapsed / 1500),
+		participants: ended ? finalParticipants(r.slot ?? r.seed) : r.baseCount,
+		participantsSimulated: true,
 		prize: r.prize,
 		seed: r.seed,
 		site: r.site,
@@ -123,6 +123,8 @@ export class RafflesController {
 			where: { id: userId },
 		});
 		if (!user || (await expireIfPastDue(this.prisma, user)) !== "ACTIVE") return null;
+		const published = await this.prisma.feedState.findUnique({ where: { key: PARTICIPANTS_STATE_KEY } });
+		if (!published) return null;
 		const now = new Date();
 		const floor = user.createdAt.getTime();
 		const requested = Date.parse(since ?? "");
@@ -131,7 +133,7 @@ export class RafflesController {
 		const base = {
 			bucket: { lt: planLimit(user.plan) },
 			createdAt: { gte: from, lte: now },
-			slot: { not: null },
+			slot: { lte: published.position, not: null },
 		};
 		return { base, now, user };
 	}

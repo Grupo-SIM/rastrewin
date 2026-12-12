@@ -1,6 +1,7 @@
 import { FEED_SIZE, feedItem } from "./feed";
 import { SITES, titleOf } from "./mock";
 import { PrismaService } from "./prisma/prisma.service";
+import { initialParticipants } from "./raffles/participants-simulation";
 
 /**
  * Agenda de sorteios: a plataforma abre 5.000 sorteios por dia (um a cada 17,28 s), igual ao limite do
@@ -33,7 +34,7 @@ export function raffleForSlot(slot: number) {
 	const item = feedItem(((slot % FEED_SIZE) + FEED_SIZE) % FEED_SIZE);
 	const site = SITES.find(s => s.name === item.site) ?? SITES[0];
 	return {
-		baseCount: 1_200 + Math.floor(hash01(slot, 4) * 478_800),
+		baseCount: initialParticipants(slot),
 		bucket: bucketOf(slot),
 		createdAt: new Date(startMs),
 		endsAt: new Date(startMs + MIN_DURATION_MS + Math.floor(hash01(slot, 2) * SPREAD_DURATION_MS)),

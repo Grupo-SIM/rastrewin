@@ -11,6 +11,7 @@ export interface Raffle {
 	startsAt: string;
 	endsAt: string;
 	participants: number;
+	participantsSimulated?: boolean;
 	ended: boolean;
 	winnerName: string | null;
 	/** O usuário logado é o ganhador. O id do ganhador não vem da API. */

@@ -1,10 +1,11 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { materializeSchedule } from "../schedule";
+import { PARTICIPANTS_TICK_MS, updateSimulatedParticipants } from "./participants-simulation";
 import { ensureWinners } from "./raffles.controller";
 
 /** Um sorteio encerrado ganha o ganhador em até este intervalo (o dashboard atualiza a cada 5 s). */
-const INTERVAL_MS = 5_000;
+const INTERVAL_MS = PARTICIPANTS_TICK_MS;
 
 /**
  * Agenda de sorteios e ganhadores em segundo plano. Antes rodavam dentro de cada leitura da área do cliente e do
@@ -34,6 +35,7 @@ export class RaffleScheduleWorker implements OnModuleInit, OnModuleDestroy {
 		this.running = true;
 		try {
 			await materializeSchedule(this.prisma);
+			await updateSimulatedParticipants(this.prisma);
 			await ensureWinners(this.prisma);
 		} catch (error) {
 			this.logger.warn(`Agenda/ganhadores: ${error instanceof Error ? error.message : String(error)}`);
